@@ -7,7 +7,7 @@
  * Every entry is matched by its id, so two copies of the same thing count as
  * the same thing.
  *
- * Subclasses add the rules of one kind of list: FeatList, Inventory, Roster,
+ * Subclasses add the rules of one kind of list: Inventory, Roster,
  * and EntryGroup.
  */
 export default class Collection {

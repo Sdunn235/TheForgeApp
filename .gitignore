@@ -19,3 +19,6 @@ Thumbs.db
 # Vite build output and local env files
 dist/
 *.local
+
+# My chaotic planning area (not for others eyes)
+PlanningArea/

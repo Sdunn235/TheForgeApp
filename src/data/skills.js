@@ -99,7 +99,3 @@ export const skillCatalog = [
         ],
     },
 ];
-
-// The range every skill is scored on. One knob rather than the
-// same 1 and 100 written out thirty times.
-export const skillRange = { min: 1, max: 100 };

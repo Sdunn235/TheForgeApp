@@ -1,27 +1,44 @@
 import Entry from '@/models/Entry.js';
-import { skillRange } from '@/data/skills.js';
 import { abilityCatalog } from '@/data/abilities.js';
 
 /**
- * A skill the character has trained (Mining, Axe...), scored on the shared
- * skill range. Adds a score to Entry, and knows which abilities it unlocks.
+ * A skill the character has trained (Mining, Axe...), scored on one range
+ * every skill shares. Adds a score to Entry, and knows which abilities it
+ * unlocks.
  */
 export default class Skill extends Entry {
+    /**
+     * The range every skill is scored on.
+     */
+    static RANGE = { min: 1, max: 100 };
+
     /**
      * @param {Object} [source={}] A catalog skill, or a saved one.
      * @param {number} [value]     The score. Left out: the saved score, or
      *                             the bottom of the range for a new skill.
      */
-    constructor(source = {}, value = source.value ?? skillRange.min) {
+    constructor(source = {}, value = source.value ?? Skill.RANGE.min) {
         super(source);
-        this.min = skillRange.min;
-        this.max = skillRange.max;
         this.value = value;
     }
 
     /**
-     * The abilities this skill offers, from the catalog. Was abilitiesFor(skill)
-     * in the forge: the skill is the one who knows (Move Method).
+     * @returns {number} The lowest score. Read from the class, so it is
+     *                   never copied onto each skill.
+     */
+    get min() {
+        return Skill.RANGE.min;
+    }
+
+    /**
+     * @returns {number} The highest score.
+     */
+    get max() {
+        return Skill.RANGE.max;
+    }
+
+    /**
+     * The abilities this skill offers, from the catalog.
      *
      * @returns {Object[]} Catalog abilities, or [] if the skill has none.
      */

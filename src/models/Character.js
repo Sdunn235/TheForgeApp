@@ -1,13 +1,12 @@
 import Collection from '@/models/Collection.js';
 import EntryGroup from '@/models/EntryGroup.js';
-import FeatList from '@/models/FeatList.js';
 import Inventory from '@/models/Inventory.js';
 import Stat from '@/models/Stat.js';
 import Skill from '@/models/Skill.js';
 import Spell from '@/models/Spell.js';
 import Item from '@/models/Item.js';
 import Effect from '@/models/Effect.js';
-import { startingStats } from '@/data/character.js';
+import Feat from '@/models/Feat.js';
 import { skillCatalog } from '@/data/skills.js';
 import { spellCatalog, startingSpellSchools } from '@/data/spells.js';
 import { effectCatalog } from '@/data/effects.js';
@@ -15,9 +14,6 @@ import { featCatalog } from '@/data/feats.js';
 import { itemCatalog } from '@/data/items.js';
 import { abilityCatalog } from '@/data/abilities.js';
 import { findById, removeFrom } from '@/helpers/lists.js';
-import {
-    maxHpFor, maxMpFor, maxSpFor, spellsKnownFor, featsEarnedFor, statPointsFor,
-} from '@/helpers/formulas.js';
 
 /**
  * One character: everything about them, and every rule for changing them.
@@ -49,6 +45,29 @@ export default class Character {
     static label = '';
 
     /**
+     * The lowest and highest level a character can be.
+     */
+    static LEVEL = { min: 1, max: 50 };
+
+    /**
+     * Stat points: what a level 1 character starts with, and what each
+     * level after it adds.
+     */
+    static STAT_POINTS = { base: 60, perLevel: 1 };
+
+    /**
+     * HP, MP and SP, by id: the name, the formula in words (the forge's
+     * hover text), the forge's bar colour and the roster's badge colour.
+     * The maths for each is in maxHp / maxMp / maxSp below: change one,
+     * change both.
+     */
+    static VITALS = {
+        hp: { label: 'HP', formula: 'HP = Constitution × 3 + Level × 2', fillClass: 'range-health', badgeClass: 'text-bg-health' },
+        mp: { label: 'MP', formula: 'MP = Wisdom × 2 + Level', fillClass: 'range-mana', badgeClass: 'text-bg-mana' },
+        sp: { label: 'SP', formula: 'SP = Dexterity × 2 + Constitution + Level', fillClass: 'range-stamina', badgeClass: 'text-bg-stamina' },
+    };
+
+    /**
      * Builds a character from saved plain data, rebuilding every part as its
      * own model. Leave it out for a brand-new character: every list starts
      * empty and the vitals start full.
@@ -59,13 +78,13 @@ export default class Character {
         // null = not in the roster yet. Not 0: 0 is a real id.
         this.id = saved.id ?? null;
         this.name = saved.name || '';
-        this.stats = (saved.stats || startingStats).map((stat) => new Stat(stat));
+        this.stats = saved.stats === undefined ? Stat.starting() : saved.stats.map((stat) => new Stat(stat));
         this.skillCategories = new Collection(
             (saved.skillCategories || []).map((category) => new EntryGroup(category, Skill)),
         );
         this.learnedAbilities = (saved.learnedAbilities || []).slice();
         this.effects = new Collection((saved.effects || []).map((effect) => new Effect(effect)));
-        this.feats = new FeatList(saved.feats || []);
+        this.feats = new Collection((saved.feats || []).map((feat) => new Feat(feat)));
         // Every school always exists; a school only differs in what it holds
         this.spellSchools = (saved.spellSchools || startingSpellSchools).map((school) => new EntryGroup(school, Spell));
         this.learnedSpells = (saved.learnedSpells || []).slice();
@@ -144,49 +163,63 @@ export default class Character {
     }
 
     /**
-     * The ceilings come from helpers/formulas.js, so the roster's cards and
-     * the forge always use the same maths.
+     * HP = Constitution × 3 + Level × 2
      *
      * @returns {number}
      */
     get maxHp() {
-        return maxHpFor(this.statValue('constitution'), this.level);
+        return this.statValue('constitution') * 3 + this.level * 2;
     }
 
     /**
+     * MP = Wisdom × 2 + Level
+     *
      * @returns {number}
      */
     get maxMp() {
-        return maxMpFor(this.statValue('wisdom'), this.level);
+        return this.statValue('wisdom') * 2 + this.level;
     }
 
     /**
+     * SP = Dexterity × 2 + Constitution + Level
+     *
      * @returns {number}
      */
     get maxSp() {
-        return maxSpFor(this.statValue('dexterity'), this.statValue('constitution'), this.level);
+        return this.statValue('dexterity') * 2 + this.statValue('constitution') + this.level;
     }
 
     /**
-     * HP / MP / SP, each as current out of its ceiling, for the roster's badges.
+     * Each vital's ceiling, by id: { hp: 32, mp: 20, sp: 25 }.
      *
-     * @returns {{id: string, label: string, value: number, max: number}[]}
+     * @returns {Object}
+     */
+    get vitalMaxes() {
+        return { hp: this.maxHp, mp: this.maxMp, sp: this.maxSp };
+    }
+
+    /**
+     * HP / MP / SP, each with everything a page needs to show it: the
+     * forge's sliders and the roster's badges both read this one list.
+     *
+     * @returns {{id: string, label: string, formula: string, fillClass: string, badgeClass: string, value: number, max: number}[]}
      */
     get vitalBars() {
-        return [
-            { id: 'hp', label: 'HP', value: this.vitals.hp, max: this.maxHp },
-            { id: 'mp', label: 'MP', value: this.vitals.mp, max: this.maxMp },
-            { id: 'sp', label: 'SP', value: this.vitals.sp, max: this.maxSp },
-        ];
+        return Object.entries(Character.VITALS).map(([id, vital]) => ({
+            id: id,
+            ...vital,
+            value: this.vitals[id],
+            max: this.vitalMaxes[id],
+        }));
     }
 
     /**
      * Set every vital to its ceiling. A new character starts at full health.
      */
     fillVitals() {
-        this.vitals.hp = this.maxHp;
-        this.vitals.mp = this.maxMp;
-        this.vitals.sp = this.maxSp;
+        for (const [id, max] of Object.entries(this.vitalMaxes)) {
+            this.vitals[id] = max;
+        }
     }
 
     /**
@@ -194,9 +227,9 @@ export default class Character {
      * (drop a level and maxHp drops with it).
      */
     clampVitals() {
-        this.vitals.hp = Math.min(this.vitals.hp, this.maxHp);
-        this.vitals.mp = Math.min(this.vitals.mp, this.maxMp);
-        this.vitals.sp = Math.min(this.vitals.sp, this.maxSp);
+        for (const [id, max] of Object.entries(this.vitalMaxes)) {
+            this.vitals[id] = Math.min(this.vitals[id], max);
+        }
     }
 
     /**
@@ -205,7 +238,7 @@ export default class Character {
      * @returns {number}
      */
     get statPointsBudget() {
-        return statPointsFor(this.level);
+        return Character.STAT_POINTS.base + (this.level - 1) * Character.STAT_POINTS.perLevel;
     }
 
     /**
@@ -253,6 +286,13 @@ export default class Character {
         this.effects.add(new Effect(catalogEffect));
     }
 
+    /**
+     * @param {Effect} effect One of this character's effects.
+     */
+    removeEffect(effect) {
+        this.effects.remove(effect);
+    }
+
     // --- Skills --------------------------------------------------------------
 
     /**
@@ -272,6 +312,15 @@ export default class Character {
     }
 
     /**
+     * Drops the category and every skill in it.
+     *
+     * @param {EntryGroup} category One of this character's categories.
+     */
+    removeCategory(category) {
+        this.skillCategories.remove(category);
+    }
+
+    /**
      * The skills a category could still add.
      *
      * @param {EntryGroup} category One of this character's categories.
@@ -284,13 +333,21 @@ export default class Character {
     }
 
     /**
-     * New skills start at the bottom of the skill range.
-     *
      * @param {EntryGroup} category
-     * @param {Object}     catalogSkill
+     * @param {Object}     catalogSkill An entry from data/skills.js.
+     * @param {number}     [value]      The starting score. Left out: the
+     *                                  bottom of the range (a new skill).
      */
-    addSkill(category, catalogSkill) {
-        category.add(new Skill(catalogSkill));
+    addSkill(category, catalogSkill, value) {
+        category.add(new Skill(catalogSkill, value));
+    }
+
+    /**
+     * @param {EntryGroup} category The category the skill is in.
+     * @param {Skill}      skill
+     */
+    removeSkill(category, skill) {
+        category.remove(skill);
     }
 
     // --- Abilities -----------------------------------------------------------
@@ -378,7 +435,7 @@ export default class Character {
      * @returns {number} Slots the levels have paid for.
      */
     get featsEarned() {
-        return featsEarnedFor(this.level);
+        return Feat.earnedFor(this.level);
     }
 
     /**
@@ -411,11 +468,30 @@ export default class Character {
         return this.feats.missingFrom(featCatalog.filter((entry) => entry.kind === kind));
     }
 
+        /**
+     * @returns {number} How many feats sit in a slot the levels paid for.
+     */
+    get featsInEarnedSlots() {
+        return this.feats.filter((feat) => feat.isEarned).length;
+    }
+
     /**
+     * Add a feat from the catalog. It takes an earned slot while the levels
+     * still pay for one, and a bonus slot after that.
+     *
      * @param {Object} catalogFeat An entry from data/feats.js.
      */
     addFeat(catalogFeat) {
-        this.feats.addFeat(catalogFeat, this.featsEarned);
+        const slot = this.featsInEarnedSlots < this.featsEarned ? 'earned' : 'bonus';
+
+        this.feats.add(new Feat(catalogFeat, slot));
+    }
+
+    /**
+     * @param {Feat} feat One of this character's feats.
+     */
+    removeFeat(feat) {
+        this.feats.remove(feat);
     }
 
     // --- Spells --------------------------------------------------------------
@@ -426,7 +502,7 @@ export default class Character {
      * @returns {number}
      */
     get spellsKnown() {
-        return spellsKnownFor(this.statValue('intelligence'), this.level);
+        return this.statValue('intelligence') + this.level;
     }
 
     /**
@@ -512,9 +588,29 @@ export default class Character {
 
     /**
      * @param {Object} catalogItem An entry from data/items.js.
+     * @param {number} [qty]       How many. Left out: the smallest stack.
      */
-    addItem(catalogItem) {
-        this.inventory.add(new Item(catalogItem));
+    addItem(catalogItem, qty) {
+        this.inventory.add(new Item(catalogItem, qty));
+    }
+
+    /**
+     * Drop an item. It comes off any gear slot first (Inventory.remove).
+     *
+     * @param {Item} item One of this character's items.
+     */
+    removeItem(item) {
+        this.inventory.remove(item);
+    }
+
+    /**
+     * Put an item in a gear slot, or '' to empty it.
+     *
+     * @param {Object} slot   One of this.inventory.gearSlots.
+     * @param {string} itemId
+     */
+    equip(slot, itemId) {
+        this.inventory.equip(slot, itemId);
     }
 
     /**

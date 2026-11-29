@@ -14,12 +14,10 @@ import vTooltip from '@/directives/tooltip.js';
 import Player from '@/models/Player.js';
 import Npc from '@/models/Npc.js';
 import { characterTypes } from '@/models/characterTypes.js';
-import { npcTypes, levelRange } from '@/data/character.js';
-import { featKinds, featSources, featsPerLevel } from '@/data/feats.js';
-import { itemQtyRange } from '@/data/items.js';
-import { findById } from '@/helpers/lists.js';
+import Character from '@/models/Character.js';
+import Feat from '@/models/Feat.js';
+import Item from '@/models/Item.js';
 import { addMenu } from '@/helpers/menus.js';
-import { vitalFormulas } from '@/helpers/formulas.js';
 
 // The forge: building or editing one character over six steps.
 //
@@ -94,7 +92,7 @@ export default {
                 { action: 'edit', label: 'Edit', href: '#', icon: 'bi bi-pencil-square' },
             ],
 
-            // Hover text for the Level label. HP/MP/SP keep theirs in vitalBars.
+            // Hover text for the Level label. HP/MP/SP keep theirs on Character.VITALS.
             levelTooltip: 'Overall experience. Every ceiling below is worked out from this and your attributes.',
 
             // The Finish button's "are you sure". Keys match ConfirmModal's
@@ -121,10 +119,10 @@ export default {
             leaveApproved: false,
 
             // Rules and lists the template reads. Never changed, so no copies.
-            npcTypes: npcTypes,
-            levelRange: levelRange,
-            featsPerLevel: featsPerLevel,
-            itemQtyRange: itemQtyRange,
+            npcTypes: Npc.TYPES,
+            levelRange: Character.LEVEL,
+            featsPerLevel: Feat.PER_LEVEL,
+            itemQtyRange: Item.QTY,
         };
     },
 
@@ -154,18 +152,6 @@ export default {
         // The same journey as a number from 0 to 100, for screen readers
         progressValue: function () {
             return this.currentStep / (this.steps.length - 1) * 100;
-        },
-
-        // --- Vitals -------------------------------------------------------
-
-        // The three bars. The ceilings come from the character; the colour
-        // class and the tooltip are how this page shows them.
-        vitalBars: function () {
-            return [
-                { id: 'hp', label: 'HP', fillClass: 'range-health', min: 0, max: this.character.maxHp, formula: vitalFormulas.hp },
-                { id: 'mp', label: 'MP', fillClass: 'range-mana', min: 0, max: this.character.maxMp, formula: vitalFormulas.mp },
-                { id: 'sp', label: 'SP', fillClass: 'range-stamina', min: 0, max: this.character.maxSp, formula: vitalFormulas.sp },
-            ];
         },
 
         // The two effect columns, described rather than written out twice.
@@ -209,8 +195,8 @@ export default {
         featMenu: function () {
             const menu = [];
 
-            for (const kind of featKinds) {
-                const left = this.character.availableFeats(kind.id);
+            for (const [kindId, kind] of Object.entries(Feat.KINDS)) {
+                const left = this.character.availableFeats(kindId);
 
                 menu.push({ header: kind.label });
 
@@ -420,7 +406,7 @@ export default {
         // What a pick from that menu means. ActionMenu only says which item.
         pickFromCategory: function (category, item) {
             if (item.action === 'remove') {
-                this.character.skillCategories.remove(category);
+                this.character.removeCategory(category);
             } else {
                 this.character.addSkill(category, item.entry);
             }
@@ -434,10 +420,9 @@ export default {
             return blockers.length === 0 ? ability.description : 'Needs ' + blockers.join(', ');
         },
 
-        // A feat row's badges: its kind, then where its slot came from.
-        // featKinds and featSources are already shaped { tag, badgeClass }.
+        // A feat row's badges. The feat knows its own.
         featBadges: function (feat) {
-            return [findById(featKinds, feat.kind), findById(featSources, feat.source)];
+            return feat.badges;
         },
 
         // A school's + menu: the spells it could still add
@@ -462,18 +447,10 @@ export default {
     //          watches a value inside an object, here a getter on the
     //          character, which re-runs when what it reads changes.
     watch: {
-        // A derived ceiling can fall below the value under it: drop a level
-        // and maxHp drops with it. Nothing is "spent" into HP, so the honest
-        // answer is to clamp. Stat points are the opposite case: those ARE
-        // spent, so they go negative instead and the player chooses what to
-        // give back.
-        'character.maxHp': function () {
-            this.character.clampVitals();
-        },
-        'character.maxMp': function () {
-            this.character.clampVitals();
-        },
-        'character.maxSp': function () {
+        // vitalMaxes changes whenever a stat or the level does. If a
+        // ceiling dropped, clamp pulls that vital back under it; if not,
+        // clamping changes nothing.
+        'character.vitalMaxes': function () {
             this.character.clampVitals();
         },
 
@@ -523,7 +500,7 @@ export default {
 
                 <!-- Vitals. Outside the form, so it shows on every step. Nothing
                     here stores a maximum: every ceiling is computed from the
-                    attributes and the level (helpers/formulas.js), and each
+                    attributes and the level (the Character model), and each
                     equation shows on hover over HP / MP / SP. -->
                 <div class="card mb-4 border-primary">
                     <div class="card-body">
@@ -535,8 +512,8 @@ export default {
                         <div class="row row-cols-1 row-cols-lg-2 g-4">
                             <!-- Buffs makes this row tall, so spread the three bars down it -->
                             <div class="col d-flex flex-column justify-content-evenly">
-                                <RangeSlider v-for="bar in vitalBars" :key="bar.id" :id="bar.id" :label="bar.label"
-                                    variant="vital" :min="bar.min" :max="bar.max" v-model="character.vitals[bar.id]"
+                                <RangeSlider v-for="bar in character.vitalBars" :key="bar.id" :id="bar.id" :label="bar.label"
+                                    variant="vital" :min="0" :max="bar.max" v-model="character.vitals[bar.id]"
                                     :fill-class="bar.fillClass" :tooltip="bar.formula" show-max />
                             </div>
 
@@ -547,7 +524,7 @@ export default {
                                         <EntryPanel :title="group.title" :entries="group.effects" :add-items="group.addItems"
                                             :add-label="group.addLabel" :empty-text="group.emptyLabel"
                                             :count-class="group.badgeClass" :badges-for="effectBadges" @add="character.addEffect($event)"
-                                            @remove="character.effects.remove($event)" />
+                                            @remove="character.removeEffect($event)" />
                                     </div>
                                 </div>
                             </div>
@@ -607,7 +584,7 @@ export default {
                         <div class="mb-3" v-else>
                             <label for="npcType" class="form-label">Creature Type</label>
                             <select class="form-select" id="npcType" v-model="character.npcType" required>
-                                <option v-for="kind in npcTypes" :key="kind.id" :value="kind.id">{{ kind.label }}</option>
+                                <option v-for="(kind, id) in npcTypes" :key="id" :value="id">{{ kind.label }}</option>
                             </select>
                         </div>
 
@@ -655,7 +632,7 @@ export default {
 
                                 <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
                                     <div class="col" v-for="skill in category.items" :key="skill.id">
-                                        <SkillCard :skill="skill" v-model="skill.value" @remove="category.remove(skill)" />
+                                        <SkillCard :skill="skill" v-model="skill.value" @remove="character.removeSkill(category, skill)" />
                                     </div>
                                 </div>
                                 <p class="text-body-secondary mb-0" v-if="category.count === 0">
@@ -698,7 +675,7 @@ export default {
 
                                 <EntryPanel title="Current Feats" :entries="character.feats.items" :add-items="featMenu" add-label="Add feat"
                                     add-empty-text="" empty-text="No feats yet. Use the + beside the heading."
-                                    :badges-for="featBadges" @add="character.addFeat($event)" @remove="character.feats.remove($event)" />
+                                    :badges-for="featBadges" @add="character.addFeat($event)" @remove="character.removeFeat($event)" />
                             </AccordionPanel>
                         </div>
 
@@ -799,7 +776,7 @@ export default {
                                         <div class="mb-3" v-for="slot in character.inventory.gearSlots" :key="slot.id">
                                             <label :for="slot.id" class="form-label fw-semibold">{{ slot.label }}</label>
                                             <select class="form-select" :id="slot.id" :value="slot.equipped"
-                                                @change="character.inventory.equip(slot, $event.target.value)">
+                                                @change="character.equip(slot, $event.target.value)">
                                                 <option value="">&mdash; Empty &mdash;</option>
                                                 <option v-for="item in character.inventory.equippableIn(slot)" :key="item.id" :value="item.id">
                                                     {{ item.name }}
@@ -817,7 +794,7 @@ export default {
                                         <EntryPanel variant="card" title="Inventory" :entries="character.inventory.items" :add-items="itemMenu"
                                             add-label="Add item" add-empty-text="Carrying everything there is"
                                             empty-text="Carrying nothing. Use the + beside the heading."
-                                            :badges-for="itemBadges" @add="character.addItem($event)" @remove="character.inventory.remove($event)">
+                                            :badges-for="itemBadges" @add="character.addItem($event)" @remove="character.removeItem($event)">
                                             <!-- The quantity box, inside every row. Each row hands
                                                 its own item back as "entry". -->
                                             <template #extra="{ entry }">

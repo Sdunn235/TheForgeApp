@@ -61,7 +61,7 @@ export default class Roster extends Collection {
      *
      * @param {Object}   [filters={}]
      * @param {string}   [filters.type='all']     'all', or Player.type / Npc.type.
-     * @param {string}   [filters.creature='all'] 'all', or one of data/character.js npcTypes.
+     * @param {string}   [filters.creature='all'] 'all', or a key of Npc.TYPES
      * @param {string}   [filters.field='name']   Where to look: 'name' or 'userId'.
      * @param {string}   [filters.term='']        What to look for. Case doesn't matter.
      * @param {number[]} [filters.exclude=[]]     Ids to leave out (the locked cards).

@@ -6,7 +6,6 @@ import FilterChip from '@/components/atoms/FilterChip.vue';
 import vTooltip from '@/directives/tooltip.js';
 import Player from '@/models/Player.js';
 import Npc from '@/models/Npc.js';
-import { npcTypes } from '@/data/character.js';
 import { findById, removeFrom } from '@/helpers/lists.js';
 
 // The roster page: every saved character, searched, filtered, sorted and
@@ -55,7 +54,7 @@ export default {
 
             // Narrows NPCs to one creature type. Only shown when NPCs is picked.
             creatureFilter: 'all',
-            npcTypes: npcTypes,
+            npcTypes: Npc.TYPES,
 
             // Sort order, as buttons rather than a dropdown, so the current
             // order is readable without opening anything
@@ -83,15 +82,6 @@ export default {
                 title: 'Delete Character?',
                 message: 'Stats, skills, abilities, spells, and items go with it. This cannot be undone.',
                 confirmLabel: 'Delete Character',
-            },
-
-            // The model knows the HP / MP / SP numbers; the colours are this
-            // page's business (MVVM). Bootstrap builds these classes from the
-            // $forge-colors map in _tools.scss.
-            vitalBadges: {
-                hp: 'text-bg-health',
-                mp: 'text-bg-mana',
-                sp: 'text-bg-stamina',
             },
 
             // The type badge's colour, by type id. Colours are this page's
@@ -176,7 +166,7 @@ export default {
 
         // The creature menu's button text: what is picked right now
         creatureLabel: function () {
-            const kind = findById(this.npcTypes, this.creatureFilter);
+            const kind = this.npcTypes[this.creatureFilter];
 
             return kind === undefined ? 'All creature types' : kind.label;
         },
@@ -335,13 +325,9 @@ export default {
                                 <button class="btn btn-outline-primary dropdown-toggle w-100" type="button"
                                     data-bs-toggle="dropdown" aria-expanded="false">{{ creatureLabel }}</button>
                                 <ul class="dropdown-menu dropdown-menu-scroll">
-                                    <li>
-                                        <button class="dropdown-item" type="button" :class="{ active: creatureFilter === 'all' }"
-                                            @click="creatureFilter = 'all'">All creature types</button>
-                                    </li>
-                                    <li v-for="kind in npcTypes" :key="kind.id">
-                                        <button class="dropdown-item" type="button" :class="{ active: creatureFilter === kind.id }"
-                                            @click="creatureFilter = kind.id">{{ kind.label }}</button>
+                                    <li v-for="(kind, id) in npcTypes" :key="id">
+                                        <button class="dropdown-item" type="button" :class="{ active: creatureFilter === id }"
+                                            @click="creatureFilter = id">{{ kind.label }}</button>
                                     </li>
                                 </ul>
                             </div>
@@ -401,7 +387,7 @@ export default {
                                         character.typeLabel }}</span>
                                     <span class="badge bg-secondary text-dark">{{ character.tagLabel }}</span>
                                     <span class="badge bg-success rounded-pill">Level {{ character.level }}</span>
-                                    <span class="badge" :class="vitalBadges[vital.id]" v-for="vital in character.vitalBars"
+                                    <span class="badge" :class="vital.badgeClass" v-for="vital in character.vitalBars"
                                         :key="vital.id">{{ vital.label }} {{ vital.value }} / {{ vital.max }}</span>
                                 </div>
                             </div>

@@ -5,6 +5,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+Final project. Changes since Vue App 4.0 - Models & Collections (commit C0016, 2026-11-09).
+
+### Changed
+- Each model now keeps its own rules and labels, instead of a separate data file. A feat knows its kinds and where its slot came from, a skill knows its 1 to 100 range, an item knows its slots and how many can stack, an NPC knows its creature types, and a stat knows its name, help text, and 1 to 20 range. Before, the pages had to look these up in another file and match them by ID.
+- The level range and the stat point budget now live on the character itself.
+- Saved stats and skills now keep only their ID and value. Before, every character saved its own copy of each stat's name, range, and help text.
+- The feat kind "Special Features" is now just "Special" everywhere. Before, the + menu said "Special Features" and the row badge said "Special".
+- The character now does its own HP, MP, SP, and spells known maths.
+- HP, MP, and SP are now described in one place on the character (name, formula, and colors), and both the forge's sliders and the roster's badges read it. Before, the forge, the roster, and the character each kept their own list.
+- One watcher now keeps HP, MP, and SP under their ceilings. Before, there were three that did the same thing.
+- The forge now asks the character for every change, in matching pairs (add feat / remove feat, add item / remove item, equip). Before, some buttons talked to the character and others reached past it into its lists.
+- The sample characters are now built with the same character methods as the forge, so a sample can't be built differently from one made by hand.
+
+### Removed
+- The character rules file (`data/character.js`). The creature types, the six stats, the level range, and the stat points moved into the Npc, Stat, and Character models.
+- The formulas helper file (`helpers/formulas.js`). Its maths moved into the Character model.
+- The FeatList model. Its one job (which slot a new feat takes) moved into the Character model.
+
 ## [4.0.0] - 2026-11-09
 
 Vue App 4.0 - Models & Collections. Changes since Vue App 3.0 - SFC (commit C0015, 2026-10-27).

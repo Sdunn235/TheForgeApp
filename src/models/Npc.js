@@ -1,6 +1,4 @@
 import Character from '@/models/Character.js';
-import { npcTypes } from '@/data/character.js';
-import { findById } from '@/helpers/lists.js';
 
 /**
  * A non-player character. Adds a creature type (Beast, Undead...) in place
@@ -13,6 +11,29 @@ export default class Npc extends Character {
     static type = 'npc';
 
     static label = 'NPC';
+
+    /**
+     * The creature types an NPC can be, by id, in menu order (most are
+     * D&D 5e placeholders). The forge's dropdown and the roster's filter
+     * both read this.
+     */
+    static TYPES = {
+        unknown: { label: 'Unknown' },
+        aberration: { label: 'Aberration' },
+        beast: { label: 'Beast' },
+        celestial: { label: 'Celestial' },
+        construct: { label: 'Construct' },
+        dragon: { label: 'Dragon' },
+        elemental: { label: 'Elemental' },
+        fey: { label: 'Fey' },
+        fiend: { label: 'Fiend' },
+        giant: { label: 'Giant' },
+        humanoid: { label: 'Humanoid' },
+        monstrosity: { label: 'Monstrosity' },
+        ooze: { label: 'Ooze' },
+        plant: { label: 'Plant' },
+        undead: { label: 'Undead' },
+    };
 
     /**
      * @param {Object} [saved={}] Saved plain data (see Character's constructor).
@@ -29,7 +50,7 @@ export default class Npc extends Character {
      * @returns {string}
      */
     get tagLabel() {
-        const kind = findById(npcTypes, this.npcType);
+        const kind = Npc.TYPES[this.npcType];
 
         return kind === undefined ? 'Unknown' : kind.label;
     }

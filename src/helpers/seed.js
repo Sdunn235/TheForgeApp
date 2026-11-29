@@ -2,13 +2,10 @@ import { sampleRoster } from '@/data/samples.js';
 import { skillCatalog } from '@/data/skills.js';
 import { featCatalog } from '@/data/feats.js';
 import { itemCatalog } from '@/data/items.js';
-import { startingStats } from '@/data/character.js';
+import Stat from '@/models/Stat.js';
 import { findById } from '@/helpers/lists.js';
 import { characterTypes } from '@/models/characterTypes.js';
 import Roster from '@/models/Roster.js';
-import Skill from '@/models/Skill.js';
-import Feat from '@/models/Feat.js';
-import Item from '@/models/Item.js';
 
 // The sample characters. Each spec in data/samples.js is written as the
 // little that makes it different; buildSampleCharacter turns it into a
@@ -21,15 +18,15 @@ import Item from '@/models/Item.js';
 // are built fresh every time the app starts.
 
 /**
- * Every stat at its floor, unless the spec gives a value.
+ * Every stat at the bottom of the range, unless the spec gives a value.
  *
  * @param {Object} wanted e.g. { strength: 16 }
- * @returns {Object[]} Plain stats, for the Character constructor.
+ * @returns {Object[]} Saved-style stats, { id, value }, for the Character constructor.
  */
 function buildStats(wanted) {
-    return startingStats.map((stat) => ({
-        ...stat,
-        value: wanted[stat.id] === undefined ? stat.min : wanted[stat.id],
+    return Object.keys(Stat.ATTRIBUTES).map((id) => ({
+        id: id,
+        value: wanted[id] ?? Stat.RANGE.min,
     }));
 }
 
@@ -69,19 +66,19 @@ export function buildSampleCharacter(spec) {
             const found = findById(source.skills, skillId);
 
             if (found !== undefined) {
-                category.add(new Skill(found, spec.skills[categoryId][skillId]));
+                character.addSkill(category, found, spec.skills[categoryId][skillId]);
             }
         }
     }
 
     character.learnedAbilities = (spec.abilities || []).slice();
 
-    // Sample feats are all earned by level, as they always were
+    // Sample feats fill the earned slots first, the same as the forge
     for (const featId of spec.feats || []) {
         const found = findById(featCatalog, featId);
 
         if (found !== undefined) {
-            character.feats.add(new Feat(found, 'earned'));
+            character.addFeat(found);
         }
     }
 
@@ -103,7 +100,7 @@ export function buildSampleCharacter(spec) {
         const found = findById(itemCatalog, itemId);
 
         if (found !== undefined) {
-            character.inventory.add(new Item(found, spec.items[itemId]));
+            character.addItem(found, spec.items[itemId]);
         }
     }
 

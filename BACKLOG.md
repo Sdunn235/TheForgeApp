@@ -5,54 +5,93 @@ moves to **Done** and gets a line in `CHANGELOG.md`.
 
 ## How to use it
 
-- **Add:** put a new row at the bottom of **Inbox**, with the next number (B-23, B-24...). A rough note is fine.
+- **Add:** put a new row at the bottom of **Inbox**, with the next number (B-58, B-59...). A rough note is fine.
 - **Pick:** move a row up to **Now** when we start it. Keep **Now** to one or two items.
-- **Organize:** move rows between **Next** and **Later** to set the order. The top of each list goes first.
+- **Organize:** the final project is split into milestones by due date. Inside a milestone, the top row goes first. Move a row to **After** if it can wait past turn-in.
 - **Done:** move the row to **Done**, add the date, and write its changelog line.
 
 **Size:** S = under an hour · M = one or two hours · L = an evening or more
 
-**Kind:** component · reuse (an existing component used in more places) · bug · cleanup · feature · docs
+**Kind:** component · reuse (an existing component used in more places) · bug · cleanup · feature · docs · question
+
+**Dates:** Checkpoint **Dec 1** · Peer testing **Dec 7** (must be live) · Final turn-in **Dec 9**
+
+**Cut line:** if time runs short, the Library and Entry Designer (B-56) go first. The points plan still reaches 160 without them.
 
 ---
 
 ## Now
 
-Vue App 4.0 - Models & Collections: built 2026-11-09, waiting on the browser check.
+| # | Item | Kind | Level | Size | Notes |
+|---|---|---|---|---|---|
+| B-41 | NoSQL data design (lesson 1.5) | docs | | L | **Design doc done 2026-11-29:** https://claude.ai/artifact/Dv6DYHv6EGmLsuKRpFSh59 (decisions, SQL → Firestore, data tree, page reads, copies, who can do what, code changes). Left: put the new tree in the proposal and Lucid page 15 in place of the old table-style map |
+
+## Milestone 1: Checkpoint (Dec 1)
+
+Fix the teacher's 4.0 feedback first, design the database, then connect Firebase and log in.
 
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
-| B-36 | Browser check of 4.0 (`npm run dev`) | bug | | S | Roster search/filter/sort/paging · edit + save keeps the ID · Player ↔ NPC keeps stats · equip/swap/drop a dagger · a feat past the allowance is Bonus · delete · gallery |
+| B-42 | `toJSON` out, Firestore pattern in (lesson 1d) | cleanup | | M | Teacher feedback. `toFirestore()` + `fromFirestore()` on the models (his Meal/User pattern), a CharacterFactory picks Player or Npc, `clone()` without the JSON trick. Replaces `characterTypes.js`. Delete the commented-out `storage.js`. Closes B-37 |
+| B-43 | Short smell sweep (lesson 1e, trimmed) | cleanup | | S | Most of it was done in 1a–1c. Left: `featMenu` uses the menu builder, buffs/items badges come from the models, I remove the leftover history comments |
+| B-44 | Trim CODE_GUIDE.md | docs | | M | Fix what's no longer true (sections 1, 14, 15, 17), fold 15 into 17, cut history to a line each. Target: under half its size |
+| B-45 | Firebase connects | feature | | S | I make the Firebase project (Email/Password login + Firestore). `npm install firebase` (local). `src/firebase/index.js` like the teacher's, config in `.env.local` |
+| B-46 | Login + Sign Up | feature | | L | User model + UserCollection, Login and Sign Up pages, LoginForm + SignupForm (organisms), UserMenu in the navbar, signed-out users sent to Login |
 
-## Next
+## Milestone 2: Peer testing (Dec 7)
+
+Worlds, roles, saving, and a live link. Everything here must be deployed by Dec 6.
+
+| # | Item | Kind | Level | Size | Notes |
+|---|---|---|---|---|---|
+| B-47 | Worlds | feature | | L | World model + WorldCollection, My Worlds page, WorldCard (on AppCard), RoleBadge (atom), World page, WorldForm (name + genre) |
+| B-48 | Characters saved in Firestore, inside a World | feature | | L | CharacterCollection, Forge and Roster under `/worlds/:worldId`, `ownerId` on each character. App.vue's in-memory roster goes away |
+| B-49 | Join requests | feature | | L | Find a World page, JoinRequestRow (molecule), MemberList (organism). The Creator approves or turns down |
+| B-50 | Creator-only pages | feature | | M | Router check before each page change, and a Not allowed page that links back to the World |
+| B-51 | Firestore rules | feature | | M | Written from the who-can-do-what table in B-41. Checked in the rules simulator |
+| B-52 | Deploy to Firebase Hosting | feature | | M | `npm install -D firebase-tools`, run with `npx`. No global install |
+| B-53 | Skeleton loaders | component | atom | M | SkeletonCard and SkeletonRow while Firestore loads |
+| B-21 | Empty-state messages | component | molecule | S | "No heroes forged yet. The anvil is cold." (the humor from the proposal). Roster, My Worlds |
+| B-13 | Gear menu runs off the screen at phone width | bug | | S | Check the equip `<select>` and the + menus at 375px |
+
+## Milestone 3: Final turn-in (Dec 9)
+
+| # | Item | Kind | Level | Size | Notes |
+|---|---|---|---|---|---|
+| B-54 | Fixes from peer testing | bug | | M | Whatever the Dec 7 testers find |
+| B-55 | Final CODE_GUIDE, CHANGELOG, presentation notes | docs | | M | One final guide for turn-in |
+| B-56 | Library + Entry Designer + hide toggle | feature | organism | L | **Cut line.** LibraryTable, EntryForm, ToggleButton as the hide toggle. Gives the Edit links a real page (closes B-14) |
+| B-57 | Renamed terms per World (TermEditor) | component | molecule | M | Spells → Programs and so on, with genre presets. Only if B-56 is done or cut |
+
+## After
+
+Good ideas that can wait until after Dec 9.
 
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
 | B-06 | StepTracker: progress bar + numbered dots | component | organism | M | `dotLeft`, `dotLabel`, `stepDisabled`, `progress*` move in |
-
-## Later
-
-| # | Item | Kind | Level | Size | Notes |
-|---|---|---|---|---|---|
-| B-07 | CharacterCard: one roster card | component | organism | L | Built from ActionMenu + SheetSection. Easier once the Character model (B-26) exists |
+| B-07 | CharacterCard: one roster card | component | organism | L | Built from ActionMenu + SheetSection |
 | B-08 | SheetSection: a heading + "label … value" rows + "None" text | component | molecule | M | 6 sections on each character sheet. Needed by B-07 |
-| B-31 | Step components + a shared store | component | organism | L | One component per forge step. Needs Pinia (or similar) so the steps don't relay every change. Next assignment, maybe |
-| B-11 | PagerNav: Previous / page numbers / Next | component | molecule | S | Roster only today; reusable for future list pages |
-| B-13 | Gear menu runs off the screen at phone width | bug | | S | Found 2026-10. Check the equip `<select>` and the + menus at 375px |
-| B-14 | The Edit links in every ⋮ menu go to `#` | feature | | L | Needs the design pages (Skill / Spell / Item Design) that don't exist yet |
-| B-17 | The warning icon on the delete pop-up | feature | | S | Lost when it became a ConfirmModal. Would need an `icon` prop on AppModal |
+| B-31 | Step components + a shared store | component | organism | L | One component per forge step. Needs Pinia. Not in the points plan |
+| B-11 | PagerNav: Previous / page numbers / Next | component | molecule | S | Roster only today |
+| B-14 | The Edit links in every ⋮ menu go to `#` | feature | | L | Closed by B-56 if it gets built |
+| B-17 | The warning icon on the delete pop-up | feature | | S | Would need an `icon` prop on AppModal |
 | B-18 | Ask the teacher about `downloadCharacter` | question | | S | It creates a temporary link with `document.createElement('a')`. Is that OK under "no DOM manipulation"? |
+| B-20 | Move the form's prose into data | cleanup | | S | The step intros and empty-list texts still typed in the HTML |
+| B-22 | Gear panel | component | organism | M | Single use, so it fails the "2+ uses OR own logic" test |
 
 ## Inbox
 
-New ideas go here first. Sort them into Next or Later when we plan.
+New ideas go here first. Sort them into a milestone or After when we plan.
 
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
-| B-20 | Move the form's prose into data | cleanup | | S | e.g. the step intros and the empty-list texts still typed in the HTML |
-| B-21 | Empty-state alerts on the roster | component | molecule | S | "Nothing forged yet" / "No character matches". Maybe too small to be worth it |
-| B-22 | Gear panel | component | organism | M | Single use today, so it fails the "2+ uses OR own logic" test. The gear logic now lives in Inventory, so a panel would only show it |
-| B-37 | Bring storage back with factories | feature | | M | Next assignment. Turn saved plain data back into Players / Npcs (`helpers/storage.js` is commented out) |
+
+## Closed (replaced)
+
+| # | Item | Why |
+|---|---|---|
+| B-37 | Bring storage back with factories | Replaced by Firebase: the factory is B-42, saving is B-48 |
 
 ---
 
@@ -60,6 +99,10 @@ New ideas go here first. Sort them into Next or Later when we plan.
 
 | # | Item | Done | Notes |
 |---|---|---|---|
+| B-40 | One way to add and remove (lesson 1c): the forge asks the character for every change (`removeFeat`, `removeItem`, `equip`...); samples use the same methods; FeatList deleted | 2026-11-29 | |
+| B-39 | Character keeps its own rules (lesson 1b): HP/MP/SP/spells maths and `Character.VITALS` on the model; one `vitalBars` for forge + roster; one watcher; `helpers/formulas.js` deleted | 2026-11-29 | |
+| B-38 | Data onto the models (lesson 1a): Feat, Skill, Item, Inventory, Npc, Stat, Character own their rules; `data/character.js` deleted | 2026-11-29 | Stats and skills now save only id + value |
+| B-36 | Browser check of 4.0 | 2026-11-09 | Shipped as C0016 |
 | B-33 | Entry models (Skill, Spell, Item, Feat, Effect on one Entry) + Stat | 2026-11-09 | `builders.js` and `labels.js` deleted |
 | B-34 | Collections: Collection, EntryGroup, FeatList, Inventory, Roster | 2026-11-09 | Roster search/sort and ids; Inventory equip |
 | B-35 | Character → Player / Npc; the forge runs on one character; storage off, roster in App.vue | 2026-11-09 | ForgeView 1,304 → 920 lines |

@@ -8,13 +8,12 @@ import SkillCard from '@/components/molecules/SkillCard.vue';
 import EntryRow from '@/components/molecules/EntryRow.vue';
 import ConfirmModal from '@/components/molecules/ConfirmModal.vue';
 import EntryPanel from '@/components/organisms/EntryPanel.vue';
-import { startingStats } from '@/data/character.js';
 import { skillCatalog } from '@/data/skills.js';
 import { effectCatalog } from '@/data/effects.js';
 import { spellCatalog } from '@/data/spells.js';
-import { featCatalog, featKinds, featSources } from '@/data/feats.js';
+import { featCatalog } from '@/data/feats.js';
 import { addMenu } from '@/helpers/menus.js';
-import { findById, removeFrom } from '@/helpers/lists.js';
+import { removeFrom } from '@/helpers/lists.js';
 import Collection from '@/models/Collection.js';
 import Stat from '@/models/Stat.js';
 import Skill from '@/models/Skill.js';
@@ -60,7 +59,7 @@ export default {
             strength: 8,
             // Model objects, built from the catalogs the same way the forge
             // builds them. Each one is a copy, never the catalog entry itself.
-            stats: startingStats.slice(0, 2).map((stat) => new Stat(stat)),
+            stats: Stat.starting().slice(0, 2),
             statPool: 10,
             skill: new Skill(skillCatalog[0].skills[0], 40),
             // Collections: they do their own add, remove and "not owned yet"
@@ -150,7 +149,7 @@ export default {
             this.log('SpellCard emitted toggle: ' + spell.name);
         },
         featBadges: function (feat) {
-            return [findById(featKinds, feat.kind), findById(featSources, feat.source)];
+            return feat.badges;
         },
         addFeat: function (catalogFeat) {
             this.feats.add(new Feat(catalogFeat, 'earned'));

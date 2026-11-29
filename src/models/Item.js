@@ -1,6 +1,4 @@
 import Entry from '@/models/Entry.js';
-import { itemSlots, itemQtyRange } from '@/data/items.js';
-import { findById } from '@/helpers/lists.js';
 
 /**
  * An item in the bag. Adds the slot it fits and how many are spare to Entry.
@@ -9,24 +7,40 @@ import { findById } from '@/helpers/lists.js';
  */
 export default class Item extends Entry {
     /**
+     * The kinds of thing an item can be, by id. The row badge shows the
+     * label; a gear slot's accepts names one of these ids.
+     */
+    static SLOTS = {
+        head: { label: 'Head' },
+        hand: { label: 'Hand' },
+        legs: { label: 'Legs' },
+        accessory: { label: 'Accessory' },
+        consumable: { label: 'Consumable' },
+    };
+
+    /**
+     * How many of one item may stack.
+     */
+    static QTY = { min: 1, max: 99 };
+
+    /**
      * @param {Object} [source={}] A catalog item, or a saved one.
      * @param {number} [qty]       How many. Left out: the saved amount, or
      *                             the smallest stack for a new item.
      */
-    constructor(source = {}, qty = source.qty ?? itemQtyRange.min) {
+    constructor(source = {}, qty = source.qty ?? Item.QTY.min) {
         super(source);
         this.slot = source.slot || '';
         this.qty = qty;
     }
 
     /**
-     * The slot by its readable name ("Hand", not "hand"). Was itemSlotLabel
-     * in the old helpers/labels.js.
+     * The slot by its readable name ("Hand", not "hand").
      *
      * @returns {string}
      */
     get slotLabel() {
-        const slot = findById(itemSlots, this.slot);
+        const slot = Item.SLOTS[this.slot];
 
         return slot === undefined ? this.slot : slot.label;
     }

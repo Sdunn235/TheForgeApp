@@ -21,29 +21,3 @@ export const itemCatalog = [
     { id: 'rope', name: 'Rope', slot: 'consumable', description: 'Fifty feet of sturdy hemp.' },
     { id: 'bread', name: 'Bread', slot: 'consumable', description: 'Restores a little health over time.' },
 ];
-
-// The kinds of thing an item can be. A slot's badge and the gear
-// slots it fits both read from here.
-export const itemSlots = [
-    { id: 'head', label: 'Head' },
-    { id: 'hand', label: 'Hand' },
-    { id: 'legs', label: 'Legs' },
-    { id: 'accessory', label: 'Accessory' },
-    { id: 'consumable', label: 'Consumable' },
-];
-
-// What the character is wearing. accepts names the kind of item
-// the slot takes; equipped holds an inventory item's id, or '' for
-// empty. The options come from the inventory, so you can only put
-// on something you are actually carrying.
-export const startingGearSlots = [
-    { id: 'gearHead', label: 'Head', accepts: 'head', equipped: '' },
-    { id: 'gearLeftHand', label: 'L. Hand', accepts: 'hand', equipped: '' },
-    { id: 'gearRightHand', label: 'R. Hand', accepts: 'hand', equipped: '' },
-    { id: 'gearLegs', label: 'Legs', accepts: 'legs', equipped: '' },
-    { id: 'gearAccessory1', label: 'Accessory 1', accepts: 'accessory', equipped: '' },
-    { id: 'gearAccessory2', label: 'Accessory 2', accepts: 'accessory', equipped: '' },
-];
-
-// How many of one item may stack.
-export const itemQtyRange = { min: 1, max: 99 };

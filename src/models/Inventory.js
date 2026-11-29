@@ -1,23 +1,33 @@
 import Collection from '@/models/Collection.js';
 import Item from '@/models/Item.js';
-import { startingGearSlots } from '@/data/items.js';
 
 /**
  * What a character carries (the items) and wears (the gear slots). One
  * class for both, because equipping is a trade between them: putting an
- * item on takes one out of the bag. Before, these six methods sat in the
- * forge and reached into two separate lists (Feature Envy).
+ * item on takes one out of the bag.
  *
- * A gear slot is plain data: { id, label, accepts, equipped }. equipped
- * holds an item's id, or '' for an empty slot.
+ * A gear slot is plain data: { id, label, accepts, equipped }. accepts is
+ * a key of Item.SLOTS; equipped holds an item's id, or '' for an empty slot.
  */
 export default class Inventory extends Collection {
     /**
-     * @param {Object[]} [saved=[]]                     Saved items, rebuilt as Item objects.
-     * @param {Object[]} [gearSlots=startingGearSlots]  Saved gear slots. Copied,
-     *                                                  so the starting list never changes.
+     * The gear slots a new character starts with, all empty.
      */
-    constructor(saved = [], gearSlots = startingGearSlots) {
+    static STARTING_SLOTS = [
+        { id: 'gearHead', label: 'Head', accepts: 'head', equipped: '' },
+        { id: 'gearLeftHand', label: 'L. Hand', accepts: 'hand', equipped: '' },
+        { id: 'gearRightHand', label: 'R. Hand', accepts: 'hand', equipped: '' },
+        { id: 'gearLegs', label: 'Legs', accepts: 'legs', equipped: '' },
+        { id: 'gearAccessory1', label: 'Accessory 1', accepts: 'accessory', equipped: '' },
+        { id: 'gearAccessory2', label: 'Accessory 2', accepts: 'accessory', equipped: '' },
+    ];
+
+    /**
+     * @param {Object[]} [saved=[]]     Saved items, rebuilt as Item objects.
+     * @param {Object[]} [gearSlots]    Saved gear slots, or the starting ones.
+     *                                  Copied, so the starting list never changes.
+     */
+    constructor(saved = [], gearSlots = Inventory.STARTING_SLOTS) {
         super(saved.map((item) => new Item(item)));
         this.gearSlots = gearSlots.map((slot) => ({ ...slot }));
     }
