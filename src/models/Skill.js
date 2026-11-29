@@ -8,7 +8,6 @@ import { skillCatalog } from '@/data/skills.js';
  * unlocks.
  */
 export default class Skill extends Entry {
-
     /**
      * The skill categories in the starter data (Gathering, Weapons...).
      * A category on a character looks up its name here.

@@ -125,12 +125,6 @@ export default {
         log: function (text) {
             this.lastEvent = text;
         },
-        buffBadges: function (effect) {
-            return [
-                { tag: 'Buff', badgeClass: 'bg-buff' },
-                { tag: effect.duration, badgeClass: 'bg-secondary text-dark rounded-pill' },
-            ];
-        },
         addBuff: function (catalogEffect) {
             this.buffs.add(new Effect(catalogEffect));
             this.log('EntryPanel emitted add: ' + catalogEffect.name);
@@ -147,9 +141,6 @@ export default {
             }
 
             this.log('SpellCard emitted toggle: ' + spell.name);
-        },
-        featBadges: function (feat) {
-            return feat.badges;
         },
         addFeat: function (catalogFeat) {
             this.feats.add(new Feat(catalogFeat, 'earned'));
@@ -286,7 +277,7 @@ export default {
                     <BudgetBadge :left="3 - feats.count">{{ feats.count }} / 3</BudgetBadge>
                 </div>
                 <EntryPanel title="Current Feats" :entries="feats.items" :add-items="featMenu" add-label="Add feat"
-                    empty-text="No feats yet. Use the + beside the heading." :badges-for="featBadges"
+                    empty-text="No feats yet. Use the + beside the heading." :badges-for="(feat) => feat.badges"
                     @add="addFeat" @remove="removeFeat" />
             </AccordionPanel>
         </div>
@@ -343,7 +334,7 @@ export default {
         <div class="card">
             <div class="card-body">
                 <EntryPanel title="Buffs" :entries="buffs.items" :add-items="buffMenu" add-label="Add a buff"
-                    empty-text="No buffs active." count-class="bg-buff" :badges-for="buffBadges" @add="addBuff"
+                    empty-text="No buffs active." count-class="bg-buff" :badges-for="(effect) => effect.badges"
                     @remove="removeBuff" />
             </div>
         </div>

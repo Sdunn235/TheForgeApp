@@ -68,10 +68,9 @@ export default {
     --bs-btn-active-border-color: #{$success};
 }
 
-// Three states, three colours. Blocked and available used to be the same
-// grey, told apart only by Bootstrap's dimming of a disabled button, which
-// reads as faint rather than as a different state. So: grey means you can't
-// take it, purple means you can, green means you have it.
+// Three states, three colours: grey means you can't take it, purple means
+// you can, green means you have it. Bootstrap's dimming alone reads as
+// faint, not as a different state, so available gets its own colour.
 .btn-check:not(:checked):not(:disabled)+.toggle-button {
     --bs-btn-bg: #{$primary};
     --bs-btn-border-color: #{$primary};

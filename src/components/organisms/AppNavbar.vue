@@ -1,8 +1,7 @@
 <script>
 // The navbar for every page: the top bar on large screens and the bottom bar
 // on phones, drawn from one list of links. The router knows which page is
-// showing, so the navbar no longer needs to be told (the old active and
-// guard props and the leave event are gone: Remove Parameter).
+// showing, so the navbar takes no props.
 export default {
     // data:    The app's pages. Only the navbar uses this list, so it lives
     //          here. label is for the top bar, shortLabel for the phone bar.

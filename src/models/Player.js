@@ -2,11 +2,8 @@ import Character from '@/models/Character.js';
 
 /**
  * A player's character. Adds the User ID of the person who plays it (one
- * user can have many characters).
- *
- * Player and Npc used to be one class with "isNpc ? ... : ..." in every
- * method that differed. Now each class answers for itself (Replace
- * Conditional with Polymorphism).
+ * user can have many characters). Where a Player and an Npc differ, each
+ * class answers for itself, so nothing asks "is this an NPC?".
  */
 export default class Player extends Character {
     /**

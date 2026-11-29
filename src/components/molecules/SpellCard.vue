@@ -17,7 +17,7 @@ export default {
     },
 
     // data:    The ⋮ menu's choices. Only this card uses them, so they live
-    //          here (rule 7). Was spellMenu in app.js.
+    //          here (rule 7).
     data: function () {
         return {
             menuItems: [
@@ -46,9 +46,8 @@ export default {
     emits: ['toggle', 'remove'],
 
     // computed:    Everything one card can work out from its own props.
-    //              These were methods taking (spell) in app.js; here the
-    //              spell is already a prop, so no argument is needed and
-    //              they can be computed (the same move as affordableMax).
+    //              The spell is already a prop, so none of these need an
+    //              argument, and they can be computed.
     computed: {
         menuLabel: function () {
             return 'Actions for ' + this.spell.name;

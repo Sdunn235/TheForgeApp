@@ -58,6 +58,16 @@ export default class Item extends Entry {
     }
 
     /**
+     * The row's badge: the slot it fits. The inventory adds how many are
+     * worn (see Inventory.badgesFor), because only it knows the gear slots.
+     *
+     * @returns {{tag: string, badgeClass: string}[]}
+     */
+    get badges() {
+        return [{ tag: this.slotLabel, badgeClass: 'bg-primary' }];
+    }
+
+    /**
      * Take one out of the bag, if there is one to take.
      *
      * @returns {boolean} true if one was taken, false if the bag had none.

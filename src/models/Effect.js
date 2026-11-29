@@ -12,6 +12,14 @@ export default class Effect extends Entry {
     static library = effectCatalog;
 
     /**
+     * The kinds of effect, by id: the row badge's words and colour.
+     */
+    static KINDS = {
+        buff: { label: 'Buff', badgeClass: 'bg-buff' },
+        debuff: { label: 'Debuff', badgeClass: 'bg-debuff' },
+    };
+
+    /**
      * @returns {string} 'buff' or 'debuff'.
      */
     get kind() {
@@ -30,5 +38,24 @@ export default class Effect extends Entry {
      */
     get isBuff() {
         return this.kind === 'buff';
+    }
+
+    /**
+     * The row's badges: its kind, then how long it lasts. Shaped the way
+     * EntryRow wants them: { tag, badgeClass }.
+     *
+     * @returns {{tag: string, badgeClass: string}[]}
+     */
+    get badges() {
+        const badges = [];
+        const kind = Effect.KINDS[this.kind];
+
+        if (kind !== undefined) {
+            badges.push({ tag: kind.label, badgeClass: kind.badgeClass });
+        }
+
+        badges.push({ tag: this.duration, badgeClass: 'bg-secondary text-dark rounded-pill' });
+
+        return badges;
     }
 }

@@ -1,7 +1,7 @@
 import Collection from '@/models/Collection.js';
 
 /**
-  * Every saved character. A Collection, plus the roster's own jobs: handing
+ * Every saved character. A Collection, plus the roster's own jobs: handing
  * out ids, saving (add or replace), and searching and sorting.
  */
 export default class Roster extends Collection {

@@ -6,8 +6,7 @@
 //
 // Bootstrap does the opening and closing (data-bs-toggle="collapse"). It
 // finds the body by id, so the page gives each panel a unique base id and
-// this component builds the two strings Bootstrap needs from it. That
-// replaced three pairs of panelId / panelTarget methods in app.js.
+// this component builds the two strings Bootstrap needs from it.
 export default {
     // props:   id    = a base unique on the page, e.g. 'skill-' + category.id
     //          title = the header text

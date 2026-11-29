@@ -85,7 +85,7 @@ export default {
             },
 
             // The type badge's colour, by type id. Colours are this page's
-            // business, so this was "isNpc ? ... : ..." in the template.
+            // business, so they live here, not on the models.
             typeBadges: {
                 [Player.type]: 'bg-primary',
                 [Npc.type]: 'bg-secondary text-dark',

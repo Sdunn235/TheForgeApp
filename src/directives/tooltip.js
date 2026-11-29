@@ -2,8 +2,7 @@ import { Tooltip } from 'bootstrap';
 // v-tooltip: a Bootstrap tooltip that lives and dies with its element.
 //   <li v-tooltip="effect.description">
 // Vue calls these hooks with the element itself (el), so nothing searches
-// the page. The old startTooltips found every tooltip with querySelectorAll
-// and never cleaned up, so a removed row left its tooltip on screen.
+// the page, and a removed row takes its tooltip with it.
 const vTooltip = {
     // mounted:     The element just appeared. Give it its tooltip.
     //              binding.value is whatever is in the quotes. No text, no tooltip.

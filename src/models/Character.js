@@ -20,9 +20,8 @@ import { findById, removeFrom } from '@/helpers/lists.js';
  * MVVM's Model: it knows the facts and the rules, and nothing about how a
  * page shows them (no Bootstrap classes in here).
  *
- * The forge used to keep a character as a dozen loose data keys, with about
- * 40 methods reaching into them. Now the forge holds ONE Character and asks
- * it to change itself (Move Method).
+ * The forge holds ONE Character and asks it to change itself, always in
+ * matching pairs (addFeat / removeFeat, addItem / removeItem...).
  *
  * Built by composition: a character HAS stats, collections of skills,
  * effects, feats and spells, and an Inventory. Each of those looks after

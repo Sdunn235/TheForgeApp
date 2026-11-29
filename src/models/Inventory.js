@@ -39,7 +39,6 @@ export default class Inventory extends Collection {
 
     /**
      * Each gear slot with the equipped item's name, for the roster's sheet.
-     * Moved here from the old Character model.
      *
      * @returns {{id: string, label: string, itemName: string, filled: boolean}[]}
      */
@@ -102,6 +101,24 @@ export default class Inventory extends Collection {
      */
     wornCount(item) {
         return this.gearSlots.filter((slot) => slot.equipped === item.id).length;
+    }
+
+    /**
+     * An inventory row's badges: the item's own, then how many are worn
+     * (if any).
+     *
+     * @param {Item} item
+     * @returns {{tag: string, badgeClass: string}[]}
+     */
+    badgesFor(item) {
+        const badges = item.badges;
+        const worn = this.wornCount(item);
+
+        if (worn > 0) {
+            badges.push({ tag: worn + ' worn', badgeClass: 'bg-success' });
+        }
+
+        return badges;
     }
 
     /**

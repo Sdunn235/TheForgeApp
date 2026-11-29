@@ -114,7 +114,6 @@ export function buildSampleCharacter(spec) {
 
 /**
  * A roster holding every sample character, each saved so it gets its id.
- * Replaces seedRoster, which wrote the samples into localStorage once.
  *
  * @returns {Roster}
  */

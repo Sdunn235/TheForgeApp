@@ -1,7 +1,6 @@
 /**
- * A list that manages itself: add, remove, find, count. The list code that
- * was written out again and again in the views (push, indexOf + splice,
- * notOwned) now lives here once. Built like the teacher's
+ * A list that manages itself: add, remove, find, count, and what is not
+ * picked yet, written once for every list in the app. Built like the teacher's
  * PublicationCollection: it HAS an array rather than being one (composition).
  *
  * Every entry is matched by its id, so two copies of the same thing count as
@@ -91,8 +90,7 @@ export default class Collection {
 
     /**
      * The catalog entries this collection does not have yet. This is what
-     * keeps a + menu from offering something twice. Was notOwned() in
-     * helpers/lists.js.
+     * keeps a + menu from offering something twice.
      *
      * @param {Object[]} catalog
      * @returns {Object[]}

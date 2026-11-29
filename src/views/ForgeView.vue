@@ -17,6 +17,7 @@ import CharacterFactory from '@/models/CharacterFactory.js';
 import Character from '@/models/Character.js';
 import Feat from '@/models/Feat.js';
 import Item from '@/models/Item.js';
+import Effect from '@/models/Effect.js';
 import { addMenu } from '@/helpers/menus.js';
 
 // The forge: building or editing one character over six steps.
@@ -161,8 +162,7 @@ export default {
                 {
                     kind: 'buff',
                     title: 'Buffs',
-                    tag: 'Buff',
-                    badgeClass: 'bg-buff',
+                    badgeClass: Effect.KINDS.buff.badgeClass,
                     addLabel: 'Add a buff',
                     emptyLabel: 'No buffs active.',
                     addItems: addMenu('Add a buff', this.character.availableEffects('buff')),
@@ -171,8 +171,7 @@ export default {
                 {
                     kind: 'debuff',
                     title: 'Debuffs',
-                    tag: 'Debuff',
-                    badgeClass: 'bg-debuff',
+                    badgeClass: Effect.KINDS.debuff.badgeClass,
                     addLabel: 'Add a debuff',
                     emptyLabel: 'No debuffs active.',
                     addItems: addMenu('Add a debuff', this.character.availableEffects('debuff')),
@@ -190,26 +189,16 @@ export default {
 
         // --- Feats --------------------------------------------------------
 
-        // The Feats + menu: one heading per feat kind, its choices under it,
-        // or a grey note when that kind is used up.
+        // The Feats + menu: a heading per feat kind with its choices under
+        // it, or a grey note when that kind is used up. flatMap joins the
+        // kinds' menus into one.
         featMenu: function () {
-            const menu = [];
-
-            for (const [kindId, kind] of Object.entries(Feat.KINDS)) {
-                const left = this.character.availableFeats(kindId);
-
-                menu.push({ header: kind.label });
-
-                if (left.length === 0) {
-                    menu.push({ note: 'Nothing left here' });
-                }
-
-                for (const entry of left) {
-                    menu.push({ label: entry.name + ' — ' + entry.summary, entry: entry });
-                }
-            }
-
-            return menu;
+            return Object.entries(Feat.KINDS).flatMap(([kindId, kind]) => {
+                return addMenu(kind.label, this.character.availableFeats(kindId), {
+                    empty: 'Nothing left here',
+                    label: (entry) => entry.name + ' — ' + entry.summary,
+                });
+            });
         },
 
         // --- Items --------------------------------------------------------
@@ -375,27 +364,14 @@ export default {
             }
         },
 
-        // --- Badges and menus (how things look) -----------------------------
-
-        // A buff or debuff row's badges: its kind, then how long it lasts
-        effectBadges: function (effect) {
-            const group = this.effectGroups.find((entry) => entry.kind === effect.kind);
-
-            return [
-                { tag: group.tag, badgeClass: group.badgeClass },
-                { tag: effect.duration, badgeClass: 'bg-secondary text-dark rounded-pill' },
-            ];
-        },
+        // --- Menus and tooltips ---
 
         // A category's ⋮: the skills it can still add, then Remove.
         // A method, not computed, because each category has its own list.
         skillCategoryMenu: function (category) {
-            const menu = addMenu('Add a skill', this.character.availableSkills(category));
-
-            // Only the heading means every skill is already added
-            if (menu.length === 1) {
-                menu.push({ note: 'Nothing left to add' });
-            }
+            const menu = addMenu('Add a skill', this.character.availableSkills(category), {
+                empty: 'Nothing left to add',
+            });
 
             return menu.concat([
                 { divider: true },
@@ -420,26 +396,9 @@ export default {
             return blockers.length === 0 ? ability.description : 'Needs ' + blockers.join(', ');
         },
 
-        // A feat row's badges. The feat knows its own.
-        featBadges: function (feat) {
-            return feat.badges;
-        },
-
         // A school's + menu: the spells it could still add
         spellMenu: function (school) {
             return addMenu('Add a spell', this.character.availableSpells(school));
-        },
-
-        // An inventory row's badges: its slot, then how many are worn (if any)
-        itemBadges: function (item) {
-            const badges = [{ tag: item.slotLabel, badgeClass: 'bg-primary' }];
-            const worn = this.character.inventory.wornCount(item);
-
-            if (worn > 0) {
-                badges.push({ tag: worn + ' worn', badgeClass: 'bg-success' });
-            }
-
-            return badges;
         },
     },
 
@@ -506,24 +465,26 @@ export default {
                     <div class="card-body">
                         <h4 class="card-title">Vitals</h4>
 
-                        <RangeSlider id="level" label="Level" variant="level" :min="levelRange.min" :max="levelRange.max"
-                            v-model="character.vitals.level" :tooltip="levelTooltip" show-max />
+                        <RangeSlider id="level" label="Level" variant="level" :min="levelRange.min"
+                            :max="levelRange.max" v-model="character.vitals.level" :tooltip="levelTooltip" show-max />
 
                         <div class="row row-cols-1 row-cols-lg-2 g-4">
                             <!-- Buffs makes this row tall, so spread the three bars down it -->
                             <div class="col d-flex flex-column justify-content-evenly">
-                                <RangeSlider v-for="bar in character.vitalBars" :key="bar.id" :id="bar.id" :label="bar.label"
-                                    variant="vital" :min="0" :max="bar.max" v-model="character.vitals[bar.id]"
-                                    :fill-class="bar.fillClass" :tooltip="bar.formula" show-max />
+                                <RangeSlider v-for="bar in character.vitalBars" :key="bar.id" :id="bar.id"
+                                    :label="bar.label" variant="vital" :min="0" :max="bar.max"
+                                    v-model="character.vitals[bar.id]" :fill-class="bar.fillClass"
+                                    :tooltip="bar.formula" show-max />
                             </div>
 
                             <!-- Buffs / Debuffs -->
                             <div class="col">
                                 <div class="row row-cols-1 row-cols-md-2 g-3">
                                     <div class="col" v-for="group in effectGroups" :key="group.kind">
-                                        <EntryPanel :title="group.title" :entries="group.effects" :add-items="group.addItems"
-                                            :add-label="group.addLabel" :empty-text="group.emptyLabel"
-                                            :count-class="group.badgeClass" :badges-for="effectBadges" @add="character.addEffect($event)"
+                                        <EntryPanel :title="group.title" :entries="group.effects"
+                                            :add-items="group.addItems" :add-label="group.addLabel"
+                                            :empty-text="group.emptyLabel" :count-class="group.badgeClass"
+                                            :badges-for="(effect) => effect.badges" @add="character.addEffect($event)"
                                             @remove="character.removeEffect($event)" />
                                     </div>
                                 </div>
@@ -542,9 +503,9 @@ export default {
 
                         <button type="button" v-for="(step, index) in steps" :key="step.id"
                             class="position-absolute top-0 translate-middle btn rounded-pill step-dot"
-                            :class="index <= currentStep ? 'btn-primary' : 'btn-secondary'" :style="{ left: dotLeft(index) }"
-                            :aria-label="dotLabel(step, index)" :disabled="stepDisabled(index)" @click="goToStep(index)"
-                            v-tooltip="step.label">
+                            :class="index <= currentStep ? 'btn-primary' : 'btn-secondary'"
+                            :style="{ left: dotLeft(index) }" :aria-label="dotLabel(step, index)"
+                            :disabled="stepDisabled(index)" @click="goToStep(index)" v-tooltip="step.label">
                             {{ index + 1 }}
                         </button>
                     </div>
@@ -556,8 +517,8 @@ export default {
 
                         <div class="mb-3">
                             <label for="characterName" class="form-label">Character Name</label>
-                            <input type="text" class="form-control" id="characterName" placeholder="Enter Character Name"
-                                v-model="character.name" required>
+                            <input type="text" class="form-control" id="characterName"
+                                placeholder="Enter Character Name" v-model="character.name" required>
                         </div>
 
                         <fieldset class="mb-3">
@@ -596,9 +557,11 @@ export default {
                         <h3>Build Character Stats</h3>
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Available Stat Points:
-                                <BudgetBadge :left="character.statPointsLeft" /></label>
+                                <BudgetBadge :left="character.statPointsLeft" />
+                            </label>
                             <p class="mb-3 text-body-secondary">
-                                Choose a value from 1 to 20 for each ability. Spend these across the six attributes below.
+                                Choose a value from 1 to 20 for each ability. Spend these across the six attributes
+                                below.
                             </p>
                         </div>
 
@@ -626,13 +589,15 @@ export default {
                                 :id="'skill-' + category.id" :title="category.name">
                                 <!-- One menu per category: add a skill, or drop the lot -->
                                 <template #menu>
-                                    <ActionMenu :label="'Actions for ' + category.name" :items="skillCategoryMenu(category)"
+                                    <ActionMenu :label="'Actions for ' + category.name"
+                                        :items="skillCategoryMenu(category)"
                                         @select="pickFromCategory(category, $event)" />
                                 </template>
 
                                 <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
                                     <div class="col" v-for="skill in category.items" :key="skill.id">
-                                        <SkillCard :skill="skill" v-model="skill.value" @remove="character.removeSkill(category, skill)" />
+                                        <SkillCard :skill="skill" v-model="skill.value"
+                                            @remove="character.removeSkill(category, skill)" />
                                     </div>
                                 </div>
                                 <p class="text-body-secondary mb-0" v-if="category.count === 0">
@@ -652,30 +617,33 @@ export default {
                     <div class="character-step" v-show="currentStep === 3">
                         <h3 class="card-title mb-2">Abilities &amp; Feats</h3>
 
-                        <!-- Feats: a collapsing panel like the rest of the forge
-                            (class feedback; it used to scroll in a box) -->
+                        <!-- Feats: a collapsing panel like the rest of the forge -->
                         <div class="accordion mb-3">
                             <AccordionPanel id="feats" title="Feats">
                                 <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
                                     <span class="badge bg-primary">Level {{ character.level }}</span>
                                     <span class="badge bg-secondary text-dark">Earned {{ character.featsEarned }}</span>
                                     <span class="badge bg-success">Bonus {{ character.featsBonus }}</span>
-                                    <BudgetBadge :left="character.featsLeft">{{ character.feats.count }} / {{ character.featAllowance }}</BudgetBadge>
+                                    <BudgetBadge :left="character.featsLeft">{{ character.feats.count }} / {{
+                                        character.featAllowance }}
+                                    </BudgetBadge>
 
                                     <div class="d-flex align-items-center gap-2 ms-auto">
                                         <label for="featCount" class="form-label mb-0">Total</label>
                                         <input type="number" class="form-control" id="featCount"
-                                            v-model.number="character.featAllowance" :min="character.featsEarned" max="20" step="1"
-                                            aria-describedby="featCountHelp">
+                                            v-model.number="character.featAllowance" :min="character.featsEarned"
+                                            max="20" step="1" aria-describedby="featCountHelp">
                                     </div>
                                 </div>
                                 <div id="featCountHelp" class="form-text mb-3">
                                     One feat every {{ featsPerLevel }} levels. You may take more, never fewer.
                                 </div>
 
-                                <EntryPanel title="Current Feats" :entries="character.feats.items" :add-items="featMenu" add-label="Add feat"
-                                    add-empty-text="" empty-text="No feats yet. Use the + beside the heading."
-                                    :badges-for="featBadges" @add="character.addFeat($event)" @remove="character.removeFeat($event)" />
+                                <EntryPanel title="Current Feats" :entries="character.feats.items" :add-items="featMenu"
+                                    add-label="Add feat" add-empty-text=""
+                                    empty-text="No feats yet. Use the + beside the heading."
+                                    :badges-for="(feat) => feat.badges" @add="character.addFeat($event)"
+                                    @remove="character.removeFeat($event)" />
                             </AccordionPanel>
                         </div>
 
@@ -687,12 +655,15 @@ export default {
                                 <template v-for="skill in category.items" :key="skill.id">
                                     <h6 class="fw-bold">{{ skill.name }}</h6>
 
-                                    <div class="d-flex flex-wrap gap-2 mb-3" role="group" :aria-label="skill.name + ' abilities'">
-                                        <span class="d-inline-flex align-items-center gap-1" v-for="ability in skill.abilities"
-                                            :key="ability.id">
-                                            <ToggleButton :id="'ability-' + ability.id" :checked="character.isLearned(ability)"
+                                    <div class="d-flex flex-wrap gap-2 mb-3" role="group"
+                                        :aria-label="skill.name + ' abilities'">
+                                        <span class="d-inline-flex align-items-center gap-1"
+                                            v-for="ability in skill.abilities" :key="ability.id">
+                                            <ToggleButton :id="'ability-' + ability.id"
+                                                :checked="character.isLearned(ability)"
                                                 :disabled="!character.isLearned(ability) && !character.canLearn(skill, ability)"
-                                                :tooltip="abilityTitle(skill, ability)" @toggle="character.toggleAbility(skill, ability)">
+                                                :tooltip="abilityTitle(skill, ability)"
+                                                @toggle="character.toggleAbility(skill, ability)">
                                                 {{ ability.name }}</ToggleButton>
                                             <ActionMenu :label="'Actions for ' + ability.name" :items="abilityMenu" />
                                         </span>
@@ -729,21 +700,27 @@ export default {
                         <!-- How much the spellbook holds: Intelligence + Level -->
                         <div class="d-flex align-items-center gap-2 mb-4">
                             <span class="form-label fw-semibold mb-0">Spells known:
-                                <BudgetBadge :left="character.spellsLeft">{{ character.learnedSpells.length }} / {{ character.spellsKnown }}</BudgetBadge></span>
+                                <BudgetBadge :left="character.spellsLeft">{{ character.learnedSpells.length }} / {{
+                                    character.spellsKnown }}
+                                </BudgetBadge>
+                            </span>
                         </div>
 
                         <div class="accordion mb-3">
-                            <AccordionPanel v-for="school in character.spellSchools" :key="school.id" :id="'spell-' + school.id"
-                                :title="school.name">
+                            <AccordionPanel v-for="school in character.spellSchools" :key="school.id"
+                                :id="'spell-' + school.id" :title="school.name">
                                 <template #menu>
-                                    <ActionMenu variant="add" :label="'Add a spell to ' + school.name" :items="spellMenu(school)"
-                                        empty-text="Nothing left to add" @select="character.addSpell(school, $event.entry)" />
+                                    <ActionMenu variant="add" :label="'Add a spell to ' + school.name"
+                                        :items="spellMenu(school)" empty-text="Nothing left to add"
+                                        @select="character.addSpell(school, $event.entry)" />
                                 </template>
 
                                 <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
                                     <div class="col" v-for="spell in school.items" :key="spell.id">
-                                        <SpellCard :spell="spell" :learned="character.isSpellLearned(spell)" :book-full="character.spellsLeft <= 0"
-                                            @toggle="character.toggleSpell(spell)" @remove="character.removeSpell(school, spell)" />
+                                        <SpellCard :spell="spell" :learned="character.isSpellLearned(spell)"
+                                            :book-full="character.spellsLeft <= 0"
+                                            @toggle="character.toggleSpell(spell)"
+                                            @remove="character.removeSpell(school, spell)" />
                                     </div>
 
                                     <div class="col" v-if="school.count === 0">
@@ -774,11 +751,13 @@ export default {
                                         <h5 class="card-title">Gear</h5>
 
                                         <div class="mb-3" v-for="slot in character.inventory.gearSlots" :key="slot.id">
-                                            <label :for="slot.id" class="form-label fw-semibold">{{ slot.label }}</label>
+                                            <label :for="slot.id" class="form-label fw-semibold">{{ slot.label
+                                                }}</label>
                                             <select class="form-select" :id="slot.id" :value="slot.equipped"
                                                 @change="character.equip(slot, $event.target.value)">
                                                 <option value="">&mdash; Empty &mdash;</option>
-                                                <option v-for="item in character.inventory.equippableIn(slot)" :key="item.id" :value="item.id">
+                                                <option v-for="item in character.inventory.equippableIn(slot)"
+                                                    :key="item.id" :value="item.id">
                                                     {{ item.name }}
                                                 </option>
                                             </select>
@@ -791,10 +770,12 @@ export default {
                             <div class="col">
                                 <div class="card h-100 p-3 bg-light border-primary-subtle shadow-sm">
                                     <div class="card-body d-flex flex-column">
-                                        <EntryPanel variant="card" title="Inventory" :entries="character.inventory.items" :add-items="itemMenu"
+                                        <EntryPanel variant="card" title="Inventory"
+                                            :entries="character.inventory.items" :add-items="itemMenu"
                                             add-label="Add item" add-empty-text="Carrying everything there is"
                                             empty-text="Carrying nothing. Use the + beside the heading."
-                                            :badges-for="itemBadges" @add="character.addItem($event)" @remove="character.removeItem($event)">
+                                            :badges-for="(item) => character.inventory.badgesFor(item)"
+                                            @add="character.addItem($event)" @remove="character.removeItem($event)">
                                             <!-- The quantity box, inside every row. Each row hands
                                                 its own item back as "entry". -->
                                             <template #extra="{ entry }">
