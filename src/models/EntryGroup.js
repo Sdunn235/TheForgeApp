@@ -3,30 +3,40 @@ import Entry from '@/models/Entry.js';
 
 /**
  * A named group of entries: a skill category holding its skills, or a
- * spell school holding its spells. The two had the same shape (id, name, a
- * list) and the same jobs, so they are one class (DRY). Two classes only
- * earn their keep when their fields or methods differ, and these don't.
+ * spell school holding its spells. The two have the same shape (an id and
+ * a list) and the same jobs, so they are one class.
+ *
+ * Like an entry, a group stores only its id and its entries. Its name
+ * comes from the Library (EntryClass.groups).
  */
 export default class EntryGroup extends Collection {
     /**
-     * @param {Object}   [source={}]        A catalog category or school (starts
-     *                                      empty), or a saved group (its entries).
-     * @param {Function} [EntryClass=Entry] The class each entry is rebuilt as:
-     *                                      Skill for a category, Spell for a school.
+     * @param {Object}   [source={}]        A Library category or school (starts
+     *                                      empty), or a saved group with its entries.
+     * @param {Function} [EntryClass=Entry] What its entries are: Skill for a
+     *                                      category, Spell for a school.
      */
     constructor(source = {}, EntryClass = Entry) {
         // super() must run before "this" can be used
         super((source.entries || []).map((entry) => new EntryClass(entry)));
         this.id = source.id || '';
-        this.name = source.name || '';
+        this.EntryClass = EntryClass;
     }
 
     /**
-     * A group saves its name with its entries, unlike a plain Collection.
-     *
-     * @returns {{id: string, name: string, entries: Array}}
+     * @returns {string} "Gathering Skills", from the Library.
      */
-    toJSON() {
-        return { id: this.id, name: this.name, entries: this.items };
+    get name() {
+        const group = this.EntryClass.groups.find((entry) => entry.id === this.id);
+
+        return group === undefined ? 'Removed group' : group.name;
+    }
+
+    /**
+     * @returns {{id: string, entries: Object[]}} What is saved: the id and
+     *          each entry's own saved data.
+     */
+    toFirestore() {
+        return { id: this.id, entries: this.items.map((entry) => entry.toFirestore()) };
     }
 }

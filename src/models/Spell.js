@@ -1,18 +1,35 @@
 import Entry from '@/models/Entry.js';
+import { spellCatalog } from '@/data/spells.js';
 
 /**
- * A spell the character carries. Adds a level and a mana cost to Entry, and
- * knows how both read on screen (these were spellLevelLabel and
- * spellCostLabel in the old helpers/labels.js).
+ * A spell the character carries. Its level and mana cost come from the
+ * Library, and it knows how both read on screen.
  */
 export default class Spell extends Entry {
+
     /**
-     * @param {Object} [source={}] A catalog spell, or a saved one.
+     * The spell schools in the starter data (Abjuration, Evocation...).
+     * A school on a character looks up its name here.
      */
-    constructor(source = {}) {
-        super(source);
-        this.level = source.level ?? 0;
-        this.cost = source.cost ?? 0;
+    static groups = spellCatalog;
+
+    /**
+     * Every spell in the starter data, from every school.
+     */
+    static library = spellCatalog.flatMap((school) => school.spells);
+
+    /**
+     * @returns {number} 0 for a cantrip.
+     */
+    get level() {
+        return this.fromLibrary('level', 0);
+    }
+
+    /**
+     * @returns {number} Mana to cast it.
+     */
+    get cost() {
+        return this.fromLibrary('cost', 0);
     }
 
     /**

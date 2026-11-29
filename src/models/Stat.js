@@ -79,4 +79,11 @@ export default class Stat {
     get spent() {
         return this.value - this.min;
     }
+    
+    /**
+     * @returns {{id: string, value: number}} What is saved: the id and the value.
+     */
+    toFirestore() {
+        return { id: this.id, value: this.value };
+    }
 }

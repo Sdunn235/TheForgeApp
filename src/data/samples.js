@@ -1,5 +1,5 @@
 // The sample characters the roster starts with every time the app runs
-// (storage is off for now, so nothing else is kept between visits).
+// (until characters are saved in Firebase, nothing is kept between visits).
 
 // Sample characters, written as the little that makes each one
 // different. buildSampleCharacter (helpers/seed.js) turns a spec into a

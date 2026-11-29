@@ -1,10 +1,8 @@
 import Collection from '@/models/Collection.js';
 
 /**
- * Every saved character. A Collection, plus the roster's own jobs: handing
- * out ids, saving (add or replace), and searching and sorting. The search
- * and sort used to be one 40-line computed in RosterView, and the id
- * counter lived in localStorage (helpers/storage.js).
+  * Every saved character. A Collection, plus the roster's own jobs: handing
+ * out ids, saving (add or replace), and searching and sorting.
  */
 export default class Roster extends Collection {
     /**

@@ -72,7 +72,7 @@ export default class Character {
      * own model. Leave it out for a brand-new character: every list starts
      * empty and the vitals start full.
      *
-     * @param {Object} [saved={}] A character as JSON.stringify wrote it (see toJSON).
+     * @param {Object} [saved={}] A character as toFirestore() wrote it.
      */
     constructor(saved = {}) {
         // null = not in the roster yet. Not 0: 0 is a real id.
@@ -620,43 +620,40 @@ export default class Character {
         return this.inventory.gear;
     }
 
-    // --- Copying -------------------------------------------------------------
+    // --- Saving and copying --------------------------------------------------
 
     /**
-     * The plain data JSON.stringify writes for a character: what is saved,
-     * downloaded, and copied. Getters are never written, only fields.
-     * Subclasses add their own fields on top (see Player.toJSON).
+     * The plain data that is saved, downloaded, and copied: the teacher's
+     * toFirestore pattern. Each part saves itself (stat.toFirestore(),
+     * feat.toFirestore()...), so this only puts them together. Lists are
+     * copied, so the saved data never shares a list with the character.
+     *
+     * The id is not in here: Firestore keeps a document's id outside its
+     * data. Subclasses add their own fields on top (see Player).
      *
      * @returns {Object}
      */
-    toJSON() {
+    toFirestore() {
         return {
-            id: this.id,
             type: this.type,
             name: this.name,
-            vitals: this.vitals,
-            stats: this.stats,
-            skillCategories: this.skillCategories,
-            learnedAbilities: this.learnedAbilities,
-            feats: this.feats,
+            vitals: { ...this.vitals },
+            stats: this.stats.map((stat) => stat.toFirestore()),
+            skillCategories: this.skillCategories.items.map((category) => category.toFirestore()),
+            learnedAbilities: this.learnedAbilities.slice(),
+            feats: this.feats.items.map((feat) => feat.toFirestore()),
             featAllowance: this.featAllowance,
-            spellSchools: this.spellSchools,
-            learnedSpells: this.learnedSpells,
-            gearSlots: this.inventory.gearSlots,
-            inventory: this.inventory,
-            effects: this.effects,
+            spellSchools: this.spellSchools.map((school) => school.toFirestore()),
+            learnedSpells: this.learnedSpells.slice(),
+            inventory: this.inventory.items.map((item) => item.toFirestore()),
+            gearSlots: this.inventory.gearSlots.map((slot) => ({ id: slot.id, equipped: slot.equipped })),
+            effects: this.effects.items.map((effect) => effect.toFirestore()),
             savedAt: this.savedAt,
         };
     }
 
     /**
-     * A full, separate copy: same class, same data, no shared lists.
-     *
-     * The teacher's hint, Object.assign(new Book(), oldBook), copies one
-     * level deep. That is enough for a Book, but a character's lists would
-     * still be SHARED between the copy and the original. So instead: write
-     * the character out as plain JSON, then build a new one from it. Every
-     * list and entry is rebuilt as its own model by the constructors.
+     * A full, separate copy: same class, same data, same id, no shared lists.
      *
      * @returns {Character} A Player or an Npc, whichever this one is.
      */
@@ -666,13 +663,18 @@ export default class Character {
 
     /**
      * The same character as another type (the forge's Player / NPC radio).
-     * Everything they share comes across; fields only the old type had
-     * (a Player's User ID) are left behind.
+     * A new character is built from this one's saved data, so every list
+     * and entry is its own. Fields only the old type had (a Player's User ID)
+     * are left behind. The id comes across, so an edit still saves in place.
      *
      * @param {Function} CharacterClass Player or Npc.
      * @returns {Character}
      */
     convertTo(CharacterClass) {
-        return new CharacterClass(JSON.parse(JSON.stringify(this)));
+        const copy = new CharacterClass(this.toFirestore());
+
+        copy.id = this.id;
+
+        return copy;
     }
 }

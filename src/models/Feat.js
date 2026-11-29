@@ -1,10 +1,16 @@
 import Entry from '@/models/Entry.js';
+import { featCatalog } from '@/data/feats.js';
 
 /**
  * A feat the character holds (Toughness, Iron Will...). Adds its kind and
  * where its slot came from to Entry, and knows how both are shown.
  */
 export default class Feat extends Entry {
+    /**
+     * Every feat in the starter data.
+     */
+    static library = featCatalog;
+
     /**
      * The kinds of feat, by id. label is the words on the + menu heading
      * and on the row badge.
@@ -34,8 +40,14 @@ export default class Feat extends Entry {
      */
     constructor(source = {}, slotSource = source.source ?? 'earned') {
         super(source);
-        this.kind = source.kind || '';
         this.source = slotSource;
+    }
+
+    /**
+     * @returns {string} Its kind, a key of Feat.KINDS.
+     */
+    get kind() {
+        return this.fromLibrary('kind', '');
     }
 
     /**
@@ -57,18 +69,29 @@ export default class Feat extends Entry {
     }
 
     /**
-     * The row's two badges: its kind, then where its slot came from.
-     * Shaped the way EntryRow wants them: { tag, badgeClass }.
+     * The row's badges: its kind (if the Library still has it), then where
+     * its slot came from. Shaped the way EntryRow wants them: { tag, badgeClass }.
      *
      * @returns {{tag: string, badgeClass: string}[]}
      */
     get badges() {
+        const badges = [];
         const kind = Feat.KINDS[this.kind];
         const source = Feat.SOURCES[this.source];
 
-        return [
-            { tag: kind.label, badgeClass: kind.badgeClass },
-            { tag: source.label, badgeClass: source.badgeClass },
-        ];
+        if (kind !== undefined) {
+            badges.push({ tag: kind.label, badgeClass: kind.badgeClass });
+        }
+
+        badges.push({ tag: source.label, badgeClass: source.badgeClass });
+
+        return badges;
+    }
+
+    /**
+     * @returns {{id: string, source: string}} What is saved: the id and its slot.
+     */
+    toFirestore() {
+        return { id: this.id, source: this.source };
     }
 }

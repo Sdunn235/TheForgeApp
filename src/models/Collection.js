@@ -102,16 +102,6 @@ export default class Collection {
     }
 
     /**
-     * What JSON.stringify writes for a collection: just the entries. Without
-     * this a saved list would come out as { "_arr": [...] }.
-     *
-     * @returns {Array}
-     */
-    toJSON() {
-        return this.items;
-    }
-
-    /**
      * Where an entry sits, matched by id. Internal: the underscore says so.
      *
      * @param {Object} entry

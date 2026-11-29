@@ -43,9 +43,9 @@ export default class Player extends Character {
     }
 
     /**
-     * @returns {Object} Character's fields plus the User ID.
+     * @returns {Object} Character's saved data plus the User ID.
      */
-    toJSON() {
-        return { ...super.toJSON(), userId: this.userId };
+    toFirestore() {
+        return { ...super.toFirestore(), userId: this.userId };
     }
 }

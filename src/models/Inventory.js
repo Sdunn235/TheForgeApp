@@ -23,13 +23,18 @@ export default class Inventory extends Collection {
     ];
 
     /**
-     * @param {Object[]} [saved=[]]     Saved items, rebuilt as Item objects.
-     * @param {Object[]} [gearSlots]    Saved gear slots, or the starting ones.
-     *                                  Copied, so the starting list never changes.
+     * @param {Object[]} [saved=[]]      Saved items, rebuilt as Item objects.
+     * @param {Object[]} [savedSlots=[]] Saved gear slots: just { id, equipped }.
+     *                                   Every starting slot is rebuilt, with
+     *                                   whatever was saved in it.
      */
-    constructor(saved = [], gearSlots = Inventory.STARTING_SLOTS) {
+    constructor(saved = [], savedSlots = []) {
         super(saved.map((item) => new Item(item)));
-        this.gearSlots = gearSlots.map((slot) => ({ ...slot }));
+        this.gearSlots = Inventory.STARTING_SLOTS.map((slot) => {
+            const savedSlot = savedSlots.find((entry) => entry.id === slot.id);
+
+            return { ...slot, equipped: savedSlot === undefined ? '' : savedSlot.equipped };
+        });
     }
 
     /**

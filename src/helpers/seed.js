@@ -4,7 +4,7 @@ import { featCatalog } from '@/data/feats.js';
 import { itemCatalog } from '@/data/items.js';
 import Stat from '@/models/Stat.js';
 import { findById } from '@/helpers/lists.js';
-import { characterTypes } from '@/models/characterTypes.js';
+import CharacterFactory from '@/models/CharacterFactory.js';
 import Roster from '@/models/Roster.js';
 
 // The sample characters. Each spec in data/samples.js is written as the
@@ -14,8 +14,8 @@ import Roster from '@/models/Roster.js';
 // built differently from a character made by hand, and can never mention
 // a skill, spell or item that does not exist.
 //
-// Storage is off for this assignment (helpers/storage.js), so the samples
-// are built fresh every time the app starts.
+// The samples are built fresh every time the app starts. Once characters
+// are saved in Firebase, a new World starts from these instead.
 
 /**
  * Every stat at the bottom of the range, unless the spec gives a value.
@@ -37,11 +37,11 @@ function buildStats(wanted) {
  * @returns {Character} A Player or an Npc.
  */
 export function buildSampleCharacter(spec) {
-    const CharacterClass = characterTypes[spec.type];
-
-    // Name, type field, level and stats; the constructor fills in the rest
+    // Type, name, the type's own field, level and stats; the factory picks
+    // Player or Npc from type, and the constructor fills in the rest
     // (empty lists, full vitals, the feat allowance for that level)
-    const character = new CharacterClass({
+    const character = CharacterFactory.create({
+        type: spec.type,
         name: spec.name,
         userId: spec.userId,
         npcType: spec.npcType,

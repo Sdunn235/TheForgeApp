@@ -1,16 +1,28 @@
 import Entry from '@/models/Entry.js';
+import { effectCatalog } from '@/data/effects.js';
 
 /**
- * A buff or debuff on the character. Adds its kind and how long it lasts to Entry.
+ * A buff or debuff on the character. Its kind and how long it lasts come
+ * from the Library.
  */
 export default class Effect extends Entry {
     /**
-     * @param {Object} [source={}] A catalog effect, or a saved one.
+     * Every buff and debuff in the starter data.
      */
-    constructor(source = {}) {
-        super(source);
-        this.kind = source.kind || '';
-        this.duration = source.duration || '';
+    static library = effectCatalog;
+
+    /**
+     * @returns {string} 'buff' or 'debuff'.
+     */
+    get kind() {
+        return this.fromLibrary('kind', '');
+    }
+
+    /**
+     * @returns {string} e.g. '10m'.
+     */
+    get duration() {
+        return this.fromLibrary('duration', '');
     }
 
     /**

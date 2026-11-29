@@ -7,10 +7,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Final project. Changes since Vue App 4.0 - Models & Collections (commit C0016, 2026-11-09).
 
+### Added
+- A character factory (CharacterFactory) that builds a Player or an NPC from saved data, based on its type. It is also ready to be Firebase's converter for characters, so loading a character from the database gives back the right kind.
+
 ### Changed
 - Each model now keeps its own rules and labels, instead of a separate data file. A feat knows its kinds and where its slot came from, a skill knows its 1 to 100 range, an item knows its slots and how many can stack, an NPC knows its creature types, and a stat knows its name, help text, and 1 to 20 range. Before, the pages had to look these up in another file and match them by ID.
 - The level range and the stat point budget now live on the character itself.
 - Saved stats and skills now keep only their ID and value. Before, every character saved its own copy of each stat's name, range, and help text.
+- A character's skills, spells, items, feats, and buffs now look up their name, description, and details (spell level, item slot, buff duration) in the Library by ID. Each one keeps only its ID and its own numbers, so a change to the Library shows on every character. An entry the Library no longer has shows as "Removed entry".
+- Every model now has a `toFirestore()` that hands back the plain data to save, and the character puts its parts' data together. Copying a character, switching between Player and NPC, and downloading a character all use it. Before, a hidden `toJSON()` patched the lists so `JSON.stringify` would write them correctly.
+- Gear slots now save only which item is in them. The slot's name and what it accepts come from the inventory's starting slots.
+- Skill categories and spell schools now look up their names in the Library, like the entries inside them.
+
+### Fixed
+- A downloaded character file no longer depends on a workaround to write its lists. It is plain data from `toFirestore()`.
 - The feat kind "Special Features" is now just "Special" everywhere. Before, the + menu said "Special Features" and the row badge said "Special".
 - The character now does its own HP, MP, SP, and spells known maths.
 - HP, MP, and SP are now described in one place on the character (name, formula, and colors), and both the forge's sliders and the roster's badges read it. Before, the forge, the roster, and the character each kept their own list.
@@ -22,6 +32,8 @@ Final project. Changes since Vue App 4.0 - Models & Collections (commit C0016, 2
 - The character rules file (`data/character.js`). The creature types, the six stats, the level range, and the stat points moved into the Npc, Stat, and Character models.
 - The formulas helper file (`helpers/formulas.js`). Its maths moved into the Character model.
 - The FeatList model. Its one job (which slot a new feat takes) moved into the Character model.
+- The character types lookup (`characterTypes.js`). The character factory does its job now.
+- The old local storage code (`helpers/storage.js`), which had been turned off since 4.0. Characters will be saved in Firebase instead.
 
 ## [4.0.0] - 2026-11-09
 

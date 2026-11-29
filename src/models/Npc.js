@@ -65,9 +65,9 @@ export default class Npc extends Character {
     }
 
     /**
-     * @returns {Object} Character's fields plus the creature type.
+     * @returns {Object} Character's saved data plus the creature type.
      */
-    toJSON() {
-        return { ...super.toJSON(), npcType: this.npcType };
+    toFirestore() {
+        return { ...super.toFirestore(), npcType: this.npcType };
     }
 }

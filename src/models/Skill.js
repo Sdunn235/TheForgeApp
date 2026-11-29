@@ -1,5 +1,6 @@
 import Entry from '@/models/Entry.js';
 import { abilityCatalog } from '@/data/abilities.js';
+import { skillCatalog } from '@/data/skills.js';
 
 /**
  * A skill the character has trained (Mining, Axe...), scored on one range
@@ -7,6 +8,18 @@ import { abilityCatalog } from '@/data/abilities.js';
  * unlocks.
  */
 export default class Skill extends Entry {
+
+    /**
+     * The skill categories in the starter data (Gathering, Weapons...).
+     * A category on a character looks up its name here.
+     */
+    static groups = skillCatalog;
+
+    /**
+     * Every skill in the starter data, from every category.
+     */
+    static library = skillCatalog.flatMap((category) => category.skills);
+
     /**
      * The range every skill is scored on.
      */
@@ -46,5 +59,12 @@ export default class Skill extends Entry {
         const entry = abilityCatalog.find((item) => item.skillId === this.id);
 
         return entry === undefined ? [] : entry.abilities;
+    }
+
+    /**
+     * @returns {{id: string, value: number}} What is saved: the id and the score.
+     */
+    toFirestore() {
+        return { id: this.id, value: this.value };
     }
 }

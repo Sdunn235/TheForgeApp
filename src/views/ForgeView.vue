@@ -13,7 +13,7 @@ import ToggleButton from '@/components/atoms/ToggleButton.vue';
 import vTooltip from '@/directives/tooltip.js';
 import Player from '@/models/Player.js';
 import Npc from '@/models/Npc.js';
-import { characterTypes } from '@/models/characterTypes.js';
+import CharacterFactory from '@/models/CharacterFactory.js';
 import Character from '@/models/Character.js';
 import Feat from '@/models/Feat.js';
 import Item from '@/models/Item.js';
@@ -138,7 +138,7 @@ export default {
                 return this.character.type;
             },
             set: function (type) {
-                this.character = this.character.convertTo(characterTypes[type]);
+                this.character = this.character.convertTo(CharacterFactory.classFor(type));
             },
         },
 

@@ -226,12 +226,11 @@ export default {
             return 'sheet-' + character.id;
         },
 
-        // Save one character to a file. JSON.stringify writes what the
-        // character's toJSON hands it (models/Character.js): plain fields,
-        // no getters, lists as plain arrays. The temporary link is the
-        // question for the teacher (B-18).
+        // Save one character to a file. toFirestore() hands back plain data,
+        // so JSON.stringify can write it with nothing to patch. The temporary
+        // link is the question for the teacher (B-18).
         downloadCharacter: function (character) {
-            const blob = new Blob([JSON.stringify(character, null, 2)], { type: 'application/json' });
+            const blob = new Blob([JSON.stringify(character.toFirestore(), null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
 

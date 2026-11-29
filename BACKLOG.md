@@ -24,6 +24,7 @@ moves to **Done** and gets a line in `CHANGELOG.md`.
 
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
+| B-43 | Short smell sweep (lesson 1e, trimmed) | cleanup | | S | Most of it was done in 1a–1c. Left: `featMenu` uses the menu builder, buffs/items badges come from the models, I remove the leftover history comments |
 | B-41 | NoSQL data design (lesson 1.5) | docs | | L | **Design doc done 2026-11-29:** https://claude.ai/artifact/Dv6DYHv6EGmLsuKRpFSh59 (decisions, SQL → Firestore, data tree, page reads, copies, who can do what, code changes). Left: put the new tree in the proposal and Lucid page 15 in place of the old table-style map |
 
 ## Milestone 1: Checkpoint (Dec 1)
@@ -32,8 +33,6 @@ Fix the teacher's 4.0 feedback first, design the database, then connect Firebase
 
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
-| B-42 | `toJSON` out, Firestore pattern in (lesson 1d) | cleanup | | M | Teacher feedback. `toFirestore()` + `fromFirestore()` on the models (his Meal/User pattern), a CharacterFactory picks Player or Npc, `clone()` without the JSON trick. Replaces `characterTypes.js`. Delete the commented-out `storage.js`. Closes B-37 |
-| B-43 | Short smell sweep (lesson 1e, trimmed) | cleanup | | S | Most of it was done in 1a–1c. Left: `featMenu` uses the menu builder, buffs/items badges come from the models, I remove the leftover history comments |
 | B-44 | Trim CODE_GUIDE.md | docs | | M | Fix what's no longer true (sections 1, 14, 15, 17), fold 15 into 17, cut history to a line each. Target: under half its size |
 | B-45 | Firebase connects | feature | | S | I make the Firebase project (Email/Password login + Firestore). `npm install firebase` (local). `src/firebase/index.js` like the teacher's, config in `.env.local` |
 | B-46 | Login + Sign Up | feature | | L | User model + UserCollection, Login and Sign Up pages, LoginForm + SignupForm (organisms), UserMenu in the navbar, signed-out users sent to Login |
@@ -99,6 +98,7 @@ New ideas go here first. Sort them into a milestone or After when we plan.
 
 | # | Item | Done | Notes |
 |---|---|---|---|
+| B-42 | `toJSON` out, Firestore pattern in (lesson 1d): entries keep id + own numbers and read the Library; `toFirestore()` on every model; CharacterFactory with `fromFirestore`; `characterTypes.js` and `storage.js` deleted. Closes B-37 | 2026-11-29 | |
 | B-40 | One way to add and remove (lesson 1c): the forge asks the character for every change (`removeFeat`, `removeItem`, `equip`...); samples use the same methods; FeatList deleted | 2026-11-29 | |
 | B-39 | Character keeps its own rules (lesson 1b): HP/MP/SP/spells maths and `Character.VITALS` on the model; one `vitalBars` for forge + roster; one watcher; `helpers/formulas.js` deleted | 2026-11-29 | |
 | B-38 | Data onto the models (lesson 1a): Feat, Skill, Item, Inventory, Npc, Stat, Character own their rules; `data/character.js` deleted | 2026-11-29 | Stats and skills now save only id + value |

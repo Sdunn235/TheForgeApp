@@ -1,4 +1,5 @@
 import Entry from '@/models/Entry.js';
+import { itemCatalog } from '@/data/items.js';
 
 /**
  * An item in the bag. Adds the slot it fits and how many are spare to Entry.
@@ -6,6 +7,11 @@ import Entry from '@/models/Entry.js';
  * taking it off puts it back (see Inventory.equip).
  */
 export default class Item extends Entry {
+    /**
+     * Every item in the starter data.
+     */
+    static library = itemCatalog;
+
     /**
      * The kinds of thing an item can be, by id. The row badge shows the
      * label; a gear slot's accepts names one of these ids.
@@ -30,8 +36,14 @@ export default class Item extends Entry {
      */
     constructor(source = {}, qty = source.qty ?? Item.QTY.min) {
         super(source);
-        this.slot = source.slot || '';
         this.qty = qty;
+    }
+
+    /**
+     * @returns {string} The kind of slot it fits, a key of Item.SLOTS.
+     */
+    get slot() {
+        return this.fromLibrary('slot', '');
     }
 
     /**
@@ -65,5 +77,12 @@ export default class Item extends Entry {
      */
     returnOne() {
         this.qty += 1;
+    }
+
+    /**
+     * @returns {{id: string, qty: number}} What is saved: the id and how many are spare.
+     */
+    toFirestore() {
+        return { id: this.id, qty: this.qty };
     }
 }
