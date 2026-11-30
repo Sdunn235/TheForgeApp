@@ -22,6 +22,7 @@ that way, and what every bit of syntax means. Each section stands on its own.
 15. [Data, helpers and the Character model](#15-data-helpers-and-the-character-model)
 16. [Single File Components, Vite and the router](#16-single-file-components-vite-and-the-router)
 17. [Models and collections (4.0)](#17-models-and-collections-40)
+18. [Firebase setup](#18-firebase-setup)
 
 ---
 
@@ -2315,3 +2316,74 @@ only App changes it.
 **"What's the difference between Collection and Roster?"** Collection is
 any list (add, remove, find). Roster is a Collection that also knows the
 roster's rules: handing out ids, replacing an edited character, search and sort.
+---
+
+## 18. Firebase setup
+
+**What's there now:** The Forge connects to its own Firebase project
+(`the-forge-94c70`), which has a Firestore database and email + password
+login. Nothing is saved there yet. Saving characters and logging in come in
+the next batches.
+
+### The one file: `src/firebase/index.js`
+
+It builds the connection once and hands out two things:
+
+| Export | What it is | Who will use it |
+|---|---|---|
+| `db` | The Firestore database | The `*Collection.js` classes (UserCollection, WorldCollection...) |
+| `auth` | Firebase login | Login, Sign Up, log out, and App.vue watching who is logged in |
+
+Every other file imports from here (`import { db } from '@/firebase/index.js'`),
+so the app never connects twice. It's the same place the teacher's
+count-it demo keeps it.
+
+### Where the settings live: `.env.local`
+
+The six settings Firebase gives you (apiKey, projectId...) are in a file
+called `.env.local` in the project folder, next to `package.json`.
+
+- **Git ignores it.** `.gitignore` has `*.local`, so it never goes to GitHub.
+- **`.env.example` is committed.** It lists the same six names with no
+  values, so anyone (or another computer of mine) knows what to fill in.
+- **The names start with `VITE_`** because Vite only hands those to the page.
+  The code reads one with `import.meta.env.VITE_FIREBASE_API_KEY`.
+- **Vite reads the file when `npm run dev` starts.** Change it, and you have
+  to restart the dev server.
+
+### "Isn't the apiKey a password?"
+
+No. Google's own docs say a Firebase web key doesn't need to be kept secret.
+It's built into the site anyway, so anyone could find it in their browser.
+It only says *which* project to talk to. What stops a stranger is the
+**Firestore rules**: the database decides who can read and write what.
+Keeping the settings out of the repo is about tidiness (and keeping GitHub's
+key scanner quiet), not safety.
+
+### The console choices, and why
+
+| Choice | Why |
+|---|---|
+| Google Analytics off | Not needed, and it would add more code |
+| Email/Password login | It's what the proposal and wireframes show (not the demo's Google popup) |
+| Firestore **Standard** edition | The normal one. Enterprise is for something else |
+| Location **nam5 (United States)** | Close to us. It can never be changed |
+| **Production mode** (all locked) | Safer than test mode, which lets anyone write for 30 days. The real rules come in B-51 |
+
+### How I proved it worked
+
+A test document (`test/hello` with a `message` field) and a temporary rule
+that let anyone read just that one document. App.vue read it with
+`getDoc(doc(db, 'test', 'hello'))` and printed the message in the console.
+`doc()` is the *address* (collection, then document id), and `getDoc()` goes
+and gets it. It returns a Promise, because the answer comes over the
+internet. After it worked, the test code, the test document and the rule were
+all removed, and the rules went back to locked.
+
+### Setting up on a new computer
+
+1. `npm install` (Firebase comes with it, from `package.json`).
+2. Copy `.env.example` to `.env.local`.
+3. Fill in the six values from the Firebase console: ⚙ Project settings →
+   General → Your apps → TheForgeApp → **Config**.
+4. `npm run dev`.

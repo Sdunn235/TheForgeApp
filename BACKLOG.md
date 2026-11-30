@@ -24,7 +24,8 @@ moves to **Done** and gets a line in `CHANGELOG.md`.
 
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
-| B-44 | Trim CODE_GUIDE.md | docs | | M | Fix what's no longer true (sections 1, 14, 15, 17), fold 15 into 17, cut history to a line each. Target: under half its size |
+| B-46 | Login + Sign Up | feature | | L | User model + UserCollection, Login and Sign Up pages, LoginForm + SignupForm (organisms), UserMenu in the navbar, signed-out users sent to Login |
+| B-44 | Trim CODE_GUIDE.md | docs | | M | After B-46. Fix what's no longer true (sections 1, 14, 15, 17), fold 15 into 17, cut history to a line each. Target: under half its size |
 | B-41 | NoSQL data design (lesson 1.5) | docs | | L | **Design doc done 2026-11-29:** https://claude.ai/artifact/Dv6DYHv6EGmLsuKRpFSh59 (decisions, SQL → Firestore, data tree, page reads, copies, who can do what, code changes). Left: put the new tree in the proposal and Lucid page 15 in place of the old table-style map |
 
 ## Milestone 1: Checkpoint (Dec 1)
@@ -33,8 +34,7 @@ Fix the teacher's 4.0 feedback first, design the database, then connect Firebase
 
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
-| B-45 | Firebase connects | feature | | S | I make the Firebase project (Email/Password login + Firestore). `npm install firebase` (local). `src/firebase/index.js` like the teacher's, config in `.env.local` |
-| B-46 | Login + Sign Up | feature | | L | User model + UserCollection, Login and Sign Up pages, LoginForm + SignupForm (organisms), UserMenu in the navbar, signed-out users sent to Login |
+| | *B-45 is done, and B-46 and B-44 moved up to Now* | | | | |
 
 ## Milestone 2: Peer testing (Dec 7)
 
@@ -97,6 +97,7 @@ New ideas go here first. Sort them into a milestone or After when we plan.
 
 | # | Item | Done | Notes |
 |---|---|---|---|
+| B-45 | Firebase connects: project `the-forge-94c70` (Email/Password login on, Firestore Standard in nam5, production mode), `npm install firebase` (13.4), `src/firebase/index.js` exports `db` and `auth`, config in `.env.local` (git-ignored) with `.env.example` committed. A test read worked, then was removed and the rules locked again | 2026-11-29 | Rules stay deny-all until B-51 |
 | B-43 | Short smell sweep (lesson 1e): every + menu uses `addMenu` (new `empty` and `label` options); buffs, debuffs and items get their badges from the models (`Effect.KINDS`, `effect.badges`, `item.badges`, `inventory.badgesFor`); the forge's and Gallery's badge methods deleted; history comments removed | 2026-11-29 | |
 | B-42 | `toJSON` out, Firestore pattern in (lesson 1d): entries keep id + own numbers and read the Library; `toFirestore()` on every model; CharacterFactory with `fromFirestore`; `characterTypes.js` and `storage.js` deleted. Closes B-37 | 2026-11-29 | |
 | B-40 | One way to add and remove (lesson 1c): the forge asks the character for every change (`removeFeat`, `removeItem`, `equip`...); samples use the same methods; FeatList deleted | 2026-11-29 | |

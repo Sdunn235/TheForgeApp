@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Final project. Changes since Vue App 4.0 - Models & Collections (commit C0016, 2026-11-09).
 
 ### Added
+- The app now connects to its own Firebase project, with a Firestore database and email + password login turned on. Nothing is saved there yet. The connection lives in one file (`src/firebase/index.js`), so every part of the app shares it.
+- The Firebase settings are read from a `.env.local` file that git ignores, so they stay out of the repo. `.env.example` lists the names to fill in on a new computer.
 - A character factory (CharacterFactory) that builds a Player or an NPC from saved data, based on its type. It is also ready to be Firebase's converter for characters, so loading a character from the database gives back the right kind.
 
 ### Changed
