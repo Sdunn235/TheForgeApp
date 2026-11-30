@@ -25,7 +25,6 @@ Final project, `worlds` branch (laptop, 2026-11-30): Worlds on sample data, to b
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
 | B-36 | Browser check of 4.0 (`npm run dev`) | bug | | S | Roster search/filter/sort/paging · edit + save keeps the ID · Player ↔ NPC keeps stats · equip/swap/drop a dagger · a feat past the allowance is Bonus · delete · gallery |
-| B-54 | Worlds pages: My Worlds, World page, New / Edit World | feature | | L | Run on WorldsApi, with skeleton loaders while loading |
 
 ## Next
 
@@ -72,6 +71,7 @@ New ideas go here first. Sort them into Next or Later when we plan.
 
 | # | Item | Done | Notes |
 |---|---|---|---|
+| B-54 | Worlds pages: My Worlds, World page, New / Edit World + 4 routes | 2026-11-30 | C0022. Skeleton loaders while loading; pages reload when only `:worldId` changes; Delete World waits for the pop-up to close. No navbar link yet (B-59): go to `/worlds` |
 | B-53 | WorldsApi on sample data, sample Worlds, `currentUserId()` stand-in | 2026-11-30 | C0021. Sample users match the Firestore `users` documents (`displayName`, `email`, `createdAt`). The real account owns the sample Worlds; the seed roster's User IDs are fake users with `seed-` ids, never written to Firebase |
 | B-52 | WorldForm, MemberList (organisms) + JoinRequestRow; switching genre keeps renamed terms | 2026-11-30 | C0020 |
 | B-51 | RoleBadge, GenreBadge, SkeletonCard (atoms) + TermEditor, WorldCard (molecules) | 2026-11-30 | C0019 |

@@ -5,9 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-Final project: Worlds, built on the `worlds` branch while the login work is on another computer. Nothing here shows in the app yet; the pages come next.
+Final project: Worlds, built on the `worlds` branch while the login work is on another computer. The Worlds pages run on sample data until the two are merged, and there is no navbar link to them yet: go to `/worlds`.
 
 ### Added
+- A My Worlds page that lists the Worlds you create and the Worlds you play in. Gray placeholder cards show while it loads, and each World you made shows how many join requests are waiting.
+- A page for each World with its genre, your role, who made it, where to go next (the Forge, the Roster, and the Library, which is coming soon), and its members. The Library card uses the World's own words, so a World that renamed spells to "Psionics" says psionics. The Creator also sees Edit World and the join requests, and Approve or Turn down takes effect right away.
+- New World and Edit World pages that share one form. Saving takes you to the World, and Delete World asks first and takes you back to My Worlds. Only a World's Creator can edit it, and anyone else is told so.
 - Worlds. Each World has its own name, description, genre, Creator, and Players. Roles belong to the World, not the account, so the same person can be the Creator of one World and a Player in another.
 - Genre presets (Fantasy, Cyberpunk, and Custom) that fill in a World's words for spells, items, feats, skills, effects, and mana. Every word can be renamed, and switching genre keeps the words you renamed.
 - Eight components for Worlds: role and genre badges, a gray loading card, a World card, a box for renaming one term, a join request row with Approve and Turn down, the member list, and the form for making or editing a World. The form works on a copy, so Cancel changes nothing, and it asks before deleting a World.

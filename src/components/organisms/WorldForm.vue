@@ -28,11 +28,13 @@ export default {
     //                         the same way a character gets its own Entry.
     //          termLabels   = the app's own words, which label each box
     //          genreOptions = ChoiceGroup's buttons, built from genres.js
+    //          deleteConfirmed = the Creator said yes to Delete World
     data: function () {
         return {
             draft: new World(this.world),
             termLabels: genres.fantasy.terms,
             genreOptions: Object.values(genres).map((genre) => ({ id: genre.id, label: genre.name })),
+            deleteConfirmed: false,
         };
     },
 
@@ -55,6 +57,16 @@ export default {
 
         askDelete: function () {
             this.$refs.deleteModal.open();
+        },
+
+        // Runs when the delete pop-up has finished closing, either way.
+        // Only then is it safe for the page to leave (the same reason the
+        // forge's leave pop-up waits for closed).
+        afterDeleteModal: function () {
+            if (this.deleteConfirmed) {
+                this.deleteConfirmed = false;
+                this.$emit('delete');
+            }
         },
     },
 };
@@ -107,7 +119,7 @@ export default {
         </form>
 
         <ConfirmModal ref="deleteModal" id="deleteWorldModal" title="Delete this World?" confirm-label="Delete World"
-            danger @confirm="$emit('delete')">
+            danger @confirm="deleteConfirmed = true" @closed="afterDeleteModal">
             <p class="mb-2">
                 You are about to delete <strong>{{ world.name }}</strong>, with its Library and every character in it.
             </p>

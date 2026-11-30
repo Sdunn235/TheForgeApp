@@ -2436,6 +2436,59 @@ const world = await WorldsApi.getWorld('ashen-realms');   // a World, not a Prom
 - **`structuredClone`** makes a deep copy (lists inside lists too), so the
   sample file never changes while the app runs.
 
+### The Worlds pages and routes
+
+| Address | Name | Page | Who |
+|---|---|---|---|
+| `/worlds` | `worlds` | MyWorldsView | signed in |
+| `/worlds/new` | `newWorld` | WorldFormView | signed in |
+| `/worlds/:worldId` | `world` | WorldView | members |
+| `/worlds/:worldId/edit` | `editWorld` | WorldFormView | Creator (`meta: { creatorOnly: true }`) |
+
+There's no navbar link yet (AppNavbar changed at home for login, B-59), so
+go to `/worlds` by hand.
+
+```
+My Worlds ──Open World──▶ World page ──Edit World (Creator)──▶ Edit World
+    │                        │  Approve / Turn down            │ Save ──▶ World page
+    └──New World──▶ New World ──Create──▶ World page           └ Delete ──▶ My Worlds
+```
+
+Every page follows the same shape:
+
+```js
+data:    { loading: true, error: '', ...what it shows }
+created: this.load()                    // start loading at once
+load:    async; try { await WorldsApi... } catch { error } finally { loading = false }
+template: v-if="loading" → SkeletonCard · v-else-if="error" → alert + Try again · v-else → the page
+```
+
+- **`props: true` on a route** hands `:worldId` to the page as a prop, so the
+  page reads `this.worldId` instead of digging in `$route`.
+- **`watch: { worldId }`.** The router **reuses** a page when only the
+  `:worldId` changes (`/worlds/iron-coast` → `/worlds/star-drift`, or the
+  Back button), so `created()` doesn't run again. Without the watch, the page
+  kept showing the old World. Found in the browser check.
+- **`:key` on WorldForm.** The form copies its World once, when it's made.
+  Going from Edit World straight to New World reused the form and kept the old
+  name, so a new key makes a fresh form for each World. Also found in the
+  browser check.
+- **Optimistic Approve / Turn down.** The page changes at once, then saves.
+  If the save fails, `load()` puts it back to what was really saved.
+- **`<fieldset :disabled="saving">`** disables every input and button inside
+  it, even inside WorldForm, so Save can't be clicked twice.
+- **Delete waits for `closed`.** WorldForm sends `delete` only after the
+  pop-up has finished closing, so the page can leave without leaving
+  Bootstrap's grey backdrop behind. It's the same reason the forge's leave
+  pop-up waits.
+- **Members only, Creator only, for now.** WorldView says "You are not in
+  this World yet" to non-members, and WorldFormView says "Only this World's
+  Creator can change it." After the merge, the router check (B-56) and the
+  Firestore rules (B-57) do the real blocking. The page messages stay as the
+  friendly part.
+- **The Library card uses the World's terms.** Star Drift says "psionics,
+  cargo".
+
 ### Questions I might be asked
 
 **"Why build Worlds without Firebase?"** The login code was on my home
@@ -2451,3 +2504,13 @@ and the loading states are real now, not something added at the end.
 
 **"Why do the sample users have no email?"** The repo is public. The pages
 only need display names, and the real account's email shouldn't be in it.
+
+**"Why does one page handle both New World and Edit World?"** They're the
+same form. The only differences are where the World comes from (a new one,
+or WorldsApi) and where Cancel goes, so two pages would be two copies of
+the same code.
+
+**"What's `created` vs `mounted`?"** `created` runs as soon as the page's
+data exists, before anything is drawn, so loading starts as early as
+possible. `mounted` runs after it's on screen (AppModal uses that, because
+Bootstrap needs the real element).
