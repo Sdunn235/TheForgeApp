@@ -2315,3 +2315,139 @@ only App changes it.
 **"What's the difference between Collection and Roster?"** Collection is
 any list (add, remove, find). Roster is a Collection that also knows the
 roster's rules: handing out ids, replacing an edited character, search and sort.
+
+---
+
+## 18. Worlds (final project)
+
+The final project adds accounts and **Worlds**. This part was built on the
+`worlds` branch on the laptop while the login work (Firebase, Sign Up, Log
+In) was on the home computer, so nothing here touches Firebase or the login
+files. The two meet at the merge.
+
+### The World model
+
+```
+World        id, name, description, genre, terms, ownerId, memberIds
+             · roleFor(uid) → 'creator' | 'player' | null
+             · isCreator(uid), isMember(uid), memberCount
+             · addMember(uid), removeMember(uid)
+             · term(key)          this World's word for spells, items, ...
+             · applyGenre(genre)  the new genre's words, renames kept
+             · toData() / World.fromData(id, data)   to and from Firestore
+genres.js    fantasy, cyberpunk, custom → each one's words for the six terms
+```
+
+- **Roles belong to the World, not the account.** `ownerId` is the Creator.
+  `memberIds` is the Players only. "What am I here?" is a question for the
+  World: `world.roleFor(uid)`. The same person can be Creator on one card
+  and Player on the next.
+- **Two lists, two simple queries.** The Creator isn't in `memberIds`, so My
+  Worlds is just `ownerId == uid` plus `memberIds contains uid`.
+- **`term(key)` never comes back blank.** A box left empty falls back to the
+  app's own word.
+- **`applyGenre` keeps renames.** A term still using the old genre's word
+  takes the new one, and a renamed term stays. The first plan was a "replace
+  them all?" pop-up, but cancelling it left ChoiceGroup showing the wrong
+  pick, and keeping the renames is kinder anyway.
+- **No Vue, no Firebase.** Firestore can't save a class, so `toData()` hands
+  it plain data and `fromData()` builds the World again. It's the same idea
+  as the Character's clone.
+
+### The Worlds components (8 new, 26 in all)
+
+| Component | Level | Props | Emits | Built on / reuses |
+|---|---|---|---|---|
+| RoleBadge ✅ | atom | `role` (with a `validator`) | | |
+| GenreBadge ✅ | atom | `genre` | | `genres.js` for the name, SCSS `@each` for the colours |
+| SkeletonCard ✅ | atom | `lines` | | Bootstrap placeholders, `placeholder-glow` |
+| TermEditor ✅ | molecule | `id`, `label`, `modelValue` | `update:modelValue` | component `v-model`, like ChoiceGroup |
+| WorldCard ✅ | molecule | `world`, `role`, `ownerName`, `requestCount` | `open` (the World's id) | AppCard, GenreBadge, RoleBadge |
+| JoinRequestRow ✅ | molecule | `name` | `approve`, `decline` | |
+| MemberList ✅ | organism | `members`, `requests`, `showRequests`, `limit` | `approve`, `decline` (with the request) | AppCard, RoleBadge, JoinRequestRow |
+| WorldForm ✅ | organism | `world` | `save` (the edited copy), `cancel`, `delete` | ChoiceGroup, TermEditor ×6, ConfirmModal |
+
+- **WorldForm edits a copy** (`draft: new World(this.world)`). Cancel leaves
+  the real World alone, and Save hands the copy up. It's the same rule the
+  forge follows with a character.
+- **WorldCard emits `open` instead of linking.** The page decides where Open
+  goes, the same split as ActionMenu's `action`.
+- **MemberList sorts a copy.** `sort()` changes the array it runs on, and
+  `members` is the page's prop (rule 1), so it sorts `[...this.members]`.
+- **SkeletonCard is `aria-hidden`.** The list it sits in gets
+  `aria-busy="true"` while loading instead.
+
+### WorldsApi: the one place Worlds come from
+
+```
+a page ──▶ WorldsApi.getWorld(id) ──today────────▶ data/sampleWorlds.js
+                                   └─after merge──▶ Firestore
+```
+
+| Method | Gives back |
+|---|---|
+| `worldsCreatedBy(uid)` / `worldsPlayedBy(uid)` | Worlds (the two My Worlds lists) |
+| `getWorld(id)` | a World, or `null` |
+| `saveWorld(world)` | the id it was saved under (a new World gets one) |
+| `deleteWorld(id)` | nothing; its join requests go too |
+| `pendingRequests(worldId)` | `[{ uid, status, sentAt }]`, oldest first |
+| `approveRequest(worldId, uid)` / `declineRequest(worldId, uid)` | nothing |
+| `displayNames(uids)` | `{ uid: displayName }` |
+
+- **Pages only call WorldsApi.** At the merge, each method's body becomes a
+  Firestore call. The names, arguments, and results stay the same, so no
+  page changes.
+- **Every method is `async` and waits 600 ms**, so the pages are built to
+  wait, and the skeleton loaders show, before Firebase is even plugged in.
+- **Reads hand back copies.** A page can change the World it got, and nothing
+  is saved until `saveWorld`. A stand-in has to keep the rules the real
+  database keeps, or the pages work here and break at the merge.
+- **`approveRequest` uses `World.addMember`,** so the model's rule (the
+  Creator is never added as a Player) holds in the data layer too.
+- **`static` methods:** there is one database, so there is nothing to keep
+  per object. Call them on the class: `WorldsApi.getWorld(id)`.
+- **`currentUserId()`** (`helpers/currentUser.js`) stands in for the
+  signed-in user until the merge. It already returns the real account's id.
+- **The sample users are shaped like Firestore's `users` documents**
+  (`displayName`, `email`, `createdAt`, keyed by user id). The real account
+  owns the sample Worlds, and the seed roster's User IDs (`hagrid`,
+  `unborn`...) are fake users with `seed-` ids. None of them is ever written
+  to Firebase.
+- **The live rules only let a person read their own `users` document.** The
+  member list needs other people's names, so the rule has to open reads to
+  signed-in users before the merge works (B-57).
+
+### Reading the async code
+
+```js
+static async getWorld(id) {          // async: this function hands back a Promise
+    await wait();                    // await: pause here until the wait is over
+    const data = findWorldData(id);
+    return data === undefined ? null : World.fromData(data.id, data);
+}
+
+// On a page:
+const world = await WorldsApi.getWorld('ashen-realms');   // a World, not a Promise
+```
+- **`async` / `await`** let code that waits read top to bottom. Without them
+  it would be `.then(...)` callbacks.
+- **`Promise.all([...])`** starts several calls at once and waits for all of
+  them, instead of one after the other.
+- **`structuredClone`** makes a deep copy (lists inside lists too), so the
+  sample file never changes while the app runs.
+
+### Questions I might be asked
+
+**"Why build Worlds without Firebase?"** The login code was on my home
+computer. I worked on a branch, kept every Firebase call behind WorldsApi,
+and kept away from the files the login work changes, so the merge only has to
+swap WorldsApi's insides.
+
+**"Why isn't the Creator in `memberIds`?"** Then each My Worlds list is one
+simple query, and a Player can never be mistaken for the Creator.
+
+**"Why wait 600 ms for data that's already there?"** So the skeleton loaders
+and the loading states are real now, not something added at the end.
+
+**"Why do the sample users have no email?"** The repo is public. The pages
+only need display names, and the real account's email shouldn't be in it.

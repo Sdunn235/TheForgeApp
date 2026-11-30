@@ -20,20 +20,32 @@ moves to **Done** and gets a line in `CHANGELOG.md`.
 
 Vue App 4.0 - Models & Collections: built 2026-11-09, waiting on the browser check.
 
+Final project, `worlds` branch (laptop, 2026-11-30): Worlds on sample data, to be merged with the login work from home. Rows on this branch start at B-50 so they can't clash with numbers added at home.
+
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
 | B-36 | Browser check of 4.0 (`npm run dev`) | bug | | S | Roster search/filter/sort/paging · edit + save keeps the ID · Player ↔ NPC keeps stats · equip/swap/drop a dagger · a feat past the allowance is Bonus · delete · gallery |
+| B-54 | Worlds pages: My Worlds, World page, New / Edit World | feature | | L | Run on WorldsApi, with skeleton loaders while loading |
 
 ## Next
 
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
+| B-55 | WorldsApi on Firestore | feature | | M | After the merge. Each method's body becomes a Firestore call, and `currentUserId()` returns the signed-in user. The pages don't change |
+| B-56 | Creator-only router check + Not allowed page | feature | | M | `meta: { creatorOnly: true }` on Edit World and the Entry Designer, and one `beforeEach` |
+| B-57 | Firestore rules | feature | | M | Only the Creator changes a World. Members can read it. Players can't read hidden entries. Also: the live `users` rule only lets a person read their OWN document, so showing other members' display names needs "signed-in users can read users" |
+| B-58 | Find a World + send / cancel a join request | feature | | M | My Worlds shows "Request sent" cards |
+| B-59 | Navbar: My Worlds link + UserMenu | component | molecule | S | After the merge. AppNavbar changed at home for login |
+| B-60 | Gallery: the Worlds components | reuse | | S | After the merge. GalleryView may have changed at home |
 | B-06 | StepTracker: progress bar + numbered dots | component | organism | M | `dotLeft`, `dotLabel`, `stepDisabled`, `progress*` move in |
 
 ## Later
 
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
+| B-61 | Library page: LibraryTable + SkeletonRow, tabs named with the World's terms | feature | organism | L | Proposal pages 08–09 |
+| B-62 | Entry Designer: EntryForm (closes B-14) | feature | organism | L | Creator only. Preview with SpellCard |
+| B-63 | Forge and Roster inside a World (CharactersApi) | feature | | L | Players see only their own characters. Seed characters go to their owner's World (Thorin and Dain → Ashen Realms); NPCs belong to the World's Creator |
 | B-07 | CharacterCard: one roster card | component | organism | L | Built from ActionMenu + SheetSection. Easier once the Character model (B-26) exists |
 | B-08 | SheetSection: a heading + "label … value" rows + "None" text | component | molecule | M | 6 sections on each character sheet. Needed by B-07 |
 | B-31 | Step components + a shared store | component | organism | L | One component per forge step. Needs Pinia (or similar) so the steps don't relay every change. Next assignment, maybe |
@@ -60,6 +72,10 @@ New ideas go here first. Sort them into Next or Later when we plan.
 
 | # | Item | Done | Notes |
 |---|---|---|---|
+| B-53 | WorldsApi on sample data, sample Worlds, `currentUserId()` stand-in | 2026-11-30 | C0021. Sample users match the Firestore `users` documents (`displayName`, `email`, `createdAt`). The real account owns the sample Worlds; the seed roster's User IDs are fake users with `seed-` ids, never written to Firebase |
+| B-52 | WorldForm, MemberList (organisms) + JoinRequestRow; switching genre keeps renamed terms | 2026-11-30 | C0020 |
+| B-51 | RoleBadge, GenreBadge, SkeletonCard (atoms) + TermEditor, WorldCard (molecules) | 2026-11-30 | C0019 |
+| B-50 | World model + genre presets (`data/genres.js`) | 2026-11-30 | C0019 |
 | B-33 | Entry models (Skill, Spell, Item, Feat, Effect on one Entry) + Stat | 2026-11-09 | `builders.js` and `labels.js` deleted |
 | B-34 | Collections: Collection, EntryGroup, FeatList, Inventory, Roster | 2026-11-09 | Roster search/sort and ids; Inventory equip |
 | B-35 | Character → Player / Npc; the forge runs on one character; storage off, roster in App.vue | 2026-11-09 | ForgeView 1,304 → 920 lines |
