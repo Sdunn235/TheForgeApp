@@ -65,14 +65,22 @@ export default class World {
     }
 
     /**
-     * Switch genre. This replaces every term with the new genre's words,
-     * so the form asks first if the Creator renamed any.
-     *
+     * Switch genre. A term still using the old genre's word (or left
+     * blank) takes the new genre's word. A term the Creator renamed keeps
+     * the rename, so switching genre never throws their work away.
+      *
      * @param {string} genre fantasy, cyberpunk, or custom.
      */
     applyGenre(genre) {
+        const oldTerms = World.termsFor(this.genre);
+        const newTerms = World.termsFor(genre);
+
+        for (const key in newTerms) {
+            if (!this.terms[key] || this.terms[key] === oldTerms[key]) {
+                this.terms[key] = newTerms[key];
+            }
+        }
         this.genre = genre;
-        this.terms = World.termsFor(genre);
     }
 
     /**
