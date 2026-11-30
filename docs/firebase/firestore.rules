@@ -1,0 +1,102 @@
+rules_version = '2';
+
+// The Forge: Firestore security rules for the final project.
+// Kept in docs/firebase/ until the worlds branch is merged with the login
+// work; then this replaces the firestore.rules that firebase.json points to.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // The World a request, character, or entry belongs to
+    function worldData(worldId) {
+      return get(/databases/$(database)/documents/worlds/$(worldId)).data;
+    }
+
+    function isCreator(worldId) {
+      return signedIn() && worldData(worldId).ownerId == request.auth.uid;
+    }
+
+    function isMember(worldId) {
+      return signedIn()
+        && (worldData(worldId).ownerId == request.auth.uid
+          || request.auth.uid in worldData(worldId).memberIds);
+    }
+
+    // An update may only touch these fields; anything else is refused
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // Anyone signed in can read a display name (member lists, "Run by").
+    // Only you can write your own.
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if false;
+    }
+
+    // Find a World lists every World, so any signed-in user can read one.
+    // What's inside a World (characters, entries) stays members-only below.
+    match /worlds/{worldId} {
+      allow read: if signedIn();
+      // A new World belongs to whoever makes it and starts with no Players
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.memberIds.size() == 0;
+      // Only the Creator changes it, and never the owner
+      allow update: if signedIn()
+        && resource.data.ownerId == request.auth.uid
+        && onlyChanges(['name', 'description', 'genre', 'terms', 'memberIds']);
+      allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+
+      // One request per person: the document id is the asker's uid
+      match /requests/{uid} {
+        allow read: if signedIn() && (request.auth.uid == uid || isCreator(worldId));
+        // Ask for yourself only, pending, and not for a World you're in
+        allow create: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.uid == uid
+          && request.resource.data.status == 'pending'
+          && worldData(worldId).ownerId != uid
+          && !(uid in worldData(worldId).memberIds);
+        // Approve: only the Creator, and only pending → approved
+        allow update: if isCreator(worldId)
+          && onlyChanges(['status'])
+          && request.resource.data.status == 'approved';
+        // Cancel (the asker) or Turn down (the Creator)
+        allow delete: if signedIn() && (request.auth.uid == uid || isCreator(worldId));
+      }
+
+      // Players see and change only their own characters. The Creator sees
+      // everyone's, and only the Creator can make NPCs. (B-63)
+      match /characters/{characterId} {
+        allow read: if isCreator(worldId)
+          || (isMember(worldId) && resource.data.ownerId == request.auth.uid);
+        allow create: if isMember(worldId)
+          && request.resource.data.ownerId == request.auth.uid
+          && (request.resource.data.type == 'player' || isCreator(worldId));
+        allow update: if signedIn()
+          && resource.data.ownerId == request.auth.uid
+          && request.resource.data.ownerId == resource.data.ownerId;
+        allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+      }
+
+      // The Library. Players can't read hidden entries; only the Creator
+      // changes anything. (B-61)
+      match /entries/{entryId} {
+        allow read: if isCreator(worldId)
+          || (isMember(worldId) && resource.data.hidden == false);
+        allow create, update, delete: if isCreator(worldId);
+      }
+    }
+
+    // "My requests" on My Worlds: one query across every World's requests.
+    // A collection group query needs its own rule at this level.
+    match /{path=**}/requests/{uid} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+  }
+}

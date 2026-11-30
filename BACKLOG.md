@@ -30,9 +30,9 @@ Final project, `worlds` branch (laptop, 2026-11-30): Worlds on sample data, to b
 
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
-| B-55 | WorldsApi on Firestore | feature | | M | After the merge. Each method's body becomes a Firestore call, and `currentUserId()` returns the signed-in user. The pages don't change |
+| B-55 | WorldsApi on Firestore | feature | | S | After the merge. **Written:** `docs/firebase/WorldsApi.firestore.js` replaces `src/api/WorldsApi.js`; steps in `docs/firebase/README.md` (init file import, `currentUserId()`, wait for sign-in to restore, the `requests.uid` index, delete `sampleWorlds.js`). The pages don't change |
 | B-56 | Creator-only router check + Not allowed page | feature | | M | `meta: { creatorOnly: true }` on Edit World and the Entry Designer, and one `beforeEach` |
-| B-57 | Firestore rules | feature | | M | Only the Creator changes a World. Members can read it. Players can't read hidden entries. Also: the live `users` rule only lets a person read their OWN document, so showing other members' display names needs "signed-in users can read users" |
+| B-57 | Firestore rules | feature | | S | After the merge. **Written and checked by Firebase's rules checker:** `docs/firebase/firestore.rules` (users, worlds, requests, characters, entries). Copy over `firestore.rules` and `npx firebase deploy --only firestore:rules`. Opens `users` reads to anyone signed in, which the member lists need |
 | B-59 | Navbar: My Worlds link + UserMenu | component | molecule | S | After the merge. AppNavbar changed at home for login |
 | B-60 | Gallery: the Worlds components | reuse | | S | After the merge. GalleryView may have changed at home |
 | B-06 | StepTracker: progress bar + numbered dots | component | organism | M | `dotLeft`, `dotLabel`, `stepDisabled`, `progress*` move in |
@@ -70,6 +70,7 @@ New ideas go here first. Sort them into Next or Later when we plan.
 
 | # | Item | Done | Notes |
 |---|---|---|---|
+| B-64 | Firebase prep: Firestore layout, full rules, WorldsApi on Firestore, home-switch README (`docs/firebase/`); sample `saveWorld` keeps the owner and members on an edit | 2026-11-30 | C0024. Prepares B-55 and B-57, which finish at home |
 | B-58 | Find a World + send / cancel a join request; My Worlds gets Find a World and Requests sent | 2026-11-30 | C0023. WorldCard got an `action` slot (Open World is the fallback). 4 new WorldsApi methods |
 | B-54 | Worlds pages: My Worlds, World page, New / Edit World + 4 routes | 2026-11-30 | C0022. Skeleton loaders while loading; pages reload when only `:worldId` changes; Delete World waits for the pop-up to close. No navbar link yet (B-59): go to `/worlds` |
 | B-53 | WorldsApi on sample data, sample Worlds, `currentUserId()` stand-in | 2026-11-30 | C0021. Sample users match the Firestore `users` documents (`displayName`, `email`, `createdAt`). The real account owns the sample Worlds; the seed roster's User IDs are fake users with `seed-` ids, never written to Firebase |

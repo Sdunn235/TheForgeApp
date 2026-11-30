@@ -2530,6 +2530,61 @@ template: v-if="loading" → SkeletonCard · v-else-if="error" → alert + Try a
 - **The Library card uses the World's terms.** Star Drift says "psionics,
   cargo".
 
+### Firebase, prepared for the merge (`docs/firebase/`)
+
+The Firebase setup is in the home commits, so the Firestore side was written
+here, in a folder nothing in the app reads, and gets copied into place at home
+(the steps are in `docs/firebase/README.md`).
+
+```
+users/{uid}                          displayName, email, createdAt
+worlds/{worldId}                     name, description, genre, terms, ownerId, memberIds, createdAt
+worlds/{worldId}/requests/{uid}      uid, status, sentAt
+worlds/{worldId}/characters/{id}     ownerId, type, ...        (B-63)
+worlds/{worldId}/entries/{id}        kind, name, hidden, ...   (B-61)
+```
+
+**The rules (`firestore.rules`) in one table:**
+
+| | Read | Create | Update | Delete |
+|---|---|---|---|---|
+| `users/{uid}` | anyone signed in | yourself | yourself | nobody |
+| `worlds/{id}` | anyone signed in (Find a World) | you, as owner, with no Players | the Creator, never `ownerId` | the Creator |
+| `.../requests/{uid}` | the asker, the Creator | the asker, pending, not already in | the Creator: pending → approved | the asker (Cancel), the Creator (Turn down) |
+| `.../characters/{id}` | the Creator; a Player only their own | a member, as owner; NPCs Creator only | the owner | the owner |
+| `.../entries/{id}` | the Creator; Players only `hidden == false` | the Creator | the Creator | the Creator |
+
+- **The rules repeat the model's rules in the database.** `World.addMember`
+  won't add the Creator, `sendRequest` won't ask twice, and only the Creator
+  edits. Now Firestore refuses those too, so hiding a button isn't the only
+  thing stopping someone.
+- **`onlyChanges([...])`** compares the new document with the old one
+  (`diff(...).affectedKeys()`), which is how a Creator can't change
+  `ownerId` and a Player can't flip their own request to approved.
+- **`get(...)` in a rule** reads the World a request or character belongs to,
+  so "is this the Creator?" is answered from the database, not from what the
+  page sent.
+- **A collection group rule** (`/{path=**}/requests/{uid}`) lets one query
+  find every request a person sent, across all Worlds (Requests sent).
+
+**`WorldsApi.firestore.js`** has the same methods and results as the sample
+version, so no page changes:
+- **`writeBatch`** makes two writes all-or-nothing: approve plus add-member,
+  and delete a World plus its requests. Firestore doesn't delete
+  subcollections with their document.
+- **`arrayUnion(uid)`** adds a member only if they aren't there already.
+- **`serverTimestamp()`** lets Firestore stamp `createdAt` / `sentAt`, and
+  `toDate().toISOString()` turns the Timestamp back into the ISO date the
+  pages expect.
+- **Sorting and the "not mine" filter happen in JavaScript,** so no extra
+  composite indexes are needed. The one index it does need (`requests.uid`
+  for the collection group query) is in the README.
+- **An edit writes only name, description, genre, and terms.** Found while
+  writing this: saving an old copy of a World used to overwrite `memberIds`,
+  so approving someone while the Creator had Edit World open would have been
+  undone by the save. The sample WorldsApi now works the same way (and a
+  test proves the approved Player stays).
+
 ### Questions I might be asked
 
 **"Why build Worlds without Firebase?"** The login code was on my home
@@ -2550,6 +2605,16 @@ only need display names, and the real account's email shouldn't be in it.
 same form. The only differences are where the World comes from (a new one,
 or WorldsApi) and where Cancel goes, so two pages would be two copies of
 the same code.
+
+**"If the pages already check who you are, why the rules?"** The pages run
+in the user's browser, and anyone can change what their browser sends. The
+rules run on Google's servers, so they're the check that can't be skipped.
+The page messages are the friendly part; the rules are the lock.
+
+**"Why is the Firebase code in `docs/` instead of `src/`?"** The Firebase
+package and init file are in the home commits. Putting it in `src/` would
+have meant setting Firebase up twice and a messy merge. In `docs/` it can't
+break the app, and at home it's copied into place.
 
 **"What's `created` vs `mounted`?"** `created` runs as soon as the page's
 data exists, before anything is drawn, so loading starts as early as

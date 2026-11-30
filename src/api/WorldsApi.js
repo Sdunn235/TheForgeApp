@@ -79,7 +79,7 @@ export default class WorldsApi {
 
     /**
      * Save a World. A new one (id null) gets an id and is added. An edit
-     * replaces the saved copy.
+     * changes only the name, description, genre, and terms.
      *
      * @param {World} world
      * @returns {Promise<string>} The id it was saved under.
@@ -102,7 +102,17 @@ export default class WorldsApi {
             throw new Error('There is no World with the id ' + world.id);
         }
 
-        database.worlds[index] = { ...data, id: world.id };
+        // An edit only changes what the form owns. The owner and the
+        // member list stay as saved, so approving someone while the
+        // Creator has Edit World open can't be undone by the save.
+        const saved = database.worlds[index];
+        database.worlds[index] = {
+            ...saved,
+            name: data.name,
+            description: data.description,
+            genre: data.genre,
+            terms: data.terms,
+        };
 
         return world.id;
     }
