@@ -2362,7 +2362,7 @@ genres.js    fantasy, cyberpunk, custom → each one's words for the six terms
 | GenreBadge ✅ | atom | `genre` | | `genres.js` for the name, SCSS `@each` for the colours |
 | SkeletonCard ✅ | atom | `lines` | | Bootstrap placeholders, `placeholder-glow` |
 | TermEditor ✅ | molecule | `id`, `label`, `modelValue` | `update:modelValue` | component `v-model`, like ChoiceGroup |
-| WorldCard ✅ | molecule | `world`, `role`, `ownerName`, `requestCount` | `open` (the World's id) | AppCard, GenreBadge, RoleBadge |
+| WorldCard ✅ | molecule | `world`, `role`, `ownerName`, `requestCount` · slot `action` (Open World is the fallback) | `open` (the World's id) | AppCard, GenreBadge, RoleBadge |
 | JoinRequestRow ✅ | molecule | `name` | `approve`, `decline` | |
 | MemberList ✅ | organism | `members`, `requests`, `showRequests`, `limit` | `approve`, `decline` (with the request) | AppCard, RoleBadge, JoinRequestRow |
 | WorldForm ✅ | organism | `world` | `save` (the edited copy), `cancel`, `delete` | ChoiceGroup, TermEditor ×6, ConfirmModal |
@@ -2392,6 +2392,9 @@ a page ──▶ WorldsApi.getWorld(id) ──today────────▶ d
 | `deleteWorld(id)` | nothing; its join requests go too |
 | `pendingRequests(worldId)` | `[{ uid, status, sentAt }]`, oldest first |
 | `approveRequest(worldId, uid)` / `declineRequest(worldId, uid)` | nothing |
+| `worldsToFind(uid)` | every World this user didn't make (Find a World) |
+| `worldsRequestedBy(uid)` | the Worlds this user is waiting to join |
+| `sendRequest(worldId, uid)` / `cancelRequest(worldId, uid)` | nothing |
 | `displayNames(uids)` | `{ uid: displayName }` |
 
 - **Pages only call WorldsApi.** At the merge, each method's body becomes a
@@ -2442,6 +2445,7 @@ const world = await WorldsApi.getWorld('ashen-realms');   // a World, not a Prom
 |---|---|---|---|
 | `/worlds` | `worlds` | MyWorldsView | signed in |
 | `/worlds/new` | `newWorld` | WorldFormView | signed in |
+| `/worlds/find` | `findWorld` | FindWorldView | signed in |
 | `/worlds/:worldId` | `world` | WorldView | members |
 | `/worlds/:worldId/edit` | `editWorld` | WorldFormView | Creator (`meta: { creatorOnly: true }`) |
 
@@ -2451,8 +2455,45 @@ go to `/worlds` by hand.
 ```
 My Worlds ──Open World──▶ World page ──Edit World (Creator)──▶ Edit World
     │                        │  Approve / Turn down            │ Save ──▶ World page
-    └──New World──▶ New World ──Create──▶ World page           └ Delete ──▶ My Worlds
+    ├──New World──▶ New World ──Create──▶ World page           └ Delete ──▶ My Worlds
+    └──Find a World──▶ Find a World ──Ask to join──▶ "Requested"
+                                                     └ shows on My Worlds under
+                                                       Requests sent (Cancel request)
 ```
+
+**`/worlds/find` vs `/worlds/:worldId`:** "find" looks like it could be a
+World's id. Vue Router always ranks a fixed word above a `:param`, so
+`/worlds/find` goes to Find a World. It's listed first anyway, so that's
+obvious when reading the file.
+
+### Find a World and join requests (B-58)
+
+```
+Player: Find a World ── Ask to join ──▶ WorldsApi.sendRequest ──▶ request: pending
+                                                                     │
+Creator: World page ── Approve ──▶ approveRequest ── addMember ──▶ Player sees it
+                    └─ Turn down ─▶ declineRequest ── removed ──▶ can ask again
+Player: My Worlds ── Cancel request ──▶ cancelRequest ── removed
+```
+
+- **The button says where you stand.** `standing(world)` gives `'member'`
+  (You're in · Open), `'requested'` (Requested, disabled), or `'open'` (Ask to
+  join). While a request is being sent the button says "Asking…" and is
+  disabled, so it can't go twice.
+- **WorldCard got an `action` slot.** Open World is now the slot's fallback
+  content, so My Worlds didn't change, while Find a World and Requests sent
+  put their own buttons there. That's one card instead of three copies.
+- **One request per person.** `sendRequest` does nothing for a member, the
+  Creator, or someone already waiting. In Firestore the request's id will be
+  the asker's uid, so the database can't hold two either.
+- **Turn down and Cancel both remove the request** (one `removeRequest`
+  helper), but they stay two methods. Different people do them (the Creator
+  vs the asker), and the Firestore rules need to tell them apart.
+- **Search and genre are computed.** `shownWorlds` filters the loaded list,
+  so typing never calls WorldsApi again. The search matches the World's name
+  or its Creator's name; the genre buttons reuse ChoiceGroup.
+- **Firestore later:** `worldsRequestedBy` becomes one *collection group*
+  query across every World's `requests` for `uid == me`.
 
 Every page follows the same shape:
 

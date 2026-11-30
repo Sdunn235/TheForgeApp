@@ -6,6 +6,7 @@ import GalleryView from '@/views/GalleryView.vue';
 import MyWorldsView from '@/views/MyWorldsView.vue';
 import WorldView from '@/views/WorldView.vue';
 import WorldFormView from '@/views/WorldFormView.vue';
+import FindWorldView from '@/views/FindWorldView.vue';
 
 // One entry per page. path is what the address bar shows; name is what the
 // code uses ({ name: 'forge' }), so a path can change without touching links.
@@ -21,6 +22,7 @@ const router = createRouter({
         // merge (B-56); nothing reads it yet.
         { path: '/worlds', name: 'worlds', component: MyWorldsView },
         { path: '/worlds/new', name: 'newWorld', component: WorldFormView },
+        { path: '/worlds/find', name: 'findWorld', component: FindWorldView },
         { path: '/worlds/:worldId', name: 'world', component: WorldView, props: true },
         {
             path: '/worlds/:worldId/edit',

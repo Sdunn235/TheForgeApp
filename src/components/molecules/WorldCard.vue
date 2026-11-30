@@ -7,6 +7,7 @@ import RoleBadge from '@/components/atoms/RoleBadge.vue';
 // the viewer's role, and the member count. The page passes in what the
 // World can't know about itself (the Creator's name, waiting requests),
 // and decides what Open does.
+// The action slot lets a page put its own button where Open World goes.
 export default {
     components: { AppCard, GenreBadge, RoleBadge },
 
@@ -49,9 +50,13 @@ export default {
         </p>
         <p v-if="requestCount > 0" class="small fw-bold text-danger mb-0">{{ requestsText }}</p>
         <template #footer>
-            <button type="button" class="btn btn-outline-primary w-100" @click="$emit('open', world.id)">
-                Open World
-            </button>
+            <!-- Without an #action from the page, Open World shows
+                (fallback content, like BudgetBadge's number) -->
+            <slot name="action">
+                <button type="button" class="btn btn-outline-primary w-100" @click="$emit('open', world.id)">
+                    Open World
+                </button>
+            </slot>
         </template>
     </AppCard>
 </template>

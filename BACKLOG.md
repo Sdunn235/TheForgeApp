@@ -33,7 +33,6 @@ Final project, `worlds` branch (laptop, 2026-11-30): Worlds on sample data, to b
 | B-55 | WorldsApi on Firestore | feature | | M | After the merge. Each method's body becomes a Firestore call, and `currentUserId()` returns the signed-in user. The pages don't change |
 | B-56 | Creator-only router check + Not allowed page | feature | | M | `meta: { creatorOnly: true }` on Edit World and the Entry Designer, and one `beforeEach` |
 | B-57 | Firestore rules | feature | | M | Only the Creator changes a World. Members can read it. Players can't read hidden entries. Also: the live `users` rule only lets a person read their OWN document, so showing other members' display names needs "signed-in users can read users" |
-| B-58 | Find a World + send / cancel a join request | feature | | M | My Worlds shows "Request sent" cards |
 | B-59 | Navbar: My Worlds link + UserMenu | component | molecule | S | After the merge. AppNavbar changed at home for login |
 | B-60 | Gallery: the Worlds components | reuse | | S | After the merge. GalleryView may have changed at home |
 | B-06 | StepTracker: progress bar + numbered dots | component | organism | M | `dotLeft`, `dotLabel`, `stepDisabled`, `progress*` move in |
@@ -71,6 +70,7 @@ New ideas go here first. Sort them into Next or Later when we plan.
 
 | # | Item | Done | Notes |
 |---|---|---|---|
+| B-58 | Find a World + send / cancel a join request; My Worlds gets Find a World and Requests sent | 2026-11-30 | C0023. WorldCard got an `action` slot (Open World is the fallback). 4 new WorldsApi methods |
 | B-54 | Worlds pages: My Worlds, World page, New / Edit World + 4 routes | 2026-11-30 | C0022. Skeleton loaders while loading; pages reload when only `:worldId` changes; Delete World waits for the pop-up to close. No navbar link yet (B-59): go to `/worlds` |
 | B-53 | WorldsApi on sample data, sample Worlds, `currentUserId()` stand-in | 2026-11-30 | C0021. Sample users match the Firestore `users` documents (`displayName`, `email`, `createdAt`). The real account owns the sample Worlds; the seed roster's User IDs are fake users with `seed-` ids, never written to Firebase |
 | B-52 | WorldForm, MemberList (organisms) + JoinRequestRow; switching genre keeps renamed terms | 2026-11-30 | C0020 |

@@ -18,6 +18,11 @@ function wait() {
     return new Promise((resolve) => setTimeout(resolve, FAKE_DELAY_MS));
 }
 
+function removeRequest(worldId, uid) {
+    const requests = database.requests[worldId] || [];
+    database.requests[worldId] = requests.filter((request) => request.uid !== uid);
+}
+
 function findWorldData(id) {
     return database.worlds.find((data) => data.id === id);
 }
@@ -158,8 +163,83 @@ export default class WorldsApi {
      */
     static async declineRequest(worldId, uid) {
         await wait();
+        removeRequest(worldId, uid);
+    }
+
+    /**
+     * Every World this user could look for in Find a World: all of them
+     * except the ones they made. Worlds they already play in stay in the
+     * list, so the page can show "You're in".
+     *
+     * @param {string} uid
+     * @returns {Promise<World[]>}
+     */
+    static async worldsToFind(uid) {
+        await wait();
+
+        return database.worlds
+            .filter((data) => data.ownerId !== uid)
+            .map((data) => World.fromData(data.id, data));
+    }
+
+    /**
+     * The Worlds this user has asked to join and is still waiting on.
+     * In Firestore this is one query across every World's requests
+     * (a collection group query) for requests with this uid.
+     *
+     * @param {string} uid
+     * @returns {Promise<World[]>}
+     */
+    static async worldsRequestedBy(uid) {
+        await wait();
+
+        return database.worlds
+            .filter((data) => (database.requests[data.id] || [])
+                .some((request) => request.uid === uid && request.status === 'pending'))
+            .map((data) => World.fromData(data.id, data));
+    }
+
+    /**
+     * Ask to join a World. One request per person: in Firestore the
+     * request's id is the asker's uid, so asking twice can't make two.
+     * Does nothing for someone already in (or the Creator), or for a
+     * request that is already waiting. A request turned down earlier was
+     * removed, so asking again starts fresh.
+     *
+     * @param {string} worldId
+     * @param {string} uid The person asking.
+     */
+    static async sendRequest(worldId, uid) {
+        await wait();
+        const data = findWorldData(worldId);
+
+        if (data === undefined) {
+            throw new Error('There is no World with the id ' + worldId);
+        }
+
+        const world = World.fromData(data.id, data);
         const requests = database.requests[worldId] || [];
-        database.requests[worldId] = requests.filter((request) => request.uid !== uid);
+        const waiting = requests.some((request) => request.uid === uid && request.status === 'pending');
+
+        if (world.isMember(uid) || waiting) {
+            return;
+        }
+
+        database.requests[worldId] = [
+            ...requests.filter((request) => request.uid !== uid),
+            { uid, status: 'pending', sentAt: new Date().toISOString() },
+        ];
+    }
+
+    /**
+     * Take back a request that hasn't been answered yet.
+     *
+     * @param {string} worldId
+     * @param {string} uid The person who asked.
+     */
+    static async cancelRequest(worldId, uid) {
+        await wait();
+        removeRequest(worldId, uid);
     }
 
     /**
