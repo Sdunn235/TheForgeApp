@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Final project. Changes since Vue App 4.0 - Models & Collections (commit C0016, 2026-11-09).
 
+The cleanup, Firebase, and login were built at home on `main`. Worlds, Find a World, and the Library were built on the work laptop on the `worlds` branch at the same time, and the two were merged on 2026-11-30. The Worlds pages and the Library still run on sample data, and there is no navbar link to them yet: go to `/worlds`.
+
 ### Added
 - The app now connects to its own Firebase project, with a Firestore database and email + password login turned on. Nothing is saved there yet. The connection lives in one file (`src/firebase/index.js`), so every part of the app shares it.
 - The Firebase settings are read from a `.env.local` file that git ignores, so they stay out of the repo. `.env.example` lists the names to fill in on a new computer.
@@ -21,6 +23,19 @@ Final project. Changes since Vue App 4.0 - Models & Collections (commit C0016, 2
 - An account corner in the navbar. Logged out, it shows Log In and Sign Up. Logged in, it shows your name, which opens to Log out. The phone bar gets a Log in / Log out item too.
 - The Forge and the Roster now need you to be logged in. A logged-out visit goes to Login, and after logging in you land on the page you wanted. Login and Sign Up send someone who is already logged in to Home.
 - A character factory (CharacterFactory) that builds a Player or an NPC from saved data, based on its type. It is also ready to be Firebase's converter for characters, so loading a character from the database gives back the right kind.
+- Worlds. Each World has its own name, description, genre, Creator, and Players. Roles belong to the World, not the account, so the same person can be the Creator of one World and a Player in another.
+- Genre presets (Fantasy, Cyberpunk, and Custom) that fill in a World's words for spells, items, feats, skills, effects, and mana. Every word can be renamed, and switching genre keeps the words you renamed.
+- Eight components for Worlds: role and genre badges, a gray loading card, a World card, a box for renaming one term, a join request row with Approve and Turn down, the member list, and the form for making or editing a World. The form works on a copy, so Cancel changes nothing, and it asks before deleting a World.
+- One place that loads and saves Worlds, join requests, and players' names. It runs on sample data for now and connects to Firebase next. The sample Worlds belong to the real account, and the other players are the seed roster's users, which are never saved to Firebase.
+- A My Worlds page that lists the Worlds you create and the Worlds you play in. Gray placeholder cards show while it loads, and each World you made shows how many join requests are waiting.
+- A page for each World with its genre, your role, who made it, where to go next (the Forge, the Roster, and the Library), and its members. The Library card uses the World's own words, so a World that renamed spells to "Psionics" says psionics. The Creator also sees Edit World and the join requests, and Approve or Turn down takes effect right away.
+- New World and Edit World pages that share one form. Saving takes you to the World, and Delete World asks first and takes you back to My Worlds. Only a World's Creator can edit it, and anyone else is told so.
+- A Find a World page. Search by a World's name or its Creator's name, or narrow the list by genre. Each World's button shows where you stand: Ask to join, Requested, or You're in. A request can only be sent once.
+- My Worlds now has a Find a World button and a Requests sent list, where a request that hasn't been answered yet can be cancelled. Once the Creator approves, the World moves to Worlds I play in.
+- A Library for each World, opened from the World page. It has a tab for each kind (spells, items, feats, skills, and effects), named with the World's own words, so a Cyberpunk World shows Programs, Gear, and Perks. Each tab has a search box. Gray placeholder rows show while it loads.
+- The Creator can hide any Library entry from Players until it's ready, and can edit, duplicate, or delete entries from each row's ⋮ menu. Players see the Library read-only and never see hidden entries.
+- A new World's Library starts empty, with a button to add the starter library: every spell, item, feat, skill, and effect The Forge already had.
+- The Entry Designer, where the Creator makes or edits one Library entry. Its fields change with the kind (a spell has a school, level, and cost, and an item has a slot), and a preview shows what Players will see, using the same spell card as the forge. Save stays off until the name is filled in and the numbers are in range.
 
 ### Changed
 - Each model now keeps its own rules and labels, instead of a separate data file. A feat knows its kinds and where its slot came from, a skill knows its 1 to 100 range, an item knows its slots and how many can stack, an NPC knows its creature types, and a stat knows its name, help text, and 1 to 20 range. Before, the pages had to look these up in another file and match them by ID.

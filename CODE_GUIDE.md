@@ -23,6 +23,7 @@ that way, and what every bit of syntax means. Each section stands on its own.
 16. [Single File Components, Vite and the router](#16-single-file-components-vite-and-the-router)
 17. [Models and collections (4.0)](#17-models-and-collections-40)
 18. [Firebase setup](#18-firebase-setup)
+19. [Worlds (final project)](#19-worlds-final-project)
 
 ---
 
@@ -2368,7 +2369,7 @@ key scanner quiet), not safety.
 | Email/Password login | It's what the proposal and wireframes show (not the demo's Google popup) |
 | Firestore **Standard** edition | The normal one. Enterprise is for something else |
 | Location **nam5 (United States)** | Close to us. It can never be changed |
-| **Production mode** (all locked) | Safer than test mode, which lets anyone write for 30 days. The real rules come in B-51 |
+| **Production mode** (all locked) | Safer than test mode, which lets anyone write for 30 days. The real rules come in B-65 |
 
 ### How I proved it worked
 
@@ -2526,3 +2527,382 @@ which can't be got around from the browser.
 3. Fill in the six values from the Firebase console: ⚙ Project settings →
    General → Your apps → TheForgeApp → **Config**.
 4. `npm run dev`.
+
+---
+
+## 19. Worlds (final project)
+
+The final project adds accounts and **Worlds**. This part was built on the
+`worlds` branch on the laptop while the login work (Firebase, Sign Up, Log
+In) was on the home computer, so nothing here touches Firebase or the login
+files. The two meet at the merge.
+
+### The World model
+
+```
+World        id, name, description, genre, terms, ownerId, memberIds
+             · roleFor(uid) → 'creator' | 'player' | null
+             · isCreator(uid), isMember(uid), memberCount
+             · addMember(uid), removeMember(uid)
+             · term(key)          this World's word for spells, items, ...
+             · applyGenre(genre)  the new genre's words, renames kept
+             · toData() / World.fromData(id, data)   to and from Firestore
+genres.js    fantasy, cyberpunk, custom → each one's words for the six terms
+```
+
+- **Roles belong to the World, not the account.** `ownerId` is the Creator.
+  `memberIds` is the Players only. "What am I here?" is a question for the
+  World: `world.roleFor(uid)`. The same person can be Creator on one card
+  and Player on the next.
+- **Two lists, two simple queries.** The Creator isn't in `memberIds`, so My
+  Worlds is just `ownerId == uid` plus `memberIds contains uid`.
+- **`term(key)` never comes back blank.** A box left empty falls back to the
+  app's own word.
+- **`applyGenre` keeps renames.** A term still using the old genre's word
+  takes the new one, and a renamed term stays. The first plan was a "replace
+  them all?" pop-up, but cancelling it left ChoiceGroup showing the wrong
+  pick, and keeping the renames is kinder anyway.
+- **No Vue, no Firebase.** Firestore can't save a class, so `toData()` hands
+  it plain data and `fromData()` builds the World again. It's the same idea
+  as the Character's clone.
+
+### The Worlds components (11 new, 29 in all)
+
+| Component | Level | Props | Emits | Built on / reuses |
+|---|---|---|---|---|
+| RoleBadge ✅ | atom | `role` (with a `validator`) | | |
+| GenreBadge ✅ | atom | `genre` | | `genres.js` for the name, SCSS `@each` for the colours |
+| SkeletonCard ✅ | atom | `lines` | | Bootstrap placeholders, `placeholder-glow` |
+| TermEditor ✅ | molecule | `id`, `label`, `modelValue` | `update:modelValue` | component `v-model`, like ChoiceGroup |
+| WorldCard ✅ | molecule | `world`, `role`, `ownerName`, `requestCount` · slot `action` (Open World is the fallback) | `open` (the World's id) | AppCard, GenreBadge, RoleBadge |
+| JoinRequestRow ✅ | molecule | `name` | `approve`, `decline` | |
+| MemberList ✅ | organism | `members`, `requests`, `showRequests`, `limit` | `approve`, `decline` (with the request) | AppCard, RoleBadge, JoinRequestRow |
+| WorldForm ✅ | organism | `world` | `save` (the edited copy), `cancel`, `delete` | ChoiceGroup, TermEditor ×6, ConfirmModal |
+| SkeletonRow ✅ | atom | `columns` | | Bootstrap placeholders, like SkeletonCard |
+| LibraryTable ✅ | organism | `entries`, `kind`, `creator`, `loading`, `emptyText` | `toggle-hidden`, `edit`, `duplicate`, `remove` (each with the entry) | SkeletonRow, ToggleButton, ActionMenu |
+| EntryForm ✅ | organism | `entry`, `noun`, `costTerm` | `save` (the edited copy), `cancel`, `delete` | SpellCard (preview), AppCard, ConfirmModal |
+
+- **WorldForm edits a copy** (`draft: new World(this.world)`). Cancel leaves
+  the real World alone, and Save hands the copy up. It's the same rule the
+  forge follows with a character.
+- **WorldCard emits `open` instead of linking.** The page decides where Open
+  goes, the same split as ActionMenu's `action`.
+- **MemberList sorts a copy.** `sort()` changes the array it runs on, and
+  `members` is the page's prop (rule 1), so it sorts `[...this.members]`.
+- **SkeletonCard is `aria-hidden`.** The list it sits in gets
+  `aria-busy="true"` while loading instead.
+
+### WorldsApi: the one place Worlds come from
+
+```
+a page ──▶ WorldsApi.getWorld(id) ──today────────▶ data/sampleWorlds.js
+                                   └─after merge──▶ Firestore
+```
+
+| Method | Gives back |
+|---|---|
+| `worldsCreatedBy(uid)` / `worldsPlayedBy(uid)` | Worlds (the two My Worlds lists) |
+| `getWorld(id)` | a World, or `null` |
+| `saveWorld(world)` | the id it was saved under (a new World gets one) |
+| `deleteWorld(id)` | nothing; its join requests go too |
+| `pendingRequests(worldId)` | `[{ uid, status, sentAt }]`, oldest first |
+| `approveRequest(worldId, uid)` / `declineRequest(worldId, uid)` | nothing |
+| `worldsToFind(uid)` | every World this user didn't make (Find a World) |
+| `worldsRequestedBy(uid)` | the Worlds this user is waiting to join |
+| `sendRequest(worldId, uid)` / `cancelRequest(worldId, uid)` | nothing |
+| `displayNames(uids)` | `{ uid: displayName }` |
+
+- **Pages only call WorldsApi.** At the merge, each method's body becomes a
+  Firestore call. The names, arguments, and results stay the same, so no
+  page changes.
+- **Every method is `async` and waits 600 ms**, so the pages are built to
+  wait, and the skeleton loaders show, before Firebase is even plugged in.
+- **Reads hand back copies.** A page can change the World it got, and nothing
+  is saved until `saveWorld`. A stand-in has to keep the rules the real
+  database keeps, or the pages work here and break at the merge.
+- **`approveRequest` uses `World.addMember`,** so the model's rule (the
+  Creator is never added as a Player) holds in the data layer too.
+- **`static` methods:** there is one database, so there is nothing to keep
+  per object. Call them on the class: `WorldsApi.getWorld(id)`.
+- **`currentUserId()`** (`helpers/currentUser.js`) stands in for the
+  signed-in user until the merge. It already returns the real account's id.
+- **The sample users are shaped like Firestore's `users` documents**
+  (`displayName`, `email`, `createdAt`, keyed by user id). The real account
+  owns the sample Worlds, and the seed roster's User IDs (`hagrid`,
+  `unborn`...) are fake users with `seed-` ids. None of them is ever written
+  to Firebase.
+- **The live rules only let a person read their own `users` document.** The
+  member list needs other people's names, so the rule has to open reads to
+  signed-in users before the merge works (B-65).
+
+### Reading the async code
+
+```js
+static async getWorld(id) {          // async: this function hands back a Promise
+    await wait();                    // await: pause here until the wait is over
+    const data = findWorldData(id);
+    return data === undefined ? null : World.fromData(data.id, data);
+}
+
+// On a page:
+const world = await WorldsApi.getWorld('ashen-realms');   // a World, not a Promise
+```
+- **`async` / `await`** let code that waits read top to bottom. Without them
+  it would be `.then(...)` callbacks.
+- **`Promise.all([...])`** starts several calls at once and waits for all of
+  them, instead of one after the other.
+- **`structuredClone`** makes a deep copy (lists inside lists too), so the
+  sample file never changes while the app runs.
+
+### The Worlds pages and routes
+
+| Address | Name | Page | Who |
+|---|---|---|---|
+| `/worlds` | `worlds` | MyWorldsView | signed in |
+| `/worlds/new` | `newWorld` | WorldFormView | signed in |
+| `/worlds/find` | `findWorld` | FindWorldView | signed in |
+| `/worlds/:worldId` | `world` | WorldView | members |
+| `/worlds/:worldId/edit` | `editWorld` | WorldFormView | Creator (`meta: { creatorOnly: true }`) |
+| `/worlds/:worldId/library?kind=spell` | `library` | LibraryView | members |
+| `/worlds/:worldId/library/:kind/new` | `newEntry` | EntryDesignerView | Creator |
+| `/worlds/:worldId/library/:kind/:entryId/edit` | `editEntry` | EntryDesignerView | Creator |
+
+There's no navbar link yet (AppNavbar changed at home for login, B-67), so
+go to `/worlds` by hand.
+
+```
+My Worlds ──Open World──▶ World page ──Edit World (Creator)──▶ Edit World
+    │                        │  Approve / Turn down            │ Save ──▶ World page
+    ├──New World──▶ New World ──Create──▶ World page           └ Delete ──▶ My Worlds
+    └──Find a World──▶ Find a World ──Ask to join──▶ "Requested"
+                                                     └ shows on My Worlds under
+                                                       Requests sent (Cancel request)
+```
+
+**`/worlds/find` vs `/worlds/:worldId`:** "find" looks like it could be a
+World's id. Vue Router always ranks a fixed word above a `:param`, so
+`/worlds/find` goes to Find a World. It's listed first anyway, so that's
+obvious when reading the file.
+
+### Find a World and join requests (B-66)
+
+```
+Player: Find a World ── Ask to join ──▶ WorldsApi.sendRequest ──▶ request: pending
+                                                                     │
+Creator: World page ── Approve ──▶ approveRequest ── addMember ──▶ Player sees it
+                    └─ Turn down ─▶ declineRequest ── removed ──▶ can ask again
+Player: My Worlds ── Cancel request ──▶ cancelRequest ── removed
+```
+
+- **The button says where you stand.** `standing(world)` gives `'member'`
+  (You're in · Open), `'requested'` (Requested, disabled), or `'open'` (Ask to
+  join). While a request is being sent the button says "Asking…" and is
+  disabled, so it can't go twice.
+- **WorldCard got an `action` slot.** Open World is now the slot's fallback
+  content, so My Worlds didn't change, while Find a World and Requests sent
+  put their own buttons there. That's one card instead of three copies.
+- **One request per person.** `sendRequest` does nothing for a member, the
+  Creator, or someone already waiting. In Firestore the request's id will be
+  the asker's uid, so the database can't hold two either.
+- **Turn down and Cancel both remove the request** (one `removeRequest`
+  helper), but they stay two methods. Different people do them (the Creator
+  vs the asker), and the Firestore rules need to tell them apart.
+- **Search and genre are computed.** `shownWorlds` filters the loaded list,
+  so typing never calls WorldsApi again. The search matches the World's name
+  or its Creator's name; the genre buttons reuse ChoiceGroup.
+- **Firestore later:** `worldsRequestedBy` becomes one *collection group*
+  query across every World's `requests` for `uid == me`.
+
+Every page follows the same shape:
+
+```js
+data:    { loading: true, error: '', ...what it shows }
+created: this.load()                    // start loading at once
+load:    async; try { await WorldsApi... } catch { error } finally { loading = false }
+template: v-if="loading" → SkeletonCard · v-else-if="error" → alert + Try again · v-else → the page
+```
+
+- **`props: true` on a route** hands `:worldId` to the page as a prop, so the
+  page reads `this.worldId` instead of digging in `$route`.
+- **`watch: { worldId }`.** The router **reuses** a page when only the
+  `:worldId` changes (`/worlds/iron-coast` → `/worlds/star-drift`, or the
+  Back button), so `created()` doesn't run again. Without the watch, the page
+  kept showing the old World. Found in the browser check.
+- **`:key` on WorldForm.** The form copies its World once, when it's made.
+  Going from Edit World straight to New World reused the form and kept the old
+  name, so a new key makes a fresh form for each World. Also found in the
+  browser check.
+- **Optimistic Approve / Turn down.** The page changes at once, then saves.
+  If the save fails, `load()` puts it back to what was really saved.
+- **`<fieldset :disabled="saving">`** disables every input and button inside
+  it, even inside WorldForm, so Save can't be clicked twice.
+- **Delete waits for `closed`.** WorldForm sends `delete` only after the
+  pop-up has finished closing, so the page can leave without leaving
+  Bootstrap's grey backdrop behind. It's the same reason the forge's leave
+  pop-up waits.
+- **Members only, Creator only, for now.** WorldView says "You are not in
+  this World yet" to non-members, and WorldFormView says "Only this World's
+  Creator can change it." After the merge, the router check (B-64) and the
+  Firestore rules (B-65) do the real blocking. The page messages stay as the
+  friendly part.
+- **The Library card uses the World's terms.** Star Drift says "psionics,
+  cargo".
+
+### The Library and the Entry Designer (B-69, B-70)
+
+```
+World page ──Open library──▶ Library (?kind=spell)  ── tabs: Spells · Items · Feats · Skills · Effects
+                                │  (named with the World's terms: Programs · Gear · Perks ...)
+                                ├─ Creator: Hidden switch · ⋮ Edit / Duplicate / Delete · + New Spell
+                                │     └──▶ Entry Designer ──Save / Delete──▶ back to the same tab
+                                └─ Player: read-only, hidden entries never sent
+```
+
+**Five kinds, one form, one table.** A spell, item, feat, skill, and effect
+all have a name, a description, and the hidden switch. What differs is a few
+extra fields, so those are written down once, as data:
+
+```js
+// data/entryKinds.js
+spell: { termKey: 'spells', fields: [
+    { id: 'school', label: 'School', type: 'select', options: [...], default: 'abjuration' },
+    { id: 'level',  label: 'Level',  type: 'number', min: 0, max: 9, default: 1 },
+    { id: 'cost',   label: 'Cost',   type: 'number', min: 0, max: 100, default: 5 },
+] },
+item: { termKey: 'items', fields: [{ id: 'slot', type: 'select', ... }] },
+```
+- **EntryForm** loops over `fields` and draws a `<select>`, a number box, or a
+  text box for each. **LibraryTable** loops over the same `fields` for its
+  columns. Adding a field to a kind is one line in `entryKinds.js`, and both
+  pick it up. Five hand-written forms would be five copies of the same form.
+- **`LibraryEntry`** (model, no Vue): `id, kind, name, description, hidden,
+  details`. `details` holds the kind's extra fields, filled from the
+  defaults, then what was saved. It has `detailText(field)` (a select shows
+  "Evocation", not `evocation`), `badFields` (numbers out of range, which
+  blocks Save), `copy()` (Duplicate), and `toData()` / `fromData()`. It isn't
+  `Entry`: an Entry is a character's own copy, and a LibraryEntry is what the
+  World offers. B-71 makes the forge copy from these.
+- **`LibraryApi`** works like WorldsApi: async, a 600 ms wait, copies out,
+  and a Firestore twin in `docs/firebase/`. `entries(worldId, includeHidden)`
+  only gives the Creator hidden ones. On Firestore, a Player's query has to
+  say `hidden == false`, or the rules refuse the whole query.
+- **The starter library** (`data/starterLibrary.js`) turns the app's own
+  catalogs into entries. Every sample World starts with it. A new World
+  starts empty, and its Library offers "Add the starter entries", so a
+  Creator doesn't start from nothing (the proposal's motivation concern).
+- **`world.termOne('spells')`** gives one of a term, for buttons: "New
+  Program", "Save Status effect".
+- **The tab is in the address** (`?kind=item`). The route's `props` is a
+  function that hands the page `kind` from the query, so Back and a refresh
+  return to the same tab, and switching tabs uses `router.replace` so it
+  doesn't fill up the Back button.
+- **Reuse:** SpellCard is the Entry Designer's spell preview (exactly what
+  the forge shows), ToggleButton is the Hidden switch, ActionMenu is the ⋮,
+  ConfirmModal asks before Delete, and the Designer waits for the pop-up's
+  `closed` like WorldForm.
+- **Found in the browser check:** while loading, every tab said 0, which
+  looked like empty shelves. The counts now wait for the data. A very fast
+  Delete click (under half a second) lands while Bootstrap is still opening
+  the pop-up and is ignored, so the pop-up stays open (B-73, an AppModal fix
+  for later).
+
+### Firebase, prepared for the merge (`docs/firebase/`)
+
+The Firebase setup is in the home commits, so the Firestore side was written
+here, in a folder nothing in the app reads, and gets copied into place at home
+(the steps are in `docs/firebase/README.md`).
+
+```
+users/{uid}                          displayName, email, createdAt
+worlds/{worldId}                     name, description, genre, terms, ownerId, memberIds, createdAt
+worlds/{worldId}/requests/{uid}      uid, status, sentAt
+worlds/{worldId}/characters/{id}     ownerId, type, ...        (B-71)
+worlds/{worldId}/entries/{id}        kind, name, hidden, ...   (B-69)
+```
+
+**The rules (`firestore.rules`) in one table:**
+
+| | Read | Create | Update | Delete |
+|---|---|---|---|---|
+| `users/{uid}` | anyone signed in | yourself | yourself | nobody |
+| `worlds/{id}` | anyone signed in (Find a World) | you, as owner, with no Players | the Creator, never `ownerId` | the Creator |
+| `.../requests/{uid}` | the asker, the Creator | the asker, pending, not already in | the Creator: pending → approved | the asker (Cancel), the Creator (Turn down) |
+| `.../characters/{id}` | the Creator; a Player only their own | a member, as owner; NPCs Creator only | the owner | the owner |
+| `.../entries/{id}` | the Creator; Players only `hidden == false` | the Creator | the Creator | the Creator |
+
+- **The rules repeat the model's rules in the database.** `World.addMember`
+  won't add the Creator, `sendRequest` won't ask twice, and only the Creator
+  edits. Now Firestore refuses those too, so hiding a button isn't the only
+  thing stopping someone.
+- **`onlyChanges([...])`** compares the new document with the old one
+  (`diff(...).affectedKeys()`), which is how a Creator can't change
+  `ownerId` and a Player can't flip their own request to approved.
+- **`get(...)` in a rule** reads the World a request or character belongs to,
+  so "is this the Creator?" is answered from the database, not from what the
+  page sent.
+- **A collection group rule** (`/{path=**}/requests/{uid}`) lets one query
+  find every request a person sent, across all Worlds (Requests sent).
+
+**`WorldsApi.firestore.js`** has the same methods and results as the sample
+version, so no page changes:
+- **`writeBatch`** makes two writes all-or-nothing: approve plus add-member,
+  and delete a World plus its requests. Firestore doesn't delete
+  subcollections with their document.
+- **`arrayUnion(uid)`** adds a member only if they aren't there already.
+- **`serverTimestamp()`** lets Firestore stamp `createdAt` / `sentAt`, and
+  `toDate().toISOString()` turns the Timestamp back into the ISO date the
+  pages expect.
+- **Sorting and the "not mine" filter happen in JavaScript,** so no extra
+  composite indexes are needed. The one index it does need (`requests.uid`
+  for the collection group query) is in the README.
+- **An edit writes only name, description, genre, and terms.** Found while
+  writing this: saving an old copy of a World used to overwrite `memberIds`,
+  so approving someone while the Creator had Edit World open would have been
+  undone by the save. The sample WorldsApi now works the same way (and a
+  test proves the approved Player stays).
+
+### Questions I might be asked
+
+**"Why build Worlds without Firebase?"** The login code was on my home
+computer. I worked on a branch, kept every Firebase call behind WorldsApi,
+and kept away from the files the login work changes, so the merge only has to
+swap WorldsApi's insides.
+
+**"Why isn't the Creator in `memberIds`?"** Then each My Worlds list is one
+simple query, and a Player can never be mistaken for the Creator.
+
+**"Why wait 600 ms for data that's already there?"** So the skeleton loaders
+and the loading states are real now, not something added at the end.
+
+**"Why do the sample users have no email?"** The repo is public. The pages
+only need display names, and the real account's email shouldn't be in it.
+
+**"Why does one page handle both New World and Edit World?"** They're the
+same form. The only differences are where the World comes from (a new one,
+or WorldsApi) and where Cancel goes, so two pages would be two copies of
+the same code.
+
+**"If the pages already check who you are, why the rules?"** The pages run
+in the user's browser, and anyone can change what their browser sends. The
+rules run on Google's servers, so they're the check that can't be skipped.
+The page messages are the friendly part; the rules are the lock.
+
+**"Why is the Firebase code in `docs/` instead of `src/`?"** The Firebase
+package and init file are in the home commits. Putting it in `src/` would
+have meant setting Firebase up twice and a messy merge. In `docs/` it can't
+break the app, and at home it's copied into place.
+
+**"Why one form for five kinds of entry?"** They differ only in a few extra
+fields. Writing those fields down as data (`entryKinds.js`) lets one form
+and one table build themselves for each kind, so a change happens in one
+place instead of five.
+
+**"How does a Player never see a hidden entry?"** Three layers. The page
+asks LibraryApi without hidden entries, the Player's table has no Hidden
+switch or ⋮, and on Firestore the rules refuse any read of a hidden entry
+by a Player, so even a hand-made request gets nothing.
+
+**"What's `created` vs `mounted`?"** `created` runs as soon as the page's
+data exists, before anything is drawn, so loading starts as early as
+possible. `mounted` runs after it's on screen (AppModal uses that, because
+Bootstrap needs the real element).

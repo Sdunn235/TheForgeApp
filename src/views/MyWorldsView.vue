@@ -1,0 +1,177 @@
+<script>
+import PageContentHeader from '@/components/molecules/PageContentHeader.vue';
+import SkeletonCard from '@/components/atoms/SkeletonCard.vue';
+import WorldCard from '@/components/molecules/WorldCard.vue';
+import WorldsApi from '@/api/WorldsApi.js';
+import { currentUserId } from '@/helpers/currentUser.js';
+
+// My Worlds: the Worlds I create and the Worlds I play in. Everyone sees
+// both lists, because roles come from each World, not the account. It
+// loads through WorldsApi and shows SkeletonCards while it waits.
+export default {
+    components: { PageContentHeader, SkeletonCard, WorldCard },
+
+    // data:    uid           = who is signed in
+    //          loading       = true until everything has arrived
+    //          error         = what to say if loading failed
+    //          created       = the Worlds I made
+    //          playing       = the Worlds I'm a Player in
+    //          requested     = the Worlds I've asked to join (still waiting)
+    //          requestCounts = World id → join requests waiting (my Worlds)
+    //          ownerNames    = user id → display name, for "Run by"
+    data: function () {
+        return {
+            uid: currentUserId(),
+            loading: true,
+            error: '',
+            created: [],
+            playing: [],
+            requested: [],
+            requestCounts: {},
+            ownerNames: {},
+        };
+    },
+
+    // created:     Runs once, when the page is made. Starts loading at once,
+    //              so the skeletons show while the data is on its way.
+    created: function () {
+        this.load();
+    },
+
+    methods: {
+        load: async function () {
+            this.loading = true;
+            this.error = '';
+
+            try {
+                // All three lists at once (Promise.all), not one after the other
+                const [created, playing, requested] = await Promise.all([
+                    WorldsApi.worldsCreatedBy(this.uid),
+                    WorldsApi.worldsPlayedBy(this.uid),
+                    WorldsApi.worldsRequestedBy(this.uid),
+                ]);
+
+                // Then, also at once: the requests waiting on each World I
+                // made, and the names of the people who run the others
+                const [requestLists, ownerNames] = await Promise.all([
+                    Promise.all(created.map((world) => WorldsApi.pendingRequests(world.id))),
+                    WorldsApi.displayNames([...playing, ...requested].map((world) => world.ownerId)),
+                ]);
+
+                const requestCounts = {};
+
+                created.forEach((world, index) => {
+                    requestCounts[world.id] = requestLists[index].length;
+                });
+
+                this.created = created;
+                this.playing = playing;
+                this.requested = requested;
+                this.requestCounts = requestCounts;
+                this.ownerNames = ownerNames;
+            } catch (problem) {
+                console.error(problem);
+                this.error = 'Your Worlds could not be loaded. Try again in a moment.';
+            } finally {
+                // finally runs either way, so the skeletons always go away
+                this.loading = false;
+            }
+        },
+
+        openWorld: function (worldId) {
+            this.$router.push({ name: 'world', params: { worldId } });
+        },
+
+        // The card goes at once, then the request is taken back. If that
+        // fails, load() shows what is really saved.
+        cancel: async function (world) {
+            this.requested = this.requested.filter((waiting) => waiting.id !== world.id);
+
+            try {
+                await WorldsApi.cancelRequest(world.id, this.uid);
+            } catch (problem) {
+                console.error(problem);
+                this.load();
+            }
+        },
+    },
+};
+</script>
+
+<template>
+    <div class="container text-start mt-5 pt-5">
+        <PageContentHeader title="My Worlds" description="Worlds you create and Worlds you play in." />
+        <div class="d-flex justify-content-end gap-2 mb-4">
+            <RouterLink class="btn btn-outline-primary btn-lg" :to="{ name: 'findWorld' }">
+                <i class="bi bi-search" aria-hidden="true"></i> Find a World
+            </RouterLink>
+
+            <RouterLink class="btn btn-primary btn-lg" :to="{ name: 'newWorld' }">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> New World
+            </RouterLink>
+        </div>
+
+        <div v-if="error" class="alert alert-danger d-flex align-items-center gap-3" role="alert">
+            <span class="flex-grow-1">{{ error }}</span>
+            <button type="button" class="btn btn-outline-danger" @click="load">Try again</button>
+        </div>
+
+        <h2 class="h4 mb-3">Worlds I create</h2>
+        <!-- aria-busy tells a screen reader this list is still loading -->
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-5" :aria-busy="loading">
+            <template v-if="loading">
+                <div v-for="n in 2" :key="'creating-' + n" class="col">
+                    <SkeletonCard />
+                </div>
+            </template>
+            <template v-else>
+                <div v-for="world in created" :key="world.id" class="col">
+                    <WorldCard :world="world" :role="world.roleFor(uid)" :request-count="requestCounts[world.id]"
+                        @open="openWorld" />
+                </div>
+                <p v-if="created.length === 0" class="col text-body-secondary">
+                    No Worlds yet. The anvil is cold: start one with New World.
+                </p>
+            </template>
+        </div>
+
+        <h2 class="h4 mb-3">Worlds I play in</h2>
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-5" :aria-busy="loading">
+            <template v-if="loading">
+                <div v-for="n in 2" :key="'playing-' + n" class="col">
+                    <SkeletonCard />
+                </div>
+            </template>
+            <template v-else>
+                <div v-for="world in playing" :key="world.id" class="col">
+                    <WorldCard :world="world" :role="world.roleFor(uid)" :owner-name="ownerNames[world.ownerId]"
+                        @open="openWorld" />
+                </div>
+                <p v-if="playing.length === 0" class="col text-body-secondary">
+                    You haven't joined anyone's World yet.
+                    <RouterLink :to="{ name: 'findWorld' }">Find one</RouterLink>.
+                </p>
+            </template>
+        </div>
+
+        <!-- Only when there's something waiting. The Creator answers on
+            their World page; until then the card can be taken back. -->
+        <template v-if="!loading && requested.length > 0">
+            <h2 class="h4 mb-3">Requests sent</h2>
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-5">
+                <div v-for="world in requested" :key="world.id" class="col">
+                    <WorldCard :world="world" :owner-name="ownerNames[world.ownerId]">
+                        <template #action>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge text-bg-warning">Pending</span>
+                                <button type="button" class="btn btn-outline-danger flex-grow-1" @click="cancel(world)">
+                                    Cancel request
+                                </button>
+                            </div>
+                        </template>
+                    </WorldCard>
+                </div>
+            </div>
+        </template>
+    </div>
+</template>
