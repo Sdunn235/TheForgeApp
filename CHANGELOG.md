@@ -10,6 +10,16 @@ Final project. Changes since Vue App 4.0 - Models & Collections (commit C0016, 2
 ### Added
 - The app now connects to its own Firebase project, with a Firestore database and email + password login turned on. Nothing is saved there yet. The connection lives in one file (`src/firebase/index.js`), so every part of the app shares it.
 - The Firebase settings are read from a `.env.local` file that git ignores, so they stay out of the repo. `.env.example` lists the names to fill in on a new computer.
+- A User model and a UserCollection class. A user is saved at `users/{uid}`, using the ID Firebase gives the account, with their name, email, and the date they joined. Every Firestore call for users lives in UserCollection, so the pages never talk to the database themselves.
+- The first database rule: a person can read and write only their own user document. Everything else in the database is still locked.
+- The app now knows who is logged in. App.vue asks Firebase when the app starts and again on every log in and log out, keeps watching that person's user document, and hands them to every page. A reload stays logged in, because Firebase remembers the login in the browser.
+- A spinner shows while the app checks who is logged in, so a logged-in person never sees a logged-out page flash first.
+- A Sign Up page (`/signup`). It asks for a display name, email, password, and the password again, and the button stays off until everything is filled in and the passwords match. Signing up makes the account, saves the person's user document, logs them in, and goes to Home.
+- When sign up fails, the page says why in plain words ("That email already has an account. Try logging in.") instead of Firebase's error codes.
+- An Auth class that holds every Firebase login call, so no page calls Firebase itself.
+- A Login page (`/login`) with email and password. A wrong email or password gets one message ("The email or password is wrong.") so the page never tells a stranger which emails have accounts. Login and Sign Up link to each other.
+- An account corner in the navbar. Logged out, it shows Log In and Sign Up. Logged in, it shows your name, which opens to Log out. The phone bar gets a Log in / Log out item too.
+- The Forge and the Roster now need you to be logged in. A logged-out visit goes to Login, and after logging in you land on the page you wanted. Login and Sign Up send someone who is already logged in to Home.
 - A character factory (CharacterFactory) that builds a Player or an NPC from saved data, based on its type. It is also ready to be Firebase's converter for characters, so loading a character from the database gives back the right kind.
 
 ### Changed
@@ -28,6 +38,9 @@ Final project. Changes since Vue App 4.0 - Models & Collections (commit C0016, 2
 - Buffs, debuffs, and items now hand back their own badges, the same way feats already did. An item's "worn" badge comes from the inventory, because only it knows what is equipped. Before, the forge and the Gallery each worked out the badges with their own methods.
 - Every + menu is now built by the same menu builder, including the Feats menu and a skill category's ⋮. The builder can now show a "nothing left" note and choose its own wording for each choice.
 - Comments now say what the code does, not what it used to be. That history lives in this changelog and in git.
+- The navbar hides Forge and Roster when nobody is logged in.
+- Logging out goes Home first. If the forge asks "Leave Character Design?" and you say No, you stay on the forge and stay logged in, so unsaved work isn't lost by surprise.
+- The dropdown menu has a fourth look, `navbar` (light on the dark bar), for the account menu.
 
 ### Fixed
 - A downloaded character file no longer depends on a workaround to write its lists. It is plain data from `toFirestore()`.

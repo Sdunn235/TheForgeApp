@@ -27,6 +27,12 @@ export default {
                     menuClass: 'add-skill-menu',
                     icon: 'bi bi-plus-lg',
                 },
+                // The navbar's user menu: light on the dark bar
+                navbar: {
+                    buttonClass: 'btn btn-outline-light dropdown-toggle',
+                    menuClass: 'dropdown-menu-end',
+                    icon: '',
+                },
             },
         };
     },
@@ -49,7 +55,7 @@ export default {
             default: 'kebab',
             // Catches a typo like variant="buton" with a console warning
             validator: function (value) {
-                return ['button', 'kebab', 'add'].includes(value);
+                return ['button', 'kebab', 'add', 'navbar'].includes(value);
             },
         },
         // Shown when there is nothing left to pick (only headers, or nothing)

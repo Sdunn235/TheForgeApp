@@ -2380,6 +2380,145 @@ and gets it. It returns a Promise, because the answer comes over the
 internet. After it worked, the test code, the test document and the rule were
 all removed, and the rules went back to locked.
 
+### Users: `models/User.js` and `firebase/UserCollection.js`
+
+A user is saved at `users/{uid}`. The `uid` is the ID Firebase Auth gives an
+account when it signs up, and it doubles as the document's id, so a user's
+document is always found straight away, with no search.
+
+| File | Job |
+|---|---|
+| `User.js` | What a user is: `id`, `displayName`, `email`, `createdAt`. `toFirestore()` gives the plain data to save (no `id`: the document's id holds it). `static fromFirestore()` builds a User back, and turns Firestore's Timestamp into a normal Date |
+| `UserCollection.js` | Every Firestore call for `users/`: `getUser(uid)` and `setUser(user)`. The pages ask this class and never call Firestore themselves (the teacher's Collection-class pattern) |
+
+`getUser` reads with `.withConverter(User)`, which tells Firestore to hand
+back a User built by `User.fromFirestore` instead of plain data. `async` /
+`await` is the same as `.then()`, written top to bottom.
+
+**The rule:**
+
+```
+match /users/{uid} {
+  allow read, write: if request.auth != null && request.auth.uid == uid;
+}
+```
+
+`{uid}` matches any user document and holds its id. `request.auth` is who is
+asking (`null` when nobody is logged in). So: you have to be logged in, and
+it has to be your own document. Anything without an `allow` is refused, so
+the rest of the database stays locked. I tested it in the console's Rules
+Playground (signed out: denied, own uid: allowed, someone else: denied), and
+a real read from the app while signed out came back `permission-denied`.
+
+### Who is logged in: App.vue
+
+App.vue owns who is logged in, the same way it owns the roster: it's the
+one component that never goes away. It hands two things down with `provide`:
+
+| Provided | What it is |
+|---|---|
+| `authUser` | The logged-in User. A blank User (no id) means nobody: `authUser.isSignedIn` |
+| `authChecked` | `false` until Firebase has answered, so no page shows too early |
+
+**How it finds out:**
+
+1. `created()` calls `onAuthStateChanged(auth, this.whenAuthChanges)`.
+   Firebase calls `whenAuthChanges` once at start-up (with whoever was logged
+   in last time, because Firebase remembers the login in the browser), then
+   on every log in and log out.
+2. Nobody logged in: `authUser` becomes a blank User.
+3. Someone logged in: `UserCollection.watchUser(uid, ...)` watches their
+   user document with `onSnapshot`, which calls back right away and again
+   every time the document changes. Until the document exists (the moment
+   right after sign up), the User is built from what Firebase Auth knows.
+4. Before watching someone new, it stops watching the last person, with the
+   function `watchUser` handed back (`stopWatchingUser`).
+
+**Why `computed()` in `provide`:** `provide` runs once. `authUser` is
+*replaced* on every log in and log out, so handing it down as it is would
+give every page the blank User from start-up forever.
+`computed(() => this.authUser)` hands down a live link to whatever it is
+now. The roster is only ever changed, never replaced, so it goes down as it is.
+
+**Three things fixed from the count-it demo:** its loading check could never be
+true (ours flips `authChecked`). It never stopped watching the old user (ours
+does). And it created the user document in App.vue (ours does it in Sign Up).
+
+### Sign Up: who does what
+
+| File | Kind | Job |
+|---|---|---|
+| `firebase/Auth.js` | Firebase class | Every login call to Firebase (`signUp` now, `logIn` and `logOut` next). Turns Firebase's error codes into words with `Auth.MESSAGES`, keyed by code like `Feat.KINDS` |
+| `organisms/SignupForm.vue` | Organism | The four boxes and the checks it can do alone (all filled in, passwords match). Emits `sign-up` with `{ displayName, email, password }`. Never talks to Firebase |
+| `views/SignupView.vue` | Page | Catches `sign-up`, calls `Auth.signUp`, then goes Home or passes `errorMessage` back down to the form |
+
+**Why `Auth.js` and not UserCollection:** UserCollection is the `users/`
+*database* collection. Making an account is Firebase *Authentication*, a
+different service, so it gets its own class. The pages never call Firebase.
+
+**What signing up does, in order:**
+
+1. `createUserWithEmailAndPassword` makes the account. Firebase logs the
+   person in straight away, so App.vue's `whenAuthChanges` runs and starts
+   watching `users/{uid}`. The document isn't there yet, so for a moment the
+   User has no name.
+2. `UserCollection.setUser` saves `users/{uid}`. The rule allows it because
+   it's their own document.
+3. `watchUser` sees the new document and App.vue fills in the name by itself.
+
+**Syntax:** `@submit.prevent` runs `send` instead of the browser's old
+reload-the-page submit (Enter works too). The emit is `sign-up`, not
+`submit`, so it can't be mixed up with the browser's own event. `.finally()`
+runs after `.then` or `.catch`, so the button always comes back.
+`autocomplete="new-password"` lets the browser offer to make up and save a
+password.
+
+**A red line in the console is normal on a failed sign up:**
+`400 ... accounts:signUp` is Firebase saying no (a short password, an email
+already used). The browser logs every refused request, even when the page
+handles it. The `.catch` turns it into the alert.
+
+### Log in, log out, and the route guard
+
+**Log in** is the same pattern as Sign Up: `LoginForm` emits `log-in`,
+`LoginView` calls `Auth.logIn`, and App.vue hears about it on its own through
+`onAuthStateChanged`. A wrong password and an unknown email get the same
+message ("The email or password is wrong."). Firebase won't say which, on
+purpose, so a stranger can't find out which emails have accounts.
+
+**The navbar** gets `authUser` and `logOut` from App.vue by `inject`.
+`visibleLinks` hides Forge and Roster when nobody is logged in
+(`signedInOnly` on those links). `UserMenu` (a molecule) shows Log In / Sign Up
+when signed out, and the person's name ▾ → Log out when signed in. It emits
+`log-out` and never logs anyone out itself. It reuses ActionMenu with a new
+`navbar` look, plus `data-bs-theme="light"` so the menu is light on the dark
+bar. That attribute isn't a prop, so Vue puts it on ActionMenu's outer
+`<div>` (*fallthrough*).
+
+**Logging out** is App.vue's `logOut`: it goes Home first, then calls
+`Auth.logOut()`. If the move is *aborted* (the forge's "Leave Character
+Design?" answered No), nobody is logged out, so unsaved work isn't lost by
+surprise. If you're already Home, that's a *duplicated* move, not an aborted
+one, so it still logs out. `isNavigationFailure(failure, NavigationFailureType.aborted)`
+tells the two apart.
+
+**The route guard** (`router/index.js`):
+
+| Route `meta` | Pages | Logged out | Logged in |
+|---|---|---|---|
+| `requiresAuth` | Forge, Roster | Sent to Login with `?redirect=` the page they wanted | Let through |
+| `guestOnly` | Login, Sign Up | Let through | Sent Home |
+| none | Home, Gallery | Let through | Let through |
+
+`router.beforeEach` runs before every page change, including the first one.
+It asks `Auth.isSignedIn()`, which waits for `auth.authStateReady()` first,
+because on a reload Firebase still has to look up the remembered login. Then
+LoginView sends them to `$route.query.redirect`, or Home.
+
+**The guard is the page-level lock, not the real one.** It decides which page
+people see. What they can read and write is decided by the Firestore rules,
+which can't be got around from the browser.
+
 ### Setting up on a new computer
 
 1. `npm install` (Firebase comes with it, from `package.json`).
