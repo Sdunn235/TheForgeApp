@@ -1,0 +1,267 @@
+<script>
+import ConfirmModal from '@/components/molecules/ConfirmModal.vue';
+import LibraryTable from '@/components/organisms/LibraryTable.vue';
+import PageContentHeader from '@/components/molecules/PageContentHeader.vue';
+import LibraryApi from '@/api/LibraryApi.js';
+import WorldsApi from '@/api/WorldsApi.js';
+import { currentUserId } from '@/helpers/currentUser.js';
+import { entryKindOrder, entryKinds } from '@/data/entryKinds.js';
+
+// A World's Library: one tab per kind (named with the World's own terms),
+// a search box, and a LibraryTable. The Creator sees everything, hidden
+// entries too, and can add, edit, duplicate, delete, and hide. Players see
+// only what isn't hidden, read-only. The tab is in the address (?kind=),
+// so the Back button and a refresh come back to the same tab.
+export default {
+    components: { ConfirmModal, LibraryTable, PageContentHeader },
+
+    // props:   worldId = from the address
+    //          kind    = from ?kind= in the address (the route hands both
+    //                    in as props); anything unknown means spells
+    props: {
+        worldId: { type: String, required: true },
+        kind: { type: String, default: 'spell' },
+    },
+
+    // data:    world         = the World (for its name, terms, and roles)
+    //          entries       = every entry this person may see, all kinds
+    //          search        = what's in the search box
+    //          pendingDelete = the entry the delete pop-up is asking about
+    data: function () {
+        return {
+            uid: currentUserId(),
+            loading: true,
+            error: '',
+            world: null,
+            entries: [],
+            search: '',
+            pendingDelete: null,
+        };
+    },
+
+    computed: {
+        activeKind: function () {
+            return entryKinds[this.kind] ? this.kind : 'spell';
+        },
+
+        kindInfo: function () {
+            return entryKinds[this.activeKind];
+        },
+
+        isCreator: function () {
+            return this.world !== null && this.world.isCreator(this.uid);
+        },
+
+        isMember: function () {
+            return this.world !== null && this.world.isMember(this.uid);
+        },
+
+        // One tab per kind: the World's word for it, and how many there are
+        tabs: function () {
+            return entryKindOrder.map((kind) => ({
+                id: kind,
+                label: this.world.term(entryKinds[kind].termKey),
+                count: this.entries.filter((entry) => entry.kind === kind).length,
+            }));
+        },
+
+        noun: function () {
+            return this.world.termOne(this.kindInfo.termKey);
+        },
+
+        // The open tab's entries that match the search box
+        shownEntries: function () {
+            const wanted = this.search.trim().toLowerCase();
+
+            return this.entries.filter((entry) => entry.kind === this.activeKind
+                && (wanted === '' || entry.name.toLowerCase().includes(wanted)));
+        },
+
+        emptyText: function () {
+            if (this.search.trim() !== '') {
+                return 'Nothing matches "' + this.search.trim() + '".';
+            }
+
+            return this.isCreator
+                ? 'No ' + this.world.term(this.kindInfo.termKey).toLowerCase() + ' yet. Make one with New ' + this.noun + '.'
+                : 'The Creator hasn\'t shared any ' + this.world.term(this.kindInfo.termKey).toLowerCase() + ' yet.';
+        },
+
+        // A Creator's Library with nothing at all: offer the starter entries
+        shelvesBare: function () {
+            return this.isCreator && !this.loading && this.entries.length === 0;
+        },
+    },
+
+    created: function () {
+        this.load();
+    },
+
+    // watch:   Same page, different World (see WorldView). A different tab
+    //          needs no reload: entries already holds every kind.
+    watch: {
+        worldId: function () {
+            this.load();
+        },
+    },
+
+    methods: {
+        load: async function () {
+            this.loading = true;
+            this.error = '';
+            this.entries = [];
+
+            try {
+                this.world = await WorldsApi.getWorld(this.worldId);
+
+                if (!this.isMember) {
+                    return;
+                }
+
+                this.entries = await LibraryApi.entries(this.worldId, this.isCreator);
+            } catch (problem) {
+                console.error(problem);
+                this.error = 'The Library could not be loaded. Try again in a moment.';
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        // replace, not push: switching tabs shouldn't fill the Back button
+        pickTab: function (kind) {
+            this.search = '';
+            this.$router.replace({ query: { kind } });
+        },
+
+        editEntry: function (entry) {
+            this.$router.push({ name: 'editEntry', params: { worldId: this.worldId, kind: entry.kind, entryId: entry.id } });
+        },
+
+        // Optimistic, like Approve: the switch flips at once, then saves
+        toggleHidden: async function (entry) {
+            entry.hidden = !entry.hidden;
+
+            try {
+                await LibraryApi.setHidden(this.worldId, entry.id, entry.hidden);
+            } catch (problem) {
+                console.error(problem);
+                this.load();
+            }
+        },
+
+        duplicate: async function (entry) {
+            try {
+                const copy = entry.copy();
+                copy.id = await LibraryApi.saveEntry(this.worldId, copy);
+                this.entries.push(copy);
+                this.entries.sort((first, second) => first.name.localeCompare(second.name));
+            } catch (problem) {
+                console.error(problem);
+                this.error = 'The copy could not be saved. Try again in a moment.';
+            }
+        },
+
+        askDelete: function (entry) {
+            this.pendingDelete = entry;
+            this.$refs.deleteModal.open();
+        },
+
+        confirmDelete: async function () {
+            const entry = this.pendingDelete;
+            this.entries = this.entries.filter((saved) => saved.id !== entry.id);
+
+            try {
+                await LibraryApi.deleteEntry(this.worldId, entry.id);
+            } catch (problem) {
+                console.error(problem);
+                this.load();
+            }
+        },
+
+        addStarters: async function () {
+            this.loading = true;
+
+            try {
+                await LibraryApi.addStarterEntries(this.worldId);
+                this.entries = await LibraryApi.entries(this.worldId, true);
+            } catch (problem) {
+                console.error(problem);
+                this.error = 'The starter entries could not be added. Try again in a moment.';
+            } finally {
+                this.loading = false;
+            }
+        },
+    },
+};
+</script>
+
+<template>
+    <div class="container text-start mt-5 pt-5">
+        <div v-if="!loading && error" class="alert alert-danger d-flex align-items-center gap-3" role="alert">
+            <span class="flex-grow-1">{{ error }}</span>
+            <button type="button" class="btn btn-outline-danger" @click="load">Try again</button>
+        </div>
+
+        <div v-if="!loading && !error && !isMember" class="alert alert-warning" role="alert">
+            <p class="mb-2">{{ world === null ? 'There is no World here.' : 'You are not in this World yet.' }}</p>
+            <RouterLink :to="{ name: 'worlds' }">Back to My Worlds</RouterLink>
+        </div>
+
+        <template v-else-if="world !== null || loading">
+            <PageContentHeader title="Library"
+                :description="world ? world.name + ' · everything Players can pick from.' : ''" />
+
+            <div v-if="world" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <RouterLink :to="{ name: 'world', params: { worldId } }">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to {{ world.name }}
+                </RouterLink>
+                <RouterLink v-if="isCreator" class="btn btn-primary btn-lg ms-auto"
+                    :to="{ name: 'newEntry', params: { worldId, kind: activeKind } }">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> New {{ noun }}
+                </RouterLink>
+            </div>
+
+            <div v-if="shelvesBare" class="alert alert-secondary d-flex flex-wrap align-items-center gap-3">
+                <span class="flex-grow-1">The shelves are bare. Start from the starter library, or make each entry yourself.</span>
+                <button type="button" class="btn btn-primary" @click="addStarters">Add the starter entries</button>
+            </div>
+
+            <!-- Tabs: role="tablist" so a screen reader announces them as tabs -->
+            <ul v-if="world" class="nav nav-tabs" role="tablist">
+                <li v-for="tab in tabs" :key="tab.id" class="nav-item" role="presentation">
+                    <button type="button" class="nav-link" :class="{ active: tab.id === activeKind }" role="tab"
+                        :aria-selected="tab.id === activeKind" @click="pickTab(tab.id)">
+                        {{ tab.label }}
+                        <!-- No count while loading: 0 would look like empty shelves -->
+                        <span v-if="!loading" class="badge text-bg-secondary">{{ tab.count }}</span>
+                    </button>
+                </li>
+            </ul>
+
+            <div class="card border-top-0 rounded-top-0 p-3 mb-5">
+                <div class="mb-3">
+                    <label for="librarySearch" class="visually-hidden">Search</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+                        <input id="librarySearch" type="search" class="form-control" v-model="search"
+                            :placeholder="world ? 'Search ' + world.term(kindInfo.termKey).toLowerCase() : 'Search'">
+                    </div>
+                </div>
+
+                <LibraryTable :entries="shownEntries" :kind="kindInfo" :creator="isCreator" :loading="loading"
+                    :empty-text="world ? emptyText : ''" @toggle-hidden="toggleHidden" @edit="editEntry"
+                    @duplicate="duplicate" @remove="askDelete" />
+
+                <p v-if="isCreator" class="small text-body-secondary mt-3 mb-0">
+                    Hidden entries are only shown to you. Players see the rest.
+                </p>
+            </div>
+        </template>
+
+        <ConfirmModal ref="deleteModal" id="deleteEntryModal"
+            :title="'Delete ' + (pendingDelete ? pendingDelete.name : 'this entry') + '?'" confirm-label="Delete" danger
+            @confirm="confirmDelete">
+            <p class="mb-0">It will be gone from this World's Library. This can't be undone.</p>
+        </ConfirmModal>
+    </div>
+</template>

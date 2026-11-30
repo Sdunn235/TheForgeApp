@@ -41,15 +41,13 @@ Final project, `worlds` branch (laptop, 2026-11-30): Worlds on sample data, to b
 
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
-| B-61 | Library page: LibraryTable + SkeletonRow, tabs named with the World's terms | feature | organism | L | Proposal pages 08–09 |
-| B-62 | Entry Designer: EntryForm (closes B-14) | feature | organism | L | Creator only. Preview with SpellCard |
-| B-63 | Forge and Roster inside a World (CharactersApi) | feature | | L | Players see only their own characters. Seed characters go to their owner's World (Thorin and Dain → Ashen Realms); NPCs belong to the World's Creator |
+| B-63 | Forge and Roster inside a World (CharactersApi) | feature | | L | Players see only their own characters. Seed characters go to their owner's World (Thorin and Dain → Ashen Realms); NPCs belong to the World's Creator. The forge's + menus should pick from the World's Library (LibraryApi) instead of the global catalogs, and its ⋮ Edit links can then open the Entry Designer (finishes B-14) |
 | B-07 | CharacterCard: one roster card | component | organism | L | Built from ActionMenu + SheetSection. Easier once the Character model (B-26) exists |
 | B-08 | SheetSection: a heading + "label … value" rows + "None" text | component | molecule | M | 6 sections on each character sheet. Needed by B-07 |
 | B-31 | Step components + a shared store | component | organism | L | One component per forge step. Needs Pinia (or similar) so the steps don't relay every change. Next assignment, maybe |
 | B-11 | PagerNav: Previous / page numbers / Next | component | molecule | S | Roster only today; reusable for future list pages |
 | B-13 | Gear menu runs off the screen at phone width | bug | | S | Found 2026-10. Check the equip `<select>` and the + menus at 375px |
-| B-14 | The Edit links in every ⋮ menu go to `#` | feature | | L | Needs the design pages (Skill / Spell / Item Design) that don't exist yet |
+| B-14 | The Edit links in every ⋮ menu go to `#` | feature | | S | The design page exists now (the Entry Designer, B-62). The forge's links need the forge to know its World first (B-63) |
 | B-17 | The warning icon on the delete pop-up | feature | | S | Lost when it became a ConfirmModal. Would need an `icon` prop on AppModal |
 | B-18 | Ask the teacher about `downloadCharacter` | question | | S | It creates a temporary link with `document.createElement('a')`. Is that OK under "no DOM manipulation"? |
 
@@ -62,6 +60,7 @@ New ideas go here first. Sort them into Next or Later when we plan.
 | B-20 | Move the form's prose into data | cleanup | | S | e.g. the step intros and the empty-list texts still typed in the HTML |
 | B-21 | Empty-state alerts on the roster | component | molecule | S | "Nothing forged yet" / "No character matches". Maybe too small to be worth it |
 | B-22 | Gear panel | component | organism | M | Single use today, so it fails the "2+ uses OR own logic" test. The gear logic now lives in Inventory, so a panel would only show it |
+| B-65 | A pop-up ignores Confirm/Cancel clicked while it is still opening | bug | | S | Found 2026-11-30 testing the Library's delete. Bootstrap ignores hide() during the show animation, so the entry was deleted but the pop-up stayed open. Needs a very fast click (under half a second). Fix in AppModal: wait for shown before allowing close, or disable the footer buttons until then |
 | B-37 | Bring storage back with factories | feature | | M | Next assignment. Turn saved plain data back into Players / Npcs (`helpers/storage.js` is commented out) |
 
 ---
@@ -70,6 +69,8 @@ New ideas go here first. Sort them into Next or Later when we plan.
 
 | # | Item | Done | Notes |
 |---|---|---|---|
+| B-62 | Entry Designer: EntryForm (organism), New / Edit / Delete one entry, live preview (SpellCard for spells) | 2026-11-30 | C0025. Creator only. One form for all five kinds, built from `data/entryKinds.js`. Number fields are checked before Save |
+| B-61 | Library page: LibraryTable (organism) + SkeletonRow (atom), tabs named with the World's terms, search, hide, duplicate, delete, starter library | 2026-11-30 | C0025. LibraryEntry model + LibraryApi (sample) + `docs/firebase/LibraryApi.firestore.js`. Players get it read-only, without hidden entries |
 | B-64 | Firebase prep: Firestore layout, full rules, WorldsApi on Firestore, home-switch README (`docs/firebase/`); sample `saveWorld` keeps the owner and members on an edit | 2026-11-30 | C0024. Prepares B-55 and B-57, which finish at home |
 | B-58 | Find a World + send / cancel a join request; My Worlds gets Find a World and Requests sent | 2026-11-30 | C0023. WorldCard got an `action` slot (Open World is the fallback). 4 new WorldsApi methods |
 | B-54 | Worlds pages: My Worlds, World page, New / Edit World + 4 routes | 2026-11-30 | C0022. Skeleton loaders while loading; pages reload when only `:worldId` changes; Delete World waits for the pop-up to close. No navbar link yet (B-59): go to `/worlds` |

@@ -7,6 +7,8 @@ import MyWorldsView from '@/views/MyWorldsView.vue';
 import WorldView from '@/views/WorldView.vue';
 import WorldFormView from '@/views/WorldFormView.vue';
 import FindWorldView from '@/views/FindWorldView.vue';
+import LibraryView from '@/views/LibraryView.vue';
+import EntryDesignerView from '@/views/EntryDesignerView.vue';
 
 // One entry per page. path is what the address bar shows; name is what the
 // code uses ({ name: 'forge' }), so a path can change without touching links.
@@ -28,6 +30,29 @@ const router = createRouter({
             path: '/worlds/:worldId/edit',
             name: 'editWorld',
             component: WorldFormView,
+            props: true,
+            meta: { creatorOnly: true },
+        },
+        // The Library. props as a function: it hands the page the World from
+        // the path and the open tab from ?kind= in the query.
+        {
+            path: '/worlds/:worldId/library',
+            name: 'library',
+            component: LibraryView,
+            props: (route) => ({ worldId: route.params.worldId, kind: route.query.kind || 'spell' }),
+        },
+        // The Entry Designer, Creator only
+        {
+            path: '/worlds/:worldId/library/:kind/new',
+            name: 'newEntry',
+            component: EntryDesignerView,
+            props: true,
+            meta: { creatorOnly: true },
+        },
+        {
+            path: '/worlds/:worldId/library/:kind/:entryId/edit',
+            name: 'editEntry',
+            component: EntryDesignerView,
             props: true,
             meta: { creatorOnly: true },
         },

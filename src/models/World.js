@@ -95,6 +95,20 @@ export default class World {
     }
 
     /**
+     * One of a term, for buttons and headings: "New Program", not "New
+     * Programs". It drops a plural s ("Status effects" → "Status effect").
+     * A word that isn't a plural ("Gear", "Bandwidth") stays as it is.
+     *
+     * @param {string} key spells, items, feats, skills, or effects.
+     * @returns {string}
+     */
+    termOne(key) {
+        const word = this.term(key);
+
+        return word.endsWith('s') && !word.endsWith('ss') ? word.slice(0, -1) : word;
+    }
+
+    /**
      * @param {string} uid The signed-in user's id.
      * @returns {string|null} 'creator', 'player', or null for not a member.
      */

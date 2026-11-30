@@ -2354,7 +2354,7 @@ genres.js    fantasy, cyberpunk, custom → each one's words for the six terms
   it plain data and `fromData()` builds the World again. It's the same idea
   as the Character's clone.
 
-### The Worlds components (8 new, 26 in all)
+### The Worlds components (11 new, 29 in all)
 
 | Component | Level | Props | Emits | Built on / reuses |
 |---|---|---|---|---|
@@ -2366,6 +2366,9 @@ genres.js    fantasy, cyberpunk, custom → each one's words for the six terms
 | JoinRequestRow ✅ | molecule | `name` | `approve`, `decline` | |
 | MemberList ✅ | organism | `members`, `requests`, `showRequests`, `limit` | `approve`, `decline` (with the request) | AppCard, RoleBadge, JoinRequestRow |
 | WorldForm ✅ | organism | `world` | `save` (the edited copy), `cancel`, `delete` | ChoiceGroup, TermEditor ×6, ConfirmModal |
+| SkeletonRow ✅ | atom | `columns` | | Bootstrap placeholders, like SkeletonCard |
+| LibraryTable ✅ | organism | `entries`, `kind`, `creator`, `loading`, `emptyText` | `toggle-hidden`, `edit`, `duplicate`, `remove` (each with the entry) | SkeletonRow, ToggleButton, ActionMenu |
+| EntryForm ✅ | organism | `entry`, `noun`, `costTerm` | `save` (the edited copy), `cancel`, `delete` | SpellCard (preview), AppCard, ConfirmModal |
 
 - **WorldForm edits a copy** (`draft: new World(this.world)`). Cancel leaves
   the real World alone, and Save hands the copy up. It's the same rule the
@@ -2448,6 +2451,9 @@ const world = await WorldsApi.getWorld('ashen-realms');   // a World, not a Prom
 | `/worlds/find` | `findWorld` | FindWorldView | signed in |
 | `/worlds/:worldId` | `world` | WorldView | members |
 | `/worlds/:worldId/edit` | `editWorld` | WorldFormView | Creator (`meta: { creatorOnly: true }`) |
+| `/worlds/:worldId/library?kind=spell` | `library` | LibraryView | members |
+| `/worlds/:worldId/library/:kind/new` | `newEntry` | EntryDesignerView | Creator |
+| `/worlds/:worldId/library/:kind/:entryId/edit` | `editEntry` | EntryDesignerView | Creator |
 
 There's no navbar link yet (AppNavbar changed at home for login, B-59), so
 go to `/worlds` by hand.
@@ -2529,6 +2535,64 @@ template: v-if="loading" → SkeletonCard · v-else-if="error" → alert + Try a
   friendly part.
 - **The Library card uses the World's terms.** Star Drift says "psionics,
   cargo".
+
+### The Library and the Entry Designer (B-61, B-62)
+
+```
+World page ──Open library──▶ Library (?kind=spell)  ── tabs: Spells · Items · Feats · Skills · Effects
+                                │  (named with the World's terms: Programs · Gear · Perks ...)
+                                ├─ Creator: Hidden switch · ⋮ Edit / Duplicate / Delete · + New Spell
+                                │     └──▶ Entry Designer ──Save / Delete──▶ back to the same tab
+                                └─ Player: read-only, hidden entries never sent
+```
+
+**Five kinds, one form, one table.** A spell, item, feat, skill, and effect
+all have a name, a description, and the hidden switch. What differs is a few
+extra fields, so those are written down once, as data:
+
+```js
+// data/entryKinds.js
+spell: { termKey: 'spells', fields: [
+    { id: 'school', label: 'School', type: 'select', options: [...], default: 'abjuration' },
+    { id: 'level',  label: 'Level',  type: 'number', min: 0, max: 9, default: 1 },
+    { id: 'cost',   label: 'Cost',   type: 'number', min: 0, max: 100, default: 5 },
+] },
+item: { termKey: 'items', fields: [{ id: 'slot', type: 'select', ... }] },
+```
+- **EntryForm** loops over `fields` and draws a `<select>`, a number box, or a
+  text box for each. **LibraryTable** loops over the same `fields` for its
+  columns. Adding a field to a kind is one line in `entryKinds.js`, and both
+  pick it up. Five hand-written forms would be five copies of the same form.
+- **`LibraryEntry`** (model, no Vue): `id, kind, name, description, hidden,
+  details`. `details` holds the kind's extra fields, filled from the
+  defaults, then what was saved. It has `detailText(field)` (a select shows
+  "Evocation", not `evocation`), `badFields` (numbers out of range, which
+  blocks Save), `copy()` (Duplicate), and `toData()` / `fromData()`. It isn't
+  `Entry`: an Entry is a character's own copy, and a LibraryEntry is what the
+  World offers. B-63 makes the forge copy from these.
+- **`LibraryApi`** works like WorldsApi: async, a 600 ms wait, copies out,
+  and a Firestore twin in `docs/firebase/`. `entries(worldId, includeHidden)`
+  only gives the Creator hidden ones. On Firestore, a Player's query has to
+  say `hidden == false`, or the rules refuse the whole query.
+- **The starter library** (`data/starterLibrary.js`) turns the app's own
+  catalogs into entries. Every sample World starts with it. A new World
+  starts empty, and its Library offers "Add the starter entries", so a
+  Creator doesn't start from nothing (the proposal's motivation concern).
+- **`world.termOne('spells')`** gives one of a term, for buttons: "New
+  Program", "Save Status effect".
+- **The tab is in the address** (`?kind=item`). The route's `props` is a
+  function that hands the page `kind` from the query, so Back and a refresh
+  return to the same tab, and switching tabs uses `router.replace` so it
+  doesn't fill up the Back button.
+- **Reuse:** SpellCard is the Entry Designer's spell preview (exactly what
+  the forge shows), ToggleButton is the Hidden switch, ActionMenu is the ⋮,
+  ConfirmModal asks before Delete, and the Designer waits for the pop-up's
+  `closed` like WorldForm.
+- **Found in the browser check:** while loading, every tab said 0, which
+  looked like empty shelves. The counts now wait for the data. A very fast
+  Delete click (under half a second) lands while Bootstrap is still opening
+  the pop-up and is ignored, so the pop-up stays open (B-65, an AppModal fix
+  for later).
 
 ### Firebase, prepared for the merge (`docs/firebase/`)
 
@@ -2615,6 +2679,16 @@ The page messages are the friendly part; the rules are the lock.
 package and init file are in the home commits. Putting it in `src/` would
 have meant setting Firebase up twice and a messy merge. In `docs/` it can't
 break the app, and at home it's copied into place.
+
+**"Why one form for five kinds of entry?"** They differ only in a few extra
+fields. Writing those fields down as data (`entryKinds.js`) lets one form
+and one table build themselves for each kind, so a change happens in one
+place instead of five.
+
+**"How does a Player never see a hidden entry?"** Three layers. The page
+asks LibraryApi without hidden entries, the Player's table has no Hidden
+switch or ⋮, and on Firestore the rules refuse any read of a hidden entry
+by a Player, so even a hand-made request gets nothing.
 
 **"What's `created` vs `mounted`?"** `created` runs as soon as the page's
 data exists, before anything is drawn, so loading starts as early as

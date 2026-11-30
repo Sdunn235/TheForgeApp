@@ -5,7 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-Final project: Worlds, built on the `worlds` branch while the login work is on another computer. The Worlds pages run on sample data until the two are merged, and there is no navbar link to them yet: go to `/worlds`.
+Final project: Worlds, built on the `worlds` branch while the login work is on another computer. The Worlds pages and the Library run on sample data until the two are merged, and there is no navbar link to them yet: go to `/worlds`.
 
 ### Added
 - A My Worlds page that lists the Worlds you create and the Worlds you play in. Gray placeholder cards show while it loads, and each World you made shows how many join requests are waiting.
@@ -13,6 +13,10 @@ Final project: Worlds, built on the `worlds` branch while the login work is on a
 - New World and Edit World pages that share one form. Saving takes you to the World, and Delete World asks first and takes you back to My Worlds. Only a World's Creator can edit it, and anyone else is told so.
 - A Find a World page. Search by a World's name or its Creator's name, or narrow the list by genre. Each World's button shows where you stand: Ask to join, Requested, or You're in. A request can only be sent once.
 - My Worlds now has a Find a World button and a Requests sent list, where a request that hasn't been answered yet can be cancelled. Once the Creator approves, the World moves to Worlds I play in.
+- A Library for each World, opened from the World page. It has a tab for each kind (spells, items, feats, skills, and effects), named with the World's own words, so a Cyberpunk World shows Programs, Gear, and Perks. Each tab has a search box. Gray placeholder rows show while it loads.
+- The Creator can hide any Library entry from Players until it's ready, and can edit, duplicate, or delete entries from each row's ⋮ menu. Players see the Library read-only and never see hidden entries.
+- A new World's Library starts empty, with a button to add the starter library: every spell, item, feat, skill, and effect The Forge already had.
+- The Entry Designer, where the Creator makes or edits one Library entry. Its fields change with the kind (a spell has a school, level, and cost, and an item has a slot), and a preview shows what Players will see, using the same spell card as the forge. Save stays off until the name is filled in and the numbers are in range.
 - Worlds. Each World has its own name, description, genre, Creator, and Players. Roles belong to the World, not the account, so the same person can be the Creator of one World and a Player in another.
 - Genre presets (Fantasy, Cyberpunk, and Custom) that fill in a World's words for spells, items, feats, skills, effects, and mana. Every word can be renamed, and switching genre keeps the words you renamed.
 - Eight components for Worlds: role and genre badges, a gray loading card, a World card, a box for renaming one term, a join request row with Approve and Turn down, the member list, and the form for making or editing a World. The form works on a copy, so Cancel changes nothing, and it asks before deleting a World.

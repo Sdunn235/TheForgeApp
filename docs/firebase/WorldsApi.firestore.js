@@ -107,18 +107,23 @@ export default class WorldsApi {
     }
 
     /**
-     * Delete a World and its join requests. Firestore does NOT delete a
-     * document's subcollections with it, so the requests go in the same
-     * batch (all or nothing). Characters and entries join this list once
-     * they exist (B-61, B-63).
+     * Delete a World, its join requests, and its Library. Firestore does
+     * NOT delete a document's subcollections with it, so they go in the
+     * same batch (all or nothing). Characters join this list once they
+     * exist (B-63). A batch allows 500 writes, which a class-project World
+     * stays well under.
      *
      * @param {string} id
      */
     static async deleteWorld(id) {
-        const requests = await getDocs(collection(db, 'worlds', id, 'requests'));
+        const [requests, entries] = await Promise.all([
+            getDocs(collection(db, 'worlds', id, 'requests')),
+            getDocs(collection(db, 'worlds', id, 'entries')),
+        ]);
         const batch = writeBatch(db);
 
         requests.docs.forEach((request) => batch.delete(request.ref));
+        entries.docs.forEach((entry) => batch.delete(entry.ref));
         batch.delete(doc(db, 'worlds', id));
         await batch.commit();
     }

@@ -73,7 +73,7 @@ export default {
             return [
                 { title: 'Forge', description: 'Build a new character, one step at a time.', label: 'Forge a character', to: { name: 'forge' } },
                 { title: 'Roster', description: 'Every character forged so far.', label: 'View roster', to: { name: 'roster' } },
-                { title: 'Library', description: 'This World\'s ' + spells + ', ' + items + ', ' + feats + ', and more.', label: 'Coming soon', to: null },
+                { title: 'Library', description: 'This World\'s ' + spells + ', ' + items + ', ' + feats + ', and more.', label: 'Open library', to: { name: 'library', params: { worldId: this.world.id } } },
             ];
         },
     },

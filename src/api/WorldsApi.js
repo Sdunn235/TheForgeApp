@@ -1,3 +1,4 @@
+import LibraryApi from '@/api/LibraryApi.js';
 import World from '@/models/World.js';
 import { sampleRequests, sampleUsers, sampleWorlds } from '@/data/sampleWorlds.js';
 
@@ -118,7 +119,8 @@ export default class WorldsApi {
     }
 
     /**
-     * Delete a World and its join requests.
+     * Delete a World, its join requests, and its Library. Everything that
+     * belongs to a World goes with it.
      *
      * @param {string} id
      */
@@ -126,6 +128,7 @@ export default class WorldsApi {
         await wait();
         database.worlds = database.worlds.filter((data) => data.id !== id);
         delete database.requests[id];
+        LibraryApi.deleteLibrary(id);
     }
 
     /**
