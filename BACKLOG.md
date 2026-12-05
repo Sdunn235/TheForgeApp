@@ -5,7 +5,7 @@ moves to **Done** and gets a line in `CHANGELOG.md`.
 
 ## How to use it
 
-- **Add:** put a new row at the bottom of **Inbox**, with the next number (B-75, B-76...). A rough note is fine.
+- **Add:** put a new row at the bottom of **Inbox**, with the next number (B-78, B-79...). A rough note is fine.
 - **Pick:** move a row up to **Now** when we start it. Keep **Now** to one or two items.
 - **Organize:** the final project is split into milestones by due date. Inside a milestone, the top row goes first. Move a row to **After** if it can wait past turn-in.
 - **Done:** move the row to **Done**, add the date, and write its changelog line.
@@ -27,7 +27,7 @@ moves to **Done** and gets a line in `CHANGELOG.md`.
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
 | B-74 | The Entry Designer's spell preview says "Removed entry" | bug | | S | Found at the merge. EntryForm builds `new Spell({ name, level, cost })`, but at home a Spell keeps only its id and reads the rest from the Library, so the preview shows "Removed entry · Cantrip · 0 Mana". Not a crash |
-| B-63 | WorldsApi and LibraryApi on Firestore, with the teacher's names | feature | | M | **Follow the teacher's demo** (`vue-count-it-firebase-logins`): `src/api/WorldsApi.js` → `src/firebase/WorldCollection.js`, `LibraryApi.js` → `LibraryCollection.js`, and World / LibraryEntry's `toData()` / `fromData()` → `toFirestore()` / `static fromFirestore(snapshot, options)`, like User. **Written on the laptop:** `docs/firebase/WorldsApi.firestore.js` and `LibraryApi.firestore.js` replace the two files in `src/api/`. Steps in `docs/firebase/README.md` (point them at `src/firebase/index.js`, `currentUserId()` from the login, wait for the login to come back on a reload, the `requests.uid` index, delete `sampleWorlds.js`). The pages don't change. The README expects a `firebase.json` and `firestore.rules`, which home doesn't have yet (B-65 adds them) |
+| B-63 | WorldsApi and LibraryApi on Firestore, with the teacher's names | feature | | M | **Worlds half done 2026-12-05 (C0029):** `WorldCollection` and `RequestCollection` in `src/firebase/`, `World.toFirestore()` / `World.fromFirestore()`, `UserCollection.displayNames`. Pages inject `authUser` (`currentUser.js` and `WorldsApi.js` deleted). Tested with two accounts: ask, approve, Creator-only edit. **Left (Lesson 7):** `LibraryCollection` (the `entries` collection), LibraryEntry `toFirestore` / `fromFirestore`, the starter Library copied in when a World is made (each entry keeps its catalog id; the skill `dagger` is renamed because the item has that id too), then delete `src/api/LibraryApi.js` and `data/sampleWorlds.js`. Answer key: `docs/firebase/LibraryApi.firestore.js` |
 
 ## Milestone 1: Checkpoint (Dec 1)
 
@@ -44,12 +44,11 @@ Worlds, roles, saving, and a live link. Everything here must be deployed by Dec 
 
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
-| B-65 | Firestore rules | feature | | S | **Written on the laptop and checked by Firebase's rules checker:** `docs/firebase/firestore.rules` (users, worlds, requests, characters, entries). Needs `firebase.json` and a local `npm install -D firebase-tools`, then `npx firebase deploy --only firestore:rules`. No global install. Opens `users` reads to anyone logged in, which the member lists need |
 | B-64 | Creator-only router check + Not allowed page | feature | | M | `meta: { creatorOnly: true }` is already on Edit World and the Entry Designer. Add the check to the router's `beforeEach` (it has the login check now), and a Not allowed page that links back to the World |
-| B-67 | Navbar: My Worlds link | component | molecule | S | Add My Worlds to AppNavbar's links (logged-in only, like Forge and Roster). The UserMenu is already there (B-46) |
 | B-68 | Gallery: the Worlds components | reuse | | S | GalleryView changed at home in lesson 1e; add the 11 Worlds components to it |
 | B-71 | Forge and Roster inside a World (CharactersApi) | feature | | L | Players see only their own characters. Seed characters go to their owner's World (Thorin and Dain → Ashen Realms); NPCs belong to the World's Creator. The forge's + menus should pick from the World's Library (LibraryApi) instead of the global catalogs, and its ⋮ Edit links can then open the Entry Designer (finishes B-14). App.vue's in-memory roster goes away |
-| B-52 | Deploy to Firebase Hosting | feature | | M | `npm install -D firebase-tools`, run with `npx`. No global install |
+| B-75 | Home becomes a landing page for new people | feature | | M | Found 2026-12-05. Home is still the 3.0 page: placeholder tagline ("This is the description for The Forge..."), three design cards that link to `#`, and a fourth that opens a Forge that now lives inside a World. Logged-in people land on My Worlds, so Home is for strangers, and every Dec 7 peer tester is one. New Home: the video hero with one line on what The Forge is, three steps (Create a World · Invite Players · Forge characters from your World's Library), and one button (Sign Up / Log in, or Go to My Worlds when logged in). Retire `data/forges.js` and its cards (their job is the Library and Entry Designer now). Add a favicon (the browser asks for `favicon.ico` on every page and gets a 404). Before the Dec 6 redeploy |
+| B-52 | Deploy to Firebase Hosting | feature | | M | The tools and `firebase.json` are ready (B-65). First deploy tonight (2026-12-05) as a test run: `npm run build`, then `npx firebase deploy --only hosting`. Redeploy Dec 6 with B-71 and B-75 for the peer testers |
 | B-21 | Empty-state messages | component | molecule | S | "No heroes forged yet. The anvil is cold." (the humor from the proposal). Roster, My Worlds |
 | B-13 | Gear menu runs off the screen at phone width | bug | | S | Check the equip `<select>` and the + menus at 375px |
 | B-73 | A pop-up ignores Confirm/Cancel clicked while it is still opening | bug | | S | Found 2026-11-30 testing the Library's delete. Bootstrap ignores hide() during the show animation, so the entry was deleted but the pop-up stayed open. Needs a very fast click (under half a second). Fix in AppModal: wait for shown before allowing close, or disable the footer buttons until then |
@@ -77,6 +76,7 @@ Good ideas that can wait until after Dec 9.
 | B-18 | Ask the teacher about `downloadCharacter` | question | | S | It creates a temporary link with `document.createElement('a')`. Is that OK under "no DOM manipulation"? |
 | B-20 | Move the form's prose into data | cleanup | | S | The step intros and empty-list texts still typed in the HTML |
 | B-22 | Gear panel | component | organism | M | Single use, so it fails the "2+ uses OR own logic" test |
+| B-76 | A starter pack per genre | feature | | M | Decided 2026-12-05: premade content stays in code as a template, and a new World gets a copy in Firestore. Today every genre gets the fantasy starter Library. A Cyberpunk World could start with programs and gear instead. New data in code, no new Firestore code |
 
 ## Inbox
 
@@ -105,6 +105,9 @@ New ideas go here first. Sort them into a milestone or After when we plan.
 
 | # | Item | Done | Notes |
 |---|---|---|---|
+| B-77 | Page headings slid under the fixed navbar | 2026-12-05 | C0029. Found testing the Worlds pages. Every page guessed the navbar's height with `mt-5 pt-5` (96px), but the bar is at least 100px. Now `$navbar-fixed-height` and `$navbar-clearance` live in `_tools.scss`, `app.scss` pads the body once (`calc()`, because Sass can't add px and rem), and the 12 pages lost `mt-5 pt-5` |
+| B-67 | Navbar: My Worlds link; Worlds routes need a login; Log In and Sign Up land on My Worlds | 2026-12-05 | C0029. Logged-in only, like Forge and Roster. Login still honors `?redirect`, so a logged-out visit to a World comes back to it |
+| B-65 | Firestore rules, deployed from the project | 2026-12-05 | C0028. `npm install -D firebase-tools` (local, run with `npx`). `firebase.json`, `.firebaserc`, `firestore.indexes.json` (the `requests.uid` index for "Requests sent"). `firestore.rules` moved from `docs/firebase/` to the project root and deployed with `npx firebase deploy --only firestore`. `firebase.json` also holds the hosting settings for B-52 (`dist`, every path goes to `index.html`) |
 | B-70 | Entry Designer: EntryForm (organism), New / Edit / Delete one entry, live preview (SpellCard for spells) | 2026-11-30 | C0025 (laptop). Creator only. One form for all five kinds, built from `data/entryKinds.js`. Number fields are checked before Save. At the merge, `entryKinds.js` was switched to `Item.SLOTS` and `Feat.KINDS` |
 | B-69 | Library page: LibraryTable (organism) + SkeletonRow (atom), tabs named with the World's terms, search, hide, duplicate, delete, starter library | 2026-11-30 | C0025 (laptop). LibraryEntry model + LibraryApi (sample) + `docs/firebase/LibraryApi.firestore.js`. Players get it read-only, without hidden entries |
 | B-72 | Firebase prep: Firestore layout, full rules, WorldsApi on Firestore, home-switch README (`docs/firebase/`); sample `saveWorld` keeps the owner and members on an edit | 2026-11-30 | C0024 (laptop). Prepares B-63 and B-65 |

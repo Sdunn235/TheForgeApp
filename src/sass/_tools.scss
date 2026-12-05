@@ -87,6 +87,12 @@ $mobile-nav-height: 4.5rem;
 // Extra room under the page so the last row clears the bar
 $mobile-nav-clearance: 1.5rem;
 
+// The top navbar's height (lg and up). AppNavbar.vue sets it, and app.scss
+// pads the top of the page by the same amount, so both read it from here.
+$navbar-fixed-height: 100px;
+// The gap between the top bar (or the top of the screen) and the page
+$navbar-clearance: 1.5rem;
+
 // Bootstrap's maps and mixins (media-breakpoint-down and the rest), so
 // component styles can use them. Like the variables, they make no CSS.
 @import "bootstrap/scss/maps";

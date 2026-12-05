@@ -27,7 +27,7 @@ export default {
             this.errorMessage = '';
 
             Auth.signUp(form.displayName, form.email, form.password)
-                .then(() => this.$router.push({ name: 'home' }))
+                .then(() => this.$router.push({ name: 'worlds' }))
                 .catch((error) => {
                     this.errorMessage = Auth.messageFor(error);
                 })
@@ -40,7 +40,7 @@ export default {
 </script>
 
 <template>
-    <div class="container mt-5 pt-5">
+    <div class="container">
         <div class="row justify-content-center">
             <div class="col-md-8 col-lg-5">
                 <AppCard title="Sign Up" description="Make an account to create Worlds and join other people's.">

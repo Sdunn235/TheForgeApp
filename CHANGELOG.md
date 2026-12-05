@@ -7,26 +7,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Final project. Changes since Vue App 4.0 - Models & Collections (commit C0016, 2026-11-09).
 
-The cleanup, Firebase, and login were built at home on `main`. Worlds, Find a World, and the Library were built on the work laptop on the `worlds` branch at the same time, and the two were merged on 2026-11-30. The Worlds pages and the Library still run on sample data, and there is no navbar link to them yet: go to `/worlds`.
+The cleanup, Firebase, and login were built at home on `main`. Worlds, Find a World, and the Library were built on the work laptop on the `worlds` branch at the same time, and the two were merged on 2026-11-30. Since 2026-12-05, Worlds and join requests are saved in Firebase. The Library still runs on sample data until it moves over next.
 
 ### Added
-- The app now connects to its own Firebase project, with a Firestore database and email + password login turned on. Nothing is saved there yet. The connection lives in one file (`src/firebase/index.js`), so every part of the app shares it.
+- The app now connects to its own Firebase project, with a Firestore database and email + password login turned on. Users, Worlds, and join requests are saved there. The connection lives in one file (`src/firebase/index.js`), so every part of the app shares it.
 - The Firebase settings are read from a `.env.local` file that git ignores, so they stay out of the repo. `.env.example` lists the names to fill in on a new computer.
 - A User model and a UserCollection class. A user is saved at `users/{uid}`, using the ID Firebase gives the account, with their name, email, and the date they joined. Every Firestore call for users lives in UserCollection, so the pages never talk to the database themselves.
-- The first database rule: a person can read and write only their own user document. Everything else in the database is still locked.
+- The database rules, which Firebase checks before every read and save. Anyone logged in can see the Worlds and everyone's display name, but only you can change your own name. Only a World's Creator can change it, answer its join requests, or delete it. You can only ask to join for yourself, and only once. Players never see a Library entry the Creator hid, and only the Creator can change the Library. A Player sees only their own characters, and only the Creator can make NPCs (for when characters are saved, next).
+- The Firebase command-line tools, installed in the project (not on the whole computer) and run with `npx`. The rules and the one search index they need live in the project (`firestore.rules`, `firestore.indexes.json`) and are sent to Firebase from there, so they are kept in git instead of typed into the Firebase website.
 - The app now knows who is logged in. App.vue asks Firebase when the app starts and again on every log in and log out, keeps watching that person's user document, and hands them to every page. A reload stays logged in, because Firebase remembers the login in the browser.
 - A spinner shows while the app checks who is logged in, so a logged-in person never sees a logged-out page flash first.
-- A Sign Up page (`/signup`). It asks for a display name, email, password, and the password again, and the button stays off until everything is filled in and the passwords match. Signing up makes the account, saves the person's user document, logs them in, and goes to Home.
+- A Sign Up page (`/signup`). It asks for a display name, email, password, and the password again, and the button stays off until everything is filled in and the passwords match. Signing up makes the account, saves the person's user document, logs them in, and goes to My Worlds.
 - When sign up fails, the page says why in plain words ("That email already has an account. Try logging in.") instead of Firebase's error codes.
 - An Auth class that holds every Firebase login call, so no page calls Firebase itself.
 - A Login page (`/login`) with email and password. A wrong email or password gets one message ("The email or password is wrong.") so the page never tells a stranger which emails have accounts. Login and Sign Up link to each other.
 - An account corner in the navbar. Logged out, it shows Log In and Sign Up. Logged in, it shows your name, which opens to Log out. The phone bar gets a Log in / Log out item too.
-- The Forge and the Roster now need you to be logged in. A logged-out visit goes to Login, and after logging in you land on the page you wanted. Login and Sign Up send someone who is already logged in to Home.
+- The Forge, the Roster, and every Worlds page now need you to be logged in. A logged-out visit goes to Login, and after logging in you land on the page you wanted, or on My Worlds. Login and Sign Up send someone who is already logged in to My Worlds.
+- My Worlds is in the navbar (logged-in only), between Home and the Forge.
 - A character factory (CharacterFactory) that builds a Player or an NPC from saved data, based on its type. It is also ready to be Firebase's converter for characters, so loading a character from the database gives back the right kind.
 - Worlds. Each World has its own name, description, genre, Creator, and Players. Roles belong to the World, not the account, so the same person can be the Creator of one World and a Player in another.
 - Genre presets (Fantasy, Cyberpunk, and Custom) that fill in a World's words for spells, items, feats, skills, effects, and mana. Every word can be renamed, and switching genre keeps the words you renamed.
 - Eight components for Worlds: role and genre badges, a gray loading card, a World card, a box for renaming one term, a join request row with Approve and Turn down, the member list, and the form for making or editing a World. The form works on a copy, so Cancel changes nothing, and it asks before deleting a World.
-- One place that loads and saves Worlds, join requests, and players' names. It runs on sample data for now and connects to Firebase next. The sample Worlds belong to the real account, and the other players are the seed roster's users, which are never saved to Firebase.
+- Worlds and join requests are saved in Firebase, with one class for each, like the teacher's demo: WorldCollection (`worlds/`) and RequestCollection (`worlds/{id}/requests/`), next to UserCollection. The pages ask these classes and never talk to the database themselves. A World turns itself into data to save with `toFirestore()` and is built back with `World.fromFirestore()`, the same as a User. A join request is saved under the asker's own ID, so each person has at most one per World, and approving one saves the request and the new Player together. Deleting a World also deletes its join requests and its Library in the same step, because Firebase doesn't delete what's stored under a document on its own.
+- Every page gets who is logged in from App.vue, so each account sees its own Worlds, and players' names come from their user documents.
 - A My Worlds page that lists the Worlds you create and the Worlds you play in. Gray placeholder cards show while it loads, and each World you made shows how many join requests are waiting.
 - A page for each World with its genre, your role, who made it, where to go next (the Forge, the Roster, and the Library), and its members. The Library card uses the World's own words, so a World that renamed spells to "Psionics" says psionics. The Creator also sees Edit World and the join requests, and Approve or Turn down takes effect right away.
 - New World and Edit World pages that share one form. Saving takes you to the World, and Delete World asks first and takes you back to My Worlds. Only a World's Creator can edit it, and anyone else is told so.
@@ -56,6 +59,8 @@ The cleanup, Firebase, and login were built at home on `main`. Worlds, Find a Wo
 - The navbar hides Forge and Roster when nobody is logged in.
 - Logging out goes Home first. If the forge asks "Leave Character Design?" and you say No, you stay on the forge and stay logged in, so unsaved work isn't lost by surprise.
 - The dropdown menu has a fourth look, `navbar` (light on the dark bar), for the account menu.
+- The gray loading cards and rows on the Worlds pages now show while the real database answers. Before, they showed during a pretend wait added on purpose, so the pages were ready for Firebase.
+- The space above each page now comes from one rule in `app.scss`, sized from the navbar's height in `_tools.scss`. Before, every page guessed with `mt-5 pt-5`, which was a little short, so headings touched the navbar. On phones, which have no top bar, the empty space at the top is gone.
 
 ### Fixed
 - A downloaded character file no longer depends on a workaround to write its lists. It is plain data from `toFirestore()`.

@@ -280,7 +280,7 @@ export default {
 </script>
 
 <template>
-    <div class="container text-start mt-5 pt-5">
+    <div class="container text-start">
         <!-- Search, filter, add -->
         <div class="card mb-4">
             <div class="card-body">

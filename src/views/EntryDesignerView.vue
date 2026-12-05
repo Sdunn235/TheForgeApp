@@ -4,8 +4,7 @@ import PageContentHeader from '@/components/molecules/PageContentHeader.vue';
 import SkeletonCard from '@/components/atoms/SkeletonCard.vue';
 import LibraryEntry from '@/models/LibraryEntry.js';
 import LibraryApi from '@/api/LibraryApi.js';
-import WorldsApi from '@/api/WorldsApi.js';
-import { currentUserId } from '@/helpers/currentUser.js';
+import WorldCollection from '@/firebase/WorldCollection.js';
 import { entryKinds } from '@/data/entryKinds.js';
 
 // The Entry Designer: make or edit one Library entry. Creator only. With no
@@ -23,9 +22,11 @@ export default {
         entryId: { type: String, default: null },
     },
 
+    // inject:  From App.vue's provide. authUser = who is logged in.
+    inject: ['authUser'],
+
     data: function () {
         return {
-            uid: currentUserId(),
             loading: true,
             saving: false,
             error: '',
@@ -36,6 +37,12 @@ export default {
     },
 
     computed: {
+        // The logged-in person's id. A computed, so it is always the
+        // current authUser's, never a copy from when the page opened.
+        uid: function () {
+            return this.authUser.id;
+        },
+
         isNew: function () {
             return this.entryId === null;
         },
@@ -84,7 +91,7 @@ export default {
             this.entry = null;
 
             try {
-                this.world = await WorldsApi.getWorld(this.worldId);
+                this.world = await WorldCollection.getWorld(this.worldId);
 
                 if (this.world === null) {
                     this.error = 'There is no World here.';
@@ -145,7 +152,7 @@ export default {
 </script>
 
 <template>
-    <div class="container text-start mt-5 pt-5">
+    <div class="container text-start">
         <PageContentHeader :title="world ? title : 'Entry Designer'" :description="subtitle" />
 
         <div v-if="error" class="alert alert-danger" role="alert">

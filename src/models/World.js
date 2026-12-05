@@ -177,12 +177,6 @@ export default class World {
      *
      * @returns {Object}
      */
-    /**
-     * What is saved. Firestore can't save a class object, only plain
-     * data. The id is left out: it is the document's id, not a field.
-     *
-     * @returns {Object}
-     */
     toFirestore() {
         return {
             name: this.name,
@@ -194,5 +188,4 @@ export default class World {
             createdAt: this.createdAt,
         };
     }
-
 }

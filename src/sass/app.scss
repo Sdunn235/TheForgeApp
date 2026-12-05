@@ -162,6 +162,21 @@ $card-kebab-offset: .5rem;
     }
 }
 
+// The top navbar (lg and up) is fixed too, so it floats over the top of the
+// page. Pad the body by its height plus a gap, so no heading slides under
+// it. Below lg there is no top bar, so only the gap.
+// calc(): px and rem can't be added while Sass compiles, so the browser
+// adds them instead.
+body {
+    padding-top: $navbar-clearance;
+}
+
+@include media-breakpoint-up(lg) {
+    body:has(.fixed-top) {
+        padding-top: calc($navbar-fixed-height + $navbar-clearance);
+    }
+}
+
 // Badges sit inline beside headings, labels and buttons throughout the app,
 // so they carry their own breathing room instead of every caller adding it.
 $badge-margin: .25rem;

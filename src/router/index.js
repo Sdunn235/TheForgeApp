@@ -26,19 +26,19 @@ const router = createRouter({
         { path: '/gallery', name: 'gallery', component: GalleryView },
         { path: '/signup', name: 'signup', component: SignupView, meta: { guestOnly: true } },
         { path: '/login', name: 'login', component: LoginView, meta: { guestOnly: true } },
-        // Worlds. props: true hands :worldId to the page as a prop.
-        // creatorOnly is a note for the Creator-only check (B-64);
-        // nothing reads it yet.
-        { path: '/worlds', name: 'worlds', component: MyWorldsView },
-        { path: '/worlds/new', name: 'newWorld', component: WorldFormView },
-        { path: '/worlds/find', name: 'findWorld', component: FindWorldView },
-        { path: '/worlds/:worldId', name: 'world', component: WorldView, props: true },
+        // Worlds: every one needs a login. props: true hands :worldId to
+        // the page as a prop. creatorOnly is a note for the Creator-only
+        // check (B-64); for now each page checks it itself.
+        { path: '/worlds', name: 'worlds', component: MyWorldsView, meta: { requiresAuth: true } },
+        { path: '/worlds/new', name: 'newWorld', component: WorldFormView, meta: { requiresAuth: true } },
+        { path: '/worlds/find', name: 'findWorld', component: FindWorldView, meta: { requiresAuth: true } },
+        { path: '/worlds/:worldId', name: 'world', component: WorldView, props: true, meta: { requiresAuth: true } },
         {
             path: '/worlds/:worldId/edit',
             name: 'editWorld',
             component: WorldFormView,
             props: true,
-            meta: { creatorOnly: true },
+            meta: { requiresAuth: true, creatorOnly: true },
         },
         // The Library. props as a function: it hands the page the World from
         // the path and the open tab from ?kind= in the query.
@@ -47,6 +47,7 @@ const router = createRouter({
             name: 'library',
             component: LibraryView,
             props: (route) => ({ worldId: route.params.worldId, kind: route.query.kind || 'spell' }),
+            meta: { requiresAuth: true },
         },
         // The Entry Designer, Creator only
         {
@@ -54,14 +55,14 @@ const router = createRouter({
             name: 'newEntry',
             component: EntryDesignerView,
             props: true,
-            meta: { creatorOnly: true },
+            meta: { requiresAuth: true, creatorOnly: true },
         },
         {
             path: '/worlds/:worldId/library/:kind/:entryId/edit',
             name: 'editEntry',
             component: EntryDesignerView,
             props: true,
-            meta: { creatorOnly: true },
+            meta: { requiresAuth: true, creatorOnly: true },
         },
         // Anything else (an old bookmark to view-characters.html, a typo)
         // goes home instead of showing a blank page
@@ -82,7 +83,7 @@ router.beforeEach(async (to) => {
     }
 
     if (to.meta.guestOnly && signedIn) {
-        return { name: 'home' };
+        return { name: 'worlds' };
     }
 });
 

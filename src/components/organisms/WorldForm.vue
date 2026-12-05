@@ -8,7 +8,7 @@ import { genres } from '@/data/genres.js';
 // Makes a new World or edits one: name, description, genre, and the
 // renamed terms. It edits its own copy (draft), so Cancel leaves the real
 // World untouched, and hands the copy back on Save. Saving and deleting
-// are the page's job (WorldsApi); the form only reports what was asked.
+// are the page's job; the form only reports what was asked.
 export default {
     components: { ChoiceGroup, ConfirmModal, TermEditor },
 

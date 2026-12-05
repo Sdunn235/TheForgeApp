@@ -1,7 +1,7 @@
 <script>
 // One join request on the World page: who is asking, with Approve and
 // Turn down. The Creator's choice goes up as an event; MemberList passes
-// it on with the request, and the page saves it (WorldsApi).
+// it on with the request, and the page saves it.
 export default {
     // props:   name = the display name of the person asking
     props: {

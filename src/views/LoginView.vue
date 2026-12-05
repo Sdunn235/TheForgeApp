@@ -27,7 +27,7 @@ export default {
             this.errorMessage = '';
 
             Auth.logIn(form.email, form.password)
-                .then(() => this.$router.push(this.$route.query.redirect || { name: 'home' }))
+                .then(() => this.$router.push(this.$route.query.redirect || { name: 'worlds' }))
                 .catch((error) => {
                     this.errorMessage = Auth.messageFor(error);
                 })
@@ -40,7 +40,7 @@ export default {
 </script>
 
 <template>
-    <div class="container mt-5 pt-5">
+    <div class="container">
         <div class="row justify-content-center">
             <div class="col-md-8 col-lg-5">
                 <AppCard title="Log In" description="Welcome back. Log in to see your Worlds.">

@@ -161,7 +161,7 @@ export default {
 
 <template>
 
-    <div class="container mt-5 pt-5 mb-5">
+    <div class="container mb-5">
         <h1 class="display-5">Component gallery</h1>
         <p class="alert alert-secondary">Last event: <strong>{{ lastEvent }}</strong></p>
 

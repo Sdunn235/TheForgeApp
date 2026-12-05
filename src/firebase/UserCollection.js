@@ -41,6 +41,25 @@ export default class UserCollection {
     }
 
     /**
+     * Display names for a list of users, for member lists and "Run by".
+     * new Set drops repeated ids, so each user is read once.
+     *
+     * @param {string[]} uids
+     * @returns {Promise<Object>} Names by user id: { abc123: 'Grimm Stark' }.
+     */
+    static async displayNames(uids) {
+        const unique = [...new Set(uids)];
+        const users = await Promise.all(unique.map((uid) => UserCollection.getUser(uid)));
+        const names = {};
+
+        unique.forEach((uid, index) => {
+            names[uid] = users[index] ? users[index].displayName : 'Unknown player';
+        });
+
+        return names;
+    }
+
+    /**
      * Watches one user's document. whenChanged gets the User right away,
      * then again every time the document changes. Before the document
      * exists (just after sign up) it gets undefined. If the read is refused,

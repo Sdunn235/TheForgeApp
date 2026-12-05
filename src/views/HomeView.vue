@@ -33,7 +33,7 @@ export default {
         </iframe>
     </div>
 
-    <div class="container text-start mt-5 pt-5">
+    <div class="container text-start">
         <PageContentHeader :title="appName" :description="tagline" />
 
         <!-- One card per forge. The frame lives in AppCard; the words for each

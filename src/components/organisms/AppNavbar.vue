@@ -21,6 +21,7 @@ export default {
         return {
             links: [
                 { id: 'home', label: 'Home', shortLabel: 'Home', to: { name: 'home' }, icon: 'bi bi-house-door' },
+                { id: 'worlds', label: 'My Worlds', shortLabel: 'Worlds', to: { name: 'worlds' }, icon: 'bi bi-globe2', signedInOnly: true },
                 { id: 'forge', label: 'Forge Character', shortLabel: 'Create', to: { name: 'forge' }, icon: 'bi bi-hammer', signedInOnly: true },
                 { id: 'roster', label: 'Roster', shortLabel: 'Roster', to: { name: 'roster' }, icon: 'bi bi-people', signedInOnly: true },
             ],
@@ -82,8 +83,8 @@ export default {
 
 // The top bar. min-height, not height: an expanded mobile menu grows past
 // 100px, and a fixed height would clip the background out from under it.
-$navbar-fixed-height: 100px;
-
+// $navbar-fixed-height lives in _tools.scss, because app.scss pads the top
+// of the page by the same amount.
 .fixed-top {
     min-height: $navbar-fixed-height;
 }

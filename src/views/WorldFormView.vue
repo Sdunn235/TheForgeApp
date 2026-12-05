@@ -3,8 +3,7 @@ import PageContentHeader from '@/components/molecules/PageContentHeader.vue';
 import SkeletonCard from '@/components/atoms/SkeletonCard.vue';
 import WorldForm from '@/components/organisms/WorldForm.vue';
 import World from '@/models/World.js';
-import WorldsApi from '@/api/WorldsApi.js';
-import { currentUserId } from '@/helpers/currentUser.js';
+import WorldCollection from '@/firebase/WorldCollection.js';
 
 // New World and Edit World, one page on two routes. With no worldId it
 // starts a new World owned by the signed-in user. With one, it loads that
@@ -19,12 +18,14 @@ export default {
         worldId: { type: String, default: null },
     },
 
+    // inject:  From App.vue's provide. authUser = who is logged in.
+    inject: ['authUser'],
+
     // data:    world   = what the form starts from
     //          allowed = false if the signed-in user isn't the Creator
-    //          saving  = true while WorldsApi saves or deletes
+    //          saving  = true while it saves or deletes
     data: function () {
         return {
-            uid: currentUserId(),
             loading: true,
             saving: false,
             error: '',
@@ -34,6 +35,12 @@ export default {
     },
 
     computed: {
+        // The logged-in person's id. A computed, so it is always the
+        // current authUser's, never a copy from when the page opened.
+        uid: function () {
+            return this.authUser.id;
+        },
+
         isNew: function () {
             return this.worldId === null;
         },
@@ -80,7 +87,7 @@ export default {
             }
 
             try {
-                const world = await WorldsApi.getWorld(this.worldId);
+                const world = await WorldCollection.getWorld(this.worldId);
 
                 if (world === null) {
                     this.error = 'There is no World here.';
@@ -102,7 +109,7 @@ export default {
             this.error = '';
 
             try {
-                const id = await WorldsApi.saveWorld(draft);
+                const id = await WorldCollection.saveWorld(draft);
                 this.$router.push({ name: 'world', params: { worldId: id } });
             } catch (problem) {
                 console.error(problem);
@@ -125,7 +132,7 @@ export default {
             this.error = '';
 
             try {
-                await WorldsApi.deleteWorld(this.world.id);
+                await WorldCollection.deleteWorld(this.world.id);
                 this.$router.push({ name: 'worlds' });
             } catch (problem) {
                 console.error(problem);
@@ -139,7 +146,7 @@ export default {
 </script>
 
 <template>
-    <div class="container text-start mt-5 pt-5">
+    <div class="container text-start">
         <PageContentHeader :title="title" :description="subtitle" />
 
         <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>

@@ -6,8 +6,9 @@ import PageContentHeader from '@/components/molecules/PageContentHeader.vue';
 import RoleBadge from '@/components/atoms/RoleBadge.vue';
 import SkeletonCard from '@/components/atoms/SkeletonCard.vue';
 import World from '@/models/World.js';
-import WorldsApi from '@/api/WorldsApi.js';
-import { currentUserId } from '@/helpers/currentUser.js';
+import WorldCollection from '@/firebase/WorldCollection.js';
+import RequestCollection from '@/firebase/RequestCollection.js';
+import UserCollection from '@/firebase/UserCollection.js';
 
 // One World's home page. Every page inside a World starts here. Members
 // see the World, where to go next, and who is in it; the Creator also
@@ -22,12 +23,14 @@ export default {
         worldId: { type: String, required: true },
     },
 
+    // inject:  From App.vue's provide. authUser = who is logged in.
+    inject: ['authUser'],
+
     // data:    world   = the World, or null if there isn't one
     //          pending = join requests still waiting (Creator only)
     //          names   = user id → display name, for everyone shown
     data: function () {
         return {
-            uid: currentUserId(),
             loading: true,
             error: '',
             world: null,
@@ -37,6 +40,12 @@ export default {
     },
 
     computed: {
+        // The logged-in person's id. A computed, so it is always the
+        // current authUser's, never a copy from when the page opened.
+        uid: function () {
+            return this.authUser.id;
+        },
+
         role: function () {
             return this.world === null ? null : this.world.roleFor(this.uid);
         },
@@ -104,7 +113,7 @@ export default {
             this.names = {};
 
             try {
-                const world = await WorldsApi.getWorld(this.worldId);
+                const world = await WorldCollection.getWorld(this.worldId);
                 this.world = world;
 
                 // No World, or not a member: the template says so
@@ -112,10 +121,10 @@ export default {
                     return;
                 }
 
-                this.pending = world.isCreator(this.uid) ? await WorldsApi.pendingRequests(world.id) : [];
+                this.pending = world.isCreator(this.uid) ? await RequestCollection.pendingRequests(world.id) : [];
 
                 const everyone = [world.ownerId, ...world.memberIds, ...this.pending.map((request) => request.uid)];
-                this.names = await WorldsApi.displayNames(everyone);
+                this.names = await UserCollection.displayNames(everyone);
             } catch (problem) {
                 console.error(problem);
                 this.error = 'This World could not be loaded. Try again in a moment.';
@@ -132,7 +141,7 @@ export default {
             this.world.addMember(request.uid);
 
             try {
-                await WorldsApi.approveRequest(this.world.id, request.uid);
+                await RequestCollection.approveRequest(this.world.id, request.uid);
             } catch (problem) {
                 console.error(problem);
                 this.load();
@@ -143,7 +152,7 @@ export default {
             this.pending = this.pending.filter((waiting) => waiting.uid !== request.uid);
 
             try {
-                await WorldsApi.declineRequest(this.world.id, request.uid);
+                await RequestCollection.declineRequest(this.world.id, request.uid);
             } catch (problem) {
                 console.error(problem);
                 this.load();
@@ -154,7 +163,7 @@ export default {
 </script>
 
 <template>
-    <div class="container text-start mt-5 pt-5">
+    <div class="container text-start">
         <div v-if="loading" class="row g-4" aria-busy="true">
             <div class="col-lg-8">
                 <SkeletonCard :lines="3" />

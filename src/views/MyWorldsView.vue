@@ -2,17 +2,21 @@
 import PageContentHeader from '@/components/molecules/PageContentHeader.vue';
 import SkeletonCard from '@/components/atoms/SkeletonCard.vue';
 import WorldCard from '@/components/molecules/WorldCard.vue';
-import WorldsApi from '@/api/WorldsApi.js';
-import { currentUserId } from '@/helpers/currentUser.js';
+import WorldCollection from '@/firebase/WorldCollection.js';
+import RequestCollection from '@/firebase/RequestCollection.js';
+import UserCollection from '@/firebase/UserCollection.js';
 
 // My Worlds: the Worlds I create and the Worlds I play in. Everyone sees
 // both lists, because roles come from each World, not the account. It
-// loads through WorldsApi and shows SkeletonCards while it waits.
+// loads from Firestore through the collection classes and shows
+// SkeletonCards while it waits.
 export default {
     components: { PageContentHeader, SkeletonCard, WorldCard },
 
-    // data:    uid           = who is signed in
-    //          loading       = true until everything has arrived
+    // inject:  From App.vue's provide. authUser = who is logged in.
+    inject: ['authUser'],
+
+    // data:    loading       = true until everything has arrived
     //          error         = what to say if loading failed
     //          created       = the Worlds I made
     //          playing       = the Worlds I'm a Player in
@@ -21,7 +25,6 @@ export default {
     //          ownerNames    = user id → display name, for "Run by"
     data: function () {
         return {
-            uid: currentUserId(),
             loading: true,
             error: '',
             created: [],
@@ -30,6 +33,14 @@ export default {
             requestCounts: {},
             ownerNames: {},
         };
+    },
+
+    computed: {
+        // The logged-in person's id. A computed, so it is always the
+        // current authUser's, never a copy from when the page opened.
+        uid: function () {
+            return this.authUser.id;
+        },
     },
 
     // created:     Runs once, when the page is made. Starts loading at once,
@@ -46,16 +57,16 @@ export default {
             try {
                 // All three lists at once (Promise.all), not one after the other
                 const [created, playing, requested] = await Promise.all([
-                    WorldsApi.worldsCreatedBy(this.uid),
-                    WorldsApi.worldsPlayedBy(this.uid),
-                    WorldsApi.worldsRequestedBy(this.uid),
+                    WorldCollection.worldsCreatedBy(this.uid),
+                    WorldCollection.worldsPlayedBy(this.uid),
+                    RequestCollection.worldsRequestedBy(this.uid),
                 ]);
 
                 // Then, also at once: the requests waiting on each World I
                 // made, and the names of the people who run the others
                 const [requestLists, ownerNames] = await Promise.all([
-                    Promise.all(created.map((world) => WorldsApi.pendingRequests(world.id))),
-                    WorldsApi.displayNames([...playing, ...requested].map((world) => world.ownerId)),
+                    Promise.all(created.map((world) => RequestCollection.pendingRequests(world.id))),
+                    UserCollection.displayNames([...playing, ...requested].map((world) => world.ownerId)),
                 ]);
 
                 const requestCounts = {};
@@ -88,7 +99,7 @@ export default {
             this.requested = this.requested.filter((waiting) => waiting.id !== world.id);
 
             try {
-                await WorldsApi.cancelRequest(world.id, this.uid);
+                await RequestCollection.cancelRequest(world.id, this.uid);
             } catch (problem) {
                 console.error(problem);
                 this.load();
@@ -99,7 +110,7 @@ export default {
 </script>
 
 <template>
-    <div class="container text-start mt-5 pt-5">
+    <div class="container text-start">
         <PageContentHeader title="My Worlds" description="Worlds you create and Worlds you play in." />
         <div class="d-flex justify-content-end gap-2 mb-4">
             <RouterLink class="btn btn-outline-primary btn-lg" :to="{ name: 'findWorld' }">

@@ -3,8 +3,7 @@ import ConfirmModal from '@/components/molecules/ConfirmModal.vue';
 import LibraryTable from '@/components/organisms/LibraryTable.vue';
 import PageContentHeader from '@/components/molecules/PageContentHeader.vue';
 import LibraryApi from '@/api/LibraryApi.js';
-import WorldsApi from '@/api/WorldsApi.js';
-import { currentUserId } from '@/helpers/currentUser.js';
+import WorldCollection from '@/firebase/WorldCollection.js';
 import { entryKindOrder, entryKinds } from '@/data/entryKinds.js';
 
 // A World's Library: one tab per kind (named with the World's own terms),
@@ -23,13 +22,15 @@ export default {
         kind: { type: String, default: 'spell' },
     },
 
+    // inject:  From App.vue's provide. authUser = who is logged in.
+    inject: ['authUser'],
+
     // data:    world         = the World (for its name, terms, and roles)
     //          entries       = every entry this person may see, all kinds
     //          search        = what's in the search box
     //          pendingDelete = the entry the delete pop-up is asking about
     data: function () {
         return {
-            uid: currentUserId(),
             loading: true,
             error: '',
             world: null,
@@ -40,6 +41,12 @@ export default {
     },
 
     computed: {
+        // The logged-in person's id. A computed, so it is always the
+        // current authUser's, never a copy from when the page opened.
+        uid: function () {
+            return this.authUser.id;
+        },
+
         activeKind: function () {
             return entryKinds[this.kind] ? this.kind : 'spell';
         },
@@ -112,7 +119,7 @@ export default {
             this.entries = [];
 
             try {
-                this.world = await WorldsApi.getWorld(this.worldId);
+                this.world = await WorldCollection.getWorld(this.worldId);
 
                 if (!this.isMember) {
                     return;
@@ -196,7 +203,7 @@ export default {
 </script>
 
 <template>
-    <div class="container text-start mt-5 pt-5">
+    <div class="container text-start">
         <div v-if="!loading && error" class="alert alert-danger d-flex align-items-center gap-3" role="alert">
             <span class="flex-grow-1">{{ error }}</span>
             <button type="button" class="btn btn-outline-danger" @click="load">Try again</button>
@@ -222,7 +229,8 @@ export default {
             </div>
 
             <div v-if="shelvesBare" class="alert alert-secondary d-flex flex-wrap align-items-center gap-3">
-                <span class="flex-grow-1">The shelves are bare. Start from the starter library, or make each entry yourself.</span>
+                <span class="flex-grow-1">The shelves are bare. Start from the starter library, or make each entry
+                    yourself.</span>
                 <button type="button" class="btn btn-primary" @click="addStarters">Add the starter entries</button>
             </div>
 

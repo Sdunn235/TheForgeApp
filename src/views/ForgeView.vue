@@ -450,7 +450,7 @@ export default {
 </script>
 
 <template>
-    <div class="container text-start mt-5 pt-5">
+    <div class="container text-start">
         <!-- No page heading: the Character Design card names the page -->
         <div class="card mb-3">
             <div class="card-body">

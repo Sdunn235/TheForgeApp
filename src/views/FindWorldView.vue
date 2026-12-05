@@ -3,8 +3,9 @@ import ChoiceGroup from '@/components/molecules/ChoiceGroup.vue';
 import PageContentHeader from '@/components/molecules/PageContentHeader.vue';
 import SkeletonCard from '@/components/atoms/SkeletonCard.vue';
 import WorldCard from '@/components/molecules/WorldCard.vue';
-import WorldsApi from '@/api/WorldsApi.js';
-import { currentUserId } from '@/helpers/currentUser.js';
+import WorldCollection from '@/firebase/WorldCollection.js';
+import RequestCollection from '@/firebase/RequestCollection.js';
+import UserCollection from '@/firebase/UserCollection.js';
 import { genres } from '@/data/genres.js';
 
 // Find a World: every World you didn't make, narrowed by a search box
@@ -12,6 +13,9 @@ import { genres } from '@/data/genres.js';
 // where you stand: Ask to join, Requested, or You're in.
 export default {
     components: { ChoiceGroup, PageContentHeader, SkeletonCard, WorldCard },
+
+    // inject:  From App.vue's provide. authUser = who is logged in.
+    inject: ['authUser'],
 
     // data:    worlds      = every World you could look for
     //          requestedIds = the Worlds you've asked to join (still waiting)
@@ -22,7 +26,6 @@ export default {
     //                        button can't be clicked twice
     data: function () {
         return {
-            uid: currentUserId(),
             loading: true,
             error: '',
             worlds: [],
@@ -35,6 +38,12 @@ export default {
     },
 
     computed: {
+        // The logged-in person's id. A computed, so it is always the
+        // current authUser's, never a copy from when the page opened.
+        uid: function () {
+            return this.authUser.id;
+        },
+
         // ChoiceGroup's buttons: All, then one per genre from genres.js
         genreOptions: function () {
             return [{ id: 'all', label: 'All' }, ...Object.values(genres).map((genre) => ({ id: genre.id, label: genre.name }))];
@@ -65,11 +74,11 @@ export default {
 
             try {
                 const [worlds, requested] = await Promise.all([
-                    WorldsApi.worldsToFind(this.uid),
-                    WorldsApi.worldsRequestedBy(this.uid),
+                    WorldCollection.worldsToFind(this.uid),
+                    RequestCollection.worldsRequestedBy(this.uid),
                 ]);
 
-                this.ownerNames = await WorldsApi.displayNames(worlds.map((world) => world.ownerId));
+                this.ownerNames = await UserCollection.displayNames(worlds.map((world) => world.ownerId));
                 this.worlds = worlds;
                 this.requestedIds = requested.map((world) => world.id);
             } catch (problem) {
@@ -94,7 +103,7 @@ export default {
             this.error = '';
 
             try {
-                await WorldsApi.sendRequest(world.id, this.uid);
+                await RequestCollection.sendRequest(world.id, this.uid);
                 this.requestedIds.push(world.id);
             } catch (problem) {
                 console.error(problem);
@@ -112,7 +121,7 @@ export default {
 </script>
 
 <template>
-    <div class="container text-start mt-5 pt-5">
+    <div class="container text-start">
         <PageContentHeader title="Find a World" description="Ask to join a World. Its Creator says yes or no." />
 
         <div class="row g-3 align-items-center mb-4">
@@ -134,7 +143,8 @@ export default {
             <button type="button" class="btn btn-outline-danger" @click="load">Try again</button>
         </div>
 
-        <p v-if="!loading" class="text-body-secondary">Showing {{ shownWorlds.length }} of {{ worlds.length }} Worlds</p>
+        <p v-if="!loading" class="text-body-secondary">Showing {{ shownWorlds.length }} of {{ worlds.length }} Worlds
+        </p>
 
         <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-5" :aria-busy="loading">
             <template v-if="loading">
@@ -147,12 +157,14 @@ export default {
                     <WorldCard :world="world" :role="world.roleFor(uid)" :owner-name="ownerNames[world.ownerId]">
                         <!-- Fills WorldCard's action slot instead of Open World -->
                         <template #action>
-                            <button v-if="standing(world) === 'member'" type="button" class="btn btn-outline-primary w-100"
-                                @click="openWorld(world.id)">You're in · Open</button>
-                            <button v-else-if="standing(world) === 'requested'" type="button" class="btn btn-secondary w-100"
-                                disabled>Requested</button>
-                            <button v-else type="button" class="btn btn-primary w-100" :disabled="sendingId === world.id"
-                                @click="ask(world)">{{ sendingId === world.id ? 'Asking…' : 'Ask to join' }}</button>
+                            <button v-if="standing(world) === 'member'" type="button"
+                                class="btn btn-outline-primary w-100" @click="openWorld(world.id)">You're in ·
+                                Open</button>
+                            <button v-else-if="standing(world) === 'requested'" type="button"
+                                class="btn btn-secondary w-100" disabled>Requested</button>
+                            <button v-else type="button" class="btn btn-primary w-100"
+                                :disabled="sendingId === world.id" @click="ask(world)">{{ sendingId === world.id ?
+                                'Asking…' : 'Ask to join' }}</button>
                         </template>
                     </WorldCard>
                 </div>
