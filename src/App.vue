@@ -8,6 +8,7 @@ import AppNavbar from '@/components/organisms/AppNavbar.vue';
 import { buildSampleRoster } from '@/helpers/seed.js';
 import { isNavigationFailure, NavigationFailureType } from 'vue-router';
 import Auth from '@/firebase/Auth.js';
+import AppFooter from '@/components/organisms/AppFooter.vue';
 
 // The whole app's frame: the navbar, and the hole the router fills with the
 // current page. It is the one component that outlives every page, so it
@@ -15,6 +16,7 @@ import Auth from '@/firebase/Auth.js';
 export default {
     components: {
         AppNavbar,
+        AppFooter,
     },
 
     // data:    roster      = built from the samples as the app starts.
@@ -111,13 +113,19 @@ export default {
 
 <template>
     <AppNavbar />
-    <!-- Until Firebase says who is logged in, a spinner instead of the page,
-         so a logged-in person never sees a "logged out" page flash first -->
-    <div v-if="!authChecked" class="d-flex justify-content-center py-5">
-        <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Checking who is logged in…</span>
+    <!-- <main> grows to fill the screen (flex-grow-1), so on a short page
+         the footer still sits at the bottom. The layout rules are in
+         app.scss, under "Footer at the bottom". -->
+    <main class="flex-grow-1">
+        <!-- Until Firebase says who is logged in, a spinner instead of the page,
+             so a logged-in person never sees a "logged out" page flash first -->
+        <div v-if="!authChecked" class="d-flex justify-content-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Checking who is logged in…</span>
+            </div>
         </div>
-    </div>
-    <!-- The router puts the current page here: HomeView, ForgeView... -->
-    <RouterView v-else />
+        <!-- The router puts the current page here: HomeView, ForgeView... -->
+        <RouterView v-else />
+    </main>
+    <AppFooter />
 </template>

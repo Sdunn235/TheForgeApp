@@ -10,6 +10,7 @@ Final project. Changes since Vue App 4.0 - Models & Collections (commit C0016, 2
 The cleanup, Firebase, and login were built at home on `main`. Worlds, Find a World, and the Library were built on the work laptop on the `worlds` branch at the same time, and the two were merged on 2026-11-30. Since 2026-12-05, Worlds, join requests, and each World's Library are saved in Firebase.
 
 ### Added
+- A footer on every page, in the navbar's purple. It stays at the bottom of the screen even on short pages, and it keeps the last button on a page (like Save) off the bottom edge. On phones it sits right on top of the bottom navbar.
 - The app now connects to its own Firebase project, with a Firestore database and email + password login turned on. Users, Worlds, and join requests are saved there. The connection lives in one file (`src/firebase/index.js`), so every part of the app shares it.
 - The Firebase settings are read from a `.env.local` file that git ignores, so they stay out of the repo. `.env.example` lists the names to fill in on a new computer.
 - A User model and a UserCollection class. A user is saved at `users/{uid}`, using the ID Firebase gives the account, with their name and the date they joined. The email is not saved there: anyone logged in can read user documents (to show names in member lists), so the email stays with Firebase's login. Every Firestore call for users lives in UserCollection, so the pages never talk to the database themselves.
@@ -64,6 +65,8 @@ The cleanup, Firebase, and login were built at home on `main`. Worlds, Find a Wo
 - The space above each page now comes from one rule in `app.scss`, sized from the navbar's height in `_tools.scss`. Before, every page guessed with `mt-5 pt-5`, which was a little short, so headings touched the navbar. On phones, which have no top bar, the empty space at the top is gone.
 
 ### Fixed
+- The Entry Designer's spell preview said "Removed entry · Cantrip · 0 Mana". Spells now preview like every other kind, on a card with a badge for each field ("Evocation", "Level 3", "Cost 10"), and the card is only as tall as what's on it.
+- Number badges (a spell's Mana, a stat, a skill's value) were lavender on lavender cards, so they looked like plain bold text. They're white with a thin purple edge now, from one class (`badge-value`) in app.scss.
 - A downloaded character file no longer depends on a workaround to write its lists. It is plain data from `toFirestore()`.
 - The feat kind "Special Features" is now just "Special" everywhere. Before, the + menu said "Special Features" and the row badge said "Special".
 

@@ -622,7 +622,7 @@ export default {
                             <AccordionPanel id="feats" title="Feats">
                                 <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
                                     <span class="badge bg-primary">Level {{ character.level }}</span>
-                                    <span class="badge bg-secondary text-dark">Earned {{ character.featsEarned }}</span>
+                                    <span class="badge badge-value">Earned {{ character.featsEarned }}</span>
                                     <span class="badge bg-success">Bonus {{ character.featsBonus }}</span>
                                     <BudgetBadge :left="character.featsLeft">{{ character.feats.count }} / {{
                                         character.featAllowance }}

@@ -85,6 +85,26 @@ export default class LibraryEntry {
     }
 
     /**
+     * The badges a preview shows, one per field that is filled in. A
+     * number reads with its label ("Level 3") and gets the "value" color;
+     * anything else names a thing ("Evocation") and gets the "name"
+     * color, as the badge recipe in app.scss says.
+     *
+     * @returns {{text: string, badgeClass: string}[]}
+     */
+    get badges() {
+        return this.kindInfo.fields
+            .filter((field) => this.detailText(field.id) !== '—')
+            .map((field) => {
+                if (field.type === 'number') {
+                    return { text: field.label + ' ' + this.detailText(field.id), badgeClass: 'badge-value' };
+                }
+
+                return { text: this.detailText(field.id), badgeClass: 'bg-primary' };
+            });
+    }
+
+    /**
      * Field ids whose number is out of range: the form uses it to block Save.
      *
      * @returns {string[]}

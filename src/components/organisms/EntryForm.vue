@@ -1,17 +1,15 @@
 <script>
 import AppCard from '@/components/molecules/AppCard.vue';
 import ConfirmModal from '@/components/molecules/ConfirmModal.vue';
-import SpellCard from '@/components/molecules/SpellCard.vue';
 import LibraryEntry from '@/models/LibraryEntry.js';
-import Spell from '@/models/Spell.js';
 
 // The Entry Designer's form: one spell, item, feat, skill, or effect. Its
 // extra fields come from the kind's fields in entryKinds, so one form
 // makes all five kinds. Like WorldForm it edits its own copy (draft), so
 // Cancel changes nothing, and hands the copy up on Save. The preview shows
-// what Players will see: a spell uses the forge's own SpellCard.
+// what Players will see: one card, with the badges the entry makes itself.
 export default {
-    components: { AppCard, ConfirmModal, SpellCard },
+    components: { AppCard, ConfirmModal },
 
     // props:   entry   = the LibraryEntry to edit, or a new one. Copied
     //                    once, when the form appears.
@@ -44,25 +42,6 @@ export default {
 
         canSave: function () {
             return this.draft.name.trim() !== '' && this.draft.badFields.length === 0;
-        },
-
-        // The forge's SpellCard needs a Spell, so the preview builds one
-        // from the draft. It is rebuilt on every change, so it stays live.
-        previewSpell: function () {
-            return new Spell({
-                id: 'preview',
-                name: this.draft.name || 'Unnamed',
-                description: this.draft.description,
-                level: this.draft.details.level,
-                cost: this.draft.details.cost,
-            });
-        },
-
-        // Every other kind previews as a card with one badge per field
-        previewBadges: function () {
-            return this.draft.kindInfo.fields
-                .map((field) => this.draft.detailText(field.id))
-                .filter((text) => text !== '—');
         },
     },
 
@@ -140,12 +119,12 @@ export default {
                     </div>
                 </div>
 
-                <div class="col-lg-5">
+                <div class="col-lg-5 align-self-start">
                     <h2 class="h5">Preview</h2>
-                    <SpellCard v-if="draft.kind === 'spell'" :spell="previewSpell" />
-                    <AppCard v-else :title="draft.name || 'Unnamed'" :description="draft.description">
+                    <AppCard :title="draft.name || 'Unnamed'" :description="draft.description">
                         <div class="d-flex flex-wrap gap-2">
-                            <span v-for="badge in previewBadges" :key="badge" class="badge bg-primary">{{ badge }}</span>
+                            <span v-for="badge in draft.badges" :key="badge.text" class="badge"
+                                :class="badge.badgeClass">{{ badge.text }}</span>
                         </div>
                     </AppCard>
                     <span v-if="draft.hidden" class="badge text-bg-dark mt-2">Hidden from Players</span>

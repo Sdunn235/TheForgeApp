@@ -54,7 +54,7 @@ export default class Effect extends Entry {
             badges.push({ tag: kind.label, badgeClass: kind.badgeClass });
         }
 
-        badges.push({ tag: this.duration, badgeClass: 'bg-secondary text-dark rounded-pill' });
+        badges.push({ tag: this.duration, badgeClass: 'badge-value rounded-pill' });
 
         return badges;
     }

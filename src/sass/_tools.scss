@@ -84,8 +84,6 @@ $theme-colors: map.merge($theme-colors, $forge-colors);
 // The phone navbar's height. AppNavbar.vue sets it, and app.scss pads the
 // bottom of the page by the same amount, so both read it from here.
 $mobile-nav-height: 4.5rem;
-// Extra room under the page so the last row clears the bar
-$mobile-nav-clearance: 1.5rem;
 
 // The top navbar's height (lg and up). AppNavbar.vue sets it, and app.scss
 // pads the top of the page by the same amount, so both read it from here.

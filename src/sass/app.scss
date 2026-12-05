@@ -33,13 +33,15 @@
 //
 // Badges carry meaning by color. Pick the one that matches the job:
 //   bg-primary               names a thing   (category, slot, school, type)
-//   bg-secondary text-dark   a value         (slider value, level, points)
+//   badge-value              a value         (slider value, level, points)
 //   bg-success               a state         (learned, earned, active)
 //   add rounded-pill         when it is a count (x3, "2 buffs")
 //
-// Two rules worth remembering:
-//   - bg-secondary is light lavender, so its badges always need text-dark.
-//     Without it you get white on lavender at 1.69:1, which is unreadable.
+// badge-value is our own class, defined at the bottom of this file. It was
+// bg-secondary text-dark, but every card body is $secondary too, so a
+// lavender badge on a lavender card vanished into plain bold text (B-80).
+//
+// Rules worth remembering:
 //   - Use text-body-secondary for muted copy, never text-secondary. In
 //     Bootstrap 5.3 text-secondary means the secondary THEME color, so on
 //     a bg-light card it renders lavender on near-white. text-muted is
@@ -153,12 +155,13 @@ $card-kebab-offset: .5rem;
 }
 
 // The phone navbar (AppNavbar.vue) is fixed, so it floats over the end of the
-// page. Pad the body by its height to keep the last Save button reachable.
+// page. Pad the body by its height so the footer ends right on top of it.
+// No extra gap: AppFooter's own top margin keeps the last Save button clear.
 // This stays app-wide: <body> is outside every component, so no scoped style
 // can reach it.
 @include media-breakpoint-down(lg) {
     body:has(.mobile-bottom-nav) {
-        padding-bottom: $mobile-nav-height + $mobile-nav-clearance;
+        padding-bottom: $mobile-nav-height;
     }
 }
 
@@ -177,10 +180,37 @@ body {
     }
 }
 
+// Footer at the bottom. The page is at least as tall as the screen
+// (min-height counts the body's padding too, because Bootstrap sets
+// box-sizing: border-box on everything). body and #app (where Vue puts the
+// app) stack their children in a column, and App.vue's <main> has
+// flex-grow-1, so it takes the empty space and pushes AppFooter down.
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+#app {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+}
+
 // Badges sit inline beside headings, labels and buttons throughout the app,
 // so they carry their own breathing room instead of every caller adding it.
 $badge-margin: .25rem;
 
 .badge {
     margin: $badge-margin;
+}
+
+// A "value" badge (a number, a level, a cost: see the recipe at the top).
+// White with a thin purple edge, so it shows on a lavender card body, on
+// the page, and on a white panel alike. The edge is a box-shadow, not a
+// border, so the badge stays the same height as the others beside it.
+.badge-value {
+    color: $dark;
+    background-color: $white;
+    box-shadow: inset 0 0 0 1px $primary-border-subtle;
 }

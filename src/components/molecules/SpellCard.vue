@@ -98,7 +98,7 @@ export default {
 
         <div class="mb-2">
             <span class="badge bg-primary">{{ spell.levelLabel }}</span>
-            <span class="badge bg-secondary text-dark">{{ spell.costLabel }}</span>
+            <span class="badge badge-value">{{ spell.costLabel }}</span>
         </div>
 
         <p class="flex-grow-1 mb-3 text-body-secondary">{{ spell.description }}</p>

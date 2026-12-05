@@ -88,7 +88,7 @@ export default {
             // business, so they live here, not on the models.
             typeBadges: {
                 [Player.type]: 'bg-primary',
-                [Npc.type]: 'bg-secondary text-dark',
+                [Npc.type]: 'badge-value',
             },
         };
     },
@@ -384,7 +384,7 @@ export default {
                                     </h5>
                                     <span class="badge" :class="typeBadges[character.type]">{{
                                         character.typeLabel }}</span>
-                                    <span class="badge bg-secondary text-dark">{{ character.tagLabel }}</span>
+                                    <span class="badge badge-value">{{ character.tagLabel }}</span>
                                     <span class="badge bg-success rounded-pill">Level {{ character.level }}</span>
                                     <span class="badge" :class="vital.badgeClass" v-for="vital in character.vitalBars"
                                         :key="vital.id">{{ vital.label }} {{ vital.value }} / {{ vital.max }}</span>
@@ -405,7 +405,7 @@ export default {
                                             <li class="list-group-item d-flex justify-content-between align-items-center"
                                                 v-for="stat in character.stats" :key="stat.id">
                                                 {{ stat.label }}
-                                                <span class="badge bg-secondary text-dark">{{ stat.value }}</span>
+                                                <span class="badge badge-value">{{ stat.value }}</span>
                                             </li>
                                         </ul>
                                     </div>
@@ -416,7 +416,7 @@ export default {
                                             <li class="list-group-item d-flex justify-content-between align-items-center"
                                                 v-for="slot in character.gear" :key="slot.id">
                                                 {{ slot.label }}
-                                                <span class="badge" :class="slot.filled ? 'bg-primary' : 'bg-secondary text-dark'">{{
+                                                <span class="badge" :class="slot.filled ? 'bg-primary' : 'badge-value'">{{
                                                     slot.itemName }}</span>
                                             </li>
                                         </ul>
@@ -430,7 +430,7 @@ export default {
                                                 <li class="list-group-item d-flex justify-content-between align-items-center"
                                                     v-for="skill in category.items" :key="skill.id">
                                                     {{ skill.name }}
-                                                    <span class="badge bg-secondary text-dark">{{ skill.value }}</span>
+                                                    <span class="badge badge-value">{{ skill.value }}</span>
                                                 </li>
                                             </ul>
                                         </template>
@@ -463,7 +463,7 @@ export default {
                                                 {{ spell.name }}
                                                 <span>
                                                     <span class="badge bg-primary">{{ spell.levelLabel }}</span>
-                                                    <span class="badge bg-secondary text-dark">{{ spell.costLabel }}</span>
+                                                    <span class="badge badge-value">{{ spell.costLabel }}</span>
                                                 </span>
                                             </li>
                                         </ul>
@@ -476,7 +476,7 @@ export default {
                                         <ul class="list-group list-group-flush">
                                             <li class="list-group-item d-flex justify-content-between align-items-center"
                                                 v-for="item in character.inventory.items" :key="item.id">
-                                                <span><span class="badge bg-secondary text-dark me-2">{{ item.qty }}</span>{{
+                                                <span><span class="badge badge-value me-2">{{ item.qty }}</span>{{
                                                     item.name }}</span>
                                                 <span class="badge bg-primary">{{ item.slotLabel }}</span>
                                             </li>

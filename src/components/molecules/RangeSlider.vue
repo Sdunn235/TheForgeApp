@@ -24,12 +24,12 @@ export default {
                     badgeClass: 'vitals-value bg-primary',
                     fillClass: 'range-level',
                 },
-                // HP / MP / SP: normal size, a grey badge. Each bar's colour
+                // HP / MP / SP: normal size, a value badge. Each bar's colour
                 // comes in through the fillClass prop instead.
                 vital: {
                     rowClass: 'align-items-center gap-2 vitals-row',
                     labelClass: 'mb-0 vitals-label',
-                    badgeClass: 'vitals-value bg-secondary text-dark',
+                    badgeClass: 'vitals-value badge-value',
                     fillClass: '',
                 },
                 // Inside a card (stats, skills): the card's title already
@@ -38,7 +38,7 @@ export default {
                 card: {
                     rowClass: 'flex-column',
                     labelClass: 'fw-semibold visually-hidden',
-                    badgeClass: 'bg-secondary text-dark align-self-center fs-3 mt-2',
+                    badgeClass: 'badge-value align-self-center fs-3 mt-2',
                     fillClass: 'range-stat',
                 },
             },

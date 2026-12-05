@@ -25,7 +25,7 @@ export default class Feat extends Entry {
      */
     static SOURCES = {
         earned: { label: 'Earned', badgeClass: 'bg-success' },
-        bonus: { label: 'Bonus', badgeClass: 'bg-secondary text-dark' },
+        bonus: { label: 'Bonus', badgeClass: 'badge-value' },
     };
 
     /**

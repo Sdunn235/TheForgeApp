@@ -26,7 +26,6 @@ moves to **Done** and gets a line in `CHANGELOG.md`.
 
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
-| B-74 | The Entry Designer's spell preview says "Removed entry" | bug | | S | Found at the merge. EntryForm builds `new Spell({ name, level, cost })`, but at home a Spell keeps only its id and reads the rest from the Library, so the preview shows "Removed entry · Cantrip · 0 Mana". Not a crash |
 
 ## Milestone 1: Checkpoint (Dec 1)
 
@@ -105,6 +104,9 @@ New ideas go here first. Sort them into a milestone or After when we plan.
 
 | # | Item | Done | Notes |
 |---|---|---|---|
+| B-81 | A footer on every page, and the last button no longer touches the bottom | 2026-12-05 | C0031. Found testing the Entry Designer: nothing ended the page, so Cancel and Save sat on the screen's edge. New `AppFooter` (organism), styled like the navbar, placed once in App.vue under a new `<main>`. body and `#app` are flex columns at least as tall as the screen and `<main>` grows, so the footer sits at the bottom even on short pages. On phones the body is padded by the bottom nav's height only, so the footer meets the nav (`$mobile-nav-clearance` removed) |
+| B-80 | Lavender "value" badges vanished on cards | 2026-12-05 | C0031. Every card body is `$secondary` lavender, so the recipe's `bg-secondary text-dark` badge showed as plain bold text (the forge's Mana badge, the Roster's sheets, the Entry Designer preview). Now one class, `badge-value` in app.scss: white with a thin purple edge (a box-shadow, so the badge keeps its height). The recipe and every value badge use it |
+| B-74 | The Entry Designer's spell preview said "Removed entry" | 2026-12-05 | C0031. The preview built a forge Spell with the id `preview`, and a Spell looks its name up in the Library by id. Spells now preview like the other kinds: an AppCard with the badges `LibraryEntry.badges` makes (a name gets `bg-primary`, a number reads "Level 3" and gets `badge-value`). The card no longer stretches to the form's height (`align-self-start` on its column) |
 | B-63 | WorldsApi and LibraryApi on Firestore, with the teacher's names | 2026-12-05 | Worlds half in C0029. Library half in C0030: `LibraryCollection` (`worlds/{id}/entries`), LibraryEntry `toFirestore` / `fromFirestore`, and a new World gets its own copy of the 110 starter entries in one batch, each named by its catalog id. Skill ids got a `Combat` / `Casting` ending so none clashes with an item. `src/api/` and `data/sampleWorlds.js` deleted. Tested with two accounts: 110 entries, the hidden spell is missing for the Player, no ⋮ or New for the Player, and the samples still have their skills, abilities, and spells |
 | B-79 | Every signed-in user could read everyone's email | 2026-12-05 | C0030. Found in the Firestore review. Member lists need any signed-in user to read `users/{uid}`, and a rule opens the whole document, never one field. The email is no longer saved there: Firebase Auth keeps it, and App.vue copies it onto `authUser` after login. The old `email` fields were deleted in the console |
 | B-77 | Page headings slid under the fixed navbar | 2026-12-05 | C0029. Found testing the Worlds pages. Every page guessed the navbar's height with `mt-5 pt-5` (96px), but the bar is at least 100px. Now `$navbar-fixed-height` and `$navbar-clearance` live in `_tools.scss`, `app.scss` pads the body once (`calc()`, because Sass can't add px and rem), and the 12 pages lost `mt-5 pt-5` |
