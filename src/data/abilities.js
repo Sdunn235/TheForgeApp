@@ -24,28 +24,28 @@ export const abilityCatalog = [
         ],
     },
     {
-        skillId: 'sword',
+        skillId: 'swordCombat',
         abilities: [
             { id: 'riposte', name: 'Riposte', description: 'After a successful block, strike back instantly.', requires: { skill: 25, stat: { id: 'dexterity', value: 8 } } },
             { id: 'keenEdge', name: 'Keen Edge', description: 'Critical hits with a sword deal 20% extra damage.', requires: { skill: 50, level: 5 } },
         ],
     },
     {
-        skillId: 'axe',
+        skillId: 'axeCombat',
         abilities: [
             { id: 'cleave', name: 'Cleave', description: 'Your swings also hit one enemy standing next to your target.', requires: { skill: 25, stat: { id: 'strength', value: 10 } } },
             { id: 'rend', name: 'Rend', description: 'Axe hits cause bleeding damage over time.', requires: { skill: 50 } },
         ],
     },
     {
-        skillId: 'mace',
+        skillId: 'maceCombat',
         abilities: [
             { id: 'crushingBlow', name: 'Crushing Blow', description: "Mace attacks ignore 25% of the target's armor.", requires: { skill: 25, stat: { id: 'strength', value: 12 } } },
             { id: 'stagger', name: 'Stagger', description: 'Heavy hits have a chance to stun the target.', requires: { skill: 50, level: 5 } },
         ],
     },
     {
-        skillId: 'dagger',
+        skillId: 'daggerCombat',
         abilities: [
             { id: 'backstab', name: 'Backstab', description: 'Deal double damage when attacking from behind.', requires: { skill: 25, stat: { id: 'dexterity', value: 12 } } },
             { id: 'quickStrikes', name: 'Quick Strikes', description: 'Attack 15% faster with daggers.', requires: { skill: 50 } },

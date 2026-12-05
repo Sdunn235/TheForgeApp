@@ -9,8 +9,8 @@ import { entryKinds } from '@/data/entryKinds.js';
  *
  * The extra fields each kind has (a spell's school, level, and cost) live
  * in details, and entryKinds describes them, so one class serves all five
- * kinds. No Vue and no Firebase: LibraryApi saves toData() and builds
- * entries back with fromData().
+ * kinds. No Vue and no Firebase here: LibraryCollection saves
+ * toFirestore() and reads entries back with fromFirestore().
  */
 export default class LibraryEntry {
     /**
@@ -45,14 +45,15 @@ export default class LibraryEntry {
     }
 
     /**
-     * Make an entry from a saved document. The id comes in on its own.
+     * Builds a LibraryEntry from a Firestore document. The id is the
+     * document's id, not a field, so it comes from the snapshot.
      *
-     * @param {string} id
-     * @param {Object} data
+     * @param {DocumentSnapshot} snapshot The document Firestore read.
+     * @param {Object}           options  Passed on to snapshot.data().
      * @returns {LibraryEntry}
      */
-    static fromData(id, data) {
-        return new LibraryEntry({ ...data, id });
+    static fromFirestore(snapshot, options) {
+        return new LibraryEntry({ ...snapshot.data(options), id: snapshot.id });
     }
 
     /**
@@ -105,16 +106,17 @@ export default class LibraryEntry {
      * @returns {LibraryEntry}
      */
     copy() {
-        return new LibraryEntry({ ...this.toData(), name: this.name + ' (copy)' });
+        return new LibraryEntry({ ...this.toFirestore(), name: this.name + ' (copy)' });
     }
 
     /**
-     * The entry as plain data for Firestore. The id is left out:
-     * Firestore keeps it on the document.
+     * What is saved. The id is left out: it is the document's id, not a
+     * field. hidden is always saved (true or false): a Player's query asks
+     * for hidden == false, and Firestore skips documents missing the field.
      *
      * @returns {Object}
      */
-    toData() {
+    toFirestore() {
         return {
             kind: this.kind,
             name: this.name,

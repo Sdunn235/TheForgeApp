@@ -4,11 +4,13 @@ import SkeletonCard from '@/components/atoms/SkeletonCard.vue';
 import WorldForm from '@/components/organisms/WorldForm.vue';
 import World from '@/models/World.js';
 import WorldCollection from '@/firebase/WorldCollection.js';
+import LibraryCollection from '@/firebase/LibraryCollection.js';
 
 // New World and Edit World, one page on two routes. With no worldId it
-// starts a new World owned by the signed-in user. With one, it loads that
-// World, and only its Creator may change it. WorldForm is the form; this
-// page loads, saves, and decides where to go after.
+// starts a new World owned by the signed-in user, and a new World gets
+// its own copy of the starter Library. With one, it loads that World,
+// and only its Creator may change it. WorldForm is the form; this page
+// loads, saves, and decides where to go after.
 export default {
     components: { PageContentHeader, SkeletonCard, WorldForm },
 
@@ -110,6 +112,12 @@ export default {
 
             try {
                 const id = await WorldCollection.saveWorld(draft);
+
+                // A new World gets its own copy of the starter Library
+                if (this.isNew) {
+                    await LibraryCollection.addStarterEntries(id);
+                }
+
                 this.$router.push({ name: 'world', params: { worldId: id } });
             } catch (problem) {
                 console.error(problem);

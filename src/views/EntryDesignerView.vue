@@ -3,7 +3,7 @@ import EntryForm from '@/components/organisms/EntryForm.vue';
 import PageContentHeader from '@/components/molecules/PageContentHeader.vue';
 import SkeletonCard from '@/components/atoms/SkeletonCard.vue';
 import LibraryEntry from '@/models/LibraryEntry.js';
-import LibraryApi from '@/api/LibraryApi.js';
+import LibraryCollection from '@/firebase/LibraryCollection.js';
 import WorldCollection from '@/firebase/WorldCollection.js';
 import { entryKinds } from '@/data/entryKinds.js';
 
@@ -100,7 +100,7 @@ export default {
                 } else if (this.isNew) {
                     this.entry = new LibraryEntry({ kind: this.kindInfo.id });
                 } else {
-                    this.entry = await LibraryApi.getEntry(this.worldId, this.entryId);
+                    this.entry = await LibraryCollection.getEntry(this.worldId, this.entryId);
 
                     if (this.entry === null) {
                         this.error = 'There is no entry here.';
@@ -119,7 +119,7 @@ export default {
             this.error = '';
 
             try {
-                await LibraryApi.saveEntry(this.worldId, draft);
+                await LibraryCollection.saveEntry(this.worldId, draft);
                 this.$router.push(this.backToLibrary);
             } catch (problem) {
                 console.error(problem);
@@ -138,7 +138,7 @@ export default {
             this.error = '';
 
             try {
-                await LibraryApi.deleteEntry(this.worldId, this.entry.id);
+                await LibraryCollection.deleteEntry(this.worldId, this.entry.id);
                 this.$router.push(this.backToLibrary);
             } catch (problem) {
                 console.error(problem);

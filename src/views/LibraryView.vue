@@ -2,7 +2,7 @@
 import ConfirmModal from '@/components/molecules/ConfirmModal.vue';
 import LibraryTable from '@/components/organisms/LibraryTable.vue';
 import PageContentHeader from '@/components/molecules/PageContentHeader.vue';
-import LibraryApi from '@/api/LibraryApi.js';
+import LibraryCollection from '@/firebase/LibraryCollection.js';
 import WorldCollection from '@/firebase/WorldCollection.js';
 import { entryKindOrder, entryKinds } from '@/data/entryKinds.js';
 
@@ -125,7 +125,7 @@ export default {
                     return;
                 }
 
-                this.entries = await LibraryApi.entries(this.worldId, this.isCreator);
+                this.entries = await LibraryCollection.entries(this.worldId, this.isCreator);
             } catch (problem) {
                 console.error(problem);
                 this.error = 'The Library could not be loaded. Try again in a moment.';
@@ -149,7 +149,7 @@ export default {
             entry.hidden = !entry.hidden;
 
             try {
-                await LibraryApi.setHidden(this.worldId, entry.id, entry.hidden);
+                await LibraryCollection.setHidden(this.worldId, entry.id, entry.hidden);
             } catch (problem) {
                 console.error(problem);
                 this.load();
@@ -159,7 +159,7 @@ export default {
         duplicate: async function (entry) {
             try {
                 const copy = entry.copy();
-                copy.id = await LibraryApi.saveEntry(this.worldId, copy);
+                copy.id = await LibraryCollection.saveEntry(this.worldId, copy);
                 this.entries.push(copy);
                 this.entries.sort((first, second) => first.name.localeCompare(second.name));
             } catch (problem) {
@@ -178,7 +178,7 @@ export default {
             this.entries = this.entries.filter((saved) => saved.id !== entry.id);
 
             try {
-                await LibraryApi.deleteEntry(this.worldId, entry.id);
+                await LibraryCollection.deleteEntry(this.worldId, entry.id);
             } catch (problem) {
                 console.error(problem);
                 this.load();
@@ -189,8 +189,8 @@ export default {
             this.loading = true;
 
             try {
-                await LibraryApi.addStarterEntries(this.worldId);
-                this.entries = await LibraryApi.entries(this.worldId, true);
+                await LibraryCollection.addStarterEntries(this.worldId);
+                this.entries = await LibraryCollection.entries(this.worldId, true);
             } catch (problem) {
                 console.error(problem);
                 this.error = 'The starter entries could not be added. Try again in a moment.';

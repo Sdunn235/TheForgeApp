@@ -92,7 +92,9 @@ export default {
             }
 
             this.stopWatchingUser = UserCollection.watchUser(firebaseUser.uid, (user) => {
-                this.authUser = user ?? new User({ id: firebaseUser.uid, email: firebaseUser.email });
+                this.authUser = user ?? new User({ id: firebaseUser.uid });
+                // The email lives in Firebase Auth, not the user document
+                this.authUser.email = firebaseUser.email;
                 this.authChecked = true;
             });
         },

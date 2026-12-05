@@ -2,8 +2,10 @@
  * A person with an account. The document id is their Firebase Auth uid,
  * so their user document is always users/{uid} and never needs a search.
  *
- * displayName is the one name the rest of the database copies (a World's
- * ownerName and memberNames, a character's ownerName).
+ * displayName is what other people see in member lists and on Find a
+ * World. The email is not saved here: any signed-in user can read a user
+ * document (to show names), and a rule can't hide one field, so the email
+ * stays with Firebase Auth and App.vue copies it in after login.
  */
 export default class User {
     /**
@@ -30,12 +32,11 @@ export default class User {
     /**
      * What is saved. The id is left out: it is the document's id, not a field.
      *
-     * @returns {{displayName: string, email: string, createdAt: Date}}
+     * @returns {{displayName: string, createdAt: Date}}
      */
     toFirestore() {
         return {
             displayName: this.displayName,
-            email: this.email,
             createdAt: this.createdAt,
         };
     }
@@ -54,7 +55,6 @@ export default class User {
         return new User({
             id: snapshot.id,
             displayName: data.displayName,
-            email: data.email,
             createdAt: data.createdAt ? data.createdAt.toDate() : undefined,
         });
     }

@@ -27,7 +27,6 @@ moves to **Done** and gets a line in `CHANGELOG.md`.
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
 | B-74 | The Entry Designer's spell preview says "Removed entry" | bug | | S | Found at the merge. EntryForm builds `new Spell({ name, level, cost })`, but at home a Spell keeps only its id and reads the rest from the Library, so the preview shows "Removed entry · Cantrip · 0 Mana". Not a crash |
-| B-63 | WorldsApi and LibraryApi on Firestore, with the teacher's names | feature | | M | **Worlds half done 2026-12-05 (C0029):** `WorldCollection` and `RequestCollection` in `src/firebase/`, `World.toFirestore()` / `World.fromFirestore()`, `UserCollection.displayNames`. Pages inject `authUser` (`currentUser.js` and `WorldsApi.js` deleted). Tested with two accounts: ask, approve, Creator-only edit. **Left (Lesson 7):** `LibraryCollection` (the `entries` collection), LibraryEntry `toFirestore` / `fromFirestore`, the starter Library copied in when a World is made (each entry keeps its catalog id; the skill `dagger` is renamed because the item has that id too), then delete `src/api/LibraryApi.js` and `data/sampleWorlds.js`. Answer key: `docs/firebase/LibraryApi.firestore.js` |
 
 ## Milestone 1: Checkpoint (Dec 1)
 
@@ -46,7 +45,7 @@ Worlds, roles, saving, and a live link. Everything here must be deployed by Dec 
 |---|---|---|---|---|---|
 | B-64 | Creator-only router check + Not allowed page | feature | | M | `meta: { creatorOnly: true }` is already on Edit World and the Entry Designer. Add the check to the router's `beforeEach` (it has the login check now), and a Not allowed page that links back to the World |
 | B-68 | Gallery: the Worlds components | reuse | | S | GalleryView changed at home in lesson 1e; add the 11 Worlds components to it |
-| B-71 | Forge and Roster inside a World (CharactersApi) | feature | | L | Players see only their own characters. Seed characters go to their owner's World (Thorin and Dain → Ashen Realms); NPCs belong to the World's Creator. The forge's + menus should pick from the World's Library (LibraryApi) instead of the global catalogs, and its ⋮ Edit links can then open the Entry Designer (finishes B-14). App.vue's in-memory roster goes away |
+| B-71 | Forge and Roster inside a World (CharactersApi) | feature | | L | Players see only their own characters. Seed characters go to their owner's World (Thorin and Dain → Ashen Realms); NPCs belong to the World's Creator. The forge's + menus should pick from the World's Library (LibraryApi) instead of the global catalogs, and its ⋮ Edit links can then open the Entry Designer (finishes B-14). App.vue's in-memory roster goes away. **Rules (from the 2026-12-05 review):** character delete must also allow `isCreator(worldId)`, or deleting a World with Players' characters is refused; add `'characters'` to `WorldCollection.SUBCOLLECTIONS` |
 | B-75 | Home becomes a landing page for new people | feature | | M | Found 2026-12-05. Home is still the 3.0 page: placeholder tagline ("This is the description for The Forge..."), three design cards that link to `#`, and a fourth that opens a Forge that now lives inside a World. Logged-in people land on My Worlds, so Home is for strangers, and every Dec 7 peer tester is one. New Home: the video hero with one line on what The Forge is, three steps (Create a World · Invite Players · Forge characters from your World's Library), and one button (Sign Up / Log in, or Go to My Worlds when logged in). Retire `data/forges.js` and its cards (their job is the Library and Entry Designer now). Add a favicon (the browser asks for `favicon.ico` on every page and gets a 404). Before the Dec 6 redeploy |
 | B-52 | Deploy to Firebase Hosting | feature | | M | The tools and `firebase.json` are ready (B-65). First deploy tonight (2026-12-05) as a test run: `npm run build`, then `npx firebase deploy --only hosting`. Redeploy Dec 6 with B-71 and B-75 for the peer testers |
 | B-21 | Empty-state messages | component | molecule | S | "No heroes forged yet. The anvil is cold." (the humor from the proposal). Roster, My Worlds |
@@ -66,6 +65,7 @@ Good ideas that can wait until after Dec 9.
 
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
+| B-78 | Find a World reads every World at once | feature | | S | Found in the Firestore review (2026-12-05). Fine for a class, but each visit costs one read per World. Show 20 at a time with `limit()` and a "Show more" button using `startAfter()`. Firebase: "Do not use offsets. Instead, use cursors." |
 | B-06 | StepTracker: progress bar + numbered dots | component | organism | M | `dotLeft`, `dotLabel`, `stepDisabled`, `progress*` move in |
 | B-07 | CharacterCard: one roster card | component | organism | L | Built from ActionMenu + SheetSection |
 | B-08 | SheetSection: a heading + "label … value" rows + "None" text | component | molecule | M | 6 sections on each character sheet. Needed by B-07 |
@@ -76,7 +76,7 @@ Good ideas that can wait until after Dec 9.
 | B-18 | Ask the teacher about `downloadCharacter` | question | | S | It creates a temporary link with `document.createElement('a')`. Is that OK under "no DOM manipulation"? |
 | B-20 | Move the form's prose into data | cleanup | | S | The step intros and empty-list texts still typed in the HTML |
 | B-22 | Gear panel | component | organism | M | Single use, so it fails the "2+ uses OR own logic" test |
-| B-76 | A starter pack per genre | feature | | M | Decided 2026-12-05: premade content stays in code as a template, and a new World gets a copy in Firestore. Today every genre gets the fantasy starter Library. A Cyberpunk World could start with programs and gear instead. New data in code, no new Firestore code |
+| B-76 | A starter pack per genre | feature | | M | Decided 2026-12-05: premade content stays in code as a template, and a new World gets a copy in Firestore. Today every genre gets the fantasy starter Library. A Cyberpunk World could start with programs and gear instead. New data in code, no new Firestore code. Each pack's ids must be different across all its kinds, because each id becomes a document id (2026-12-05: skill ids got a `Combat` / `Casting` ending so they don't clash with items) |
 
 ## Inbox
 
@@ -105,6 +105,8 @@ New ideas go here first. Sort them into a milestone or After when we plan.
 
 | # | Item | Done | Notes |
 |---|---|---|---|
+| B-63 | WorldsApi and LibraryApi on Firestore, with the teacher's names | 2026-12-05 | Worlds half in C0029. Library half in C0030: `LibraryCollection` (`worlds/{id}/entries`), LibraryEntry `toFirestore` / `fromFirestore`, and a new World gets its own copy of the 110 starter entries in one batch, each named by its catalog id. Skill ids got a `Combat` / `Casting` ending so none clashes with an item. `src/api/` and `data/sampleWorlds.js` deleted. Tested with two accounts: 110 entries, the hidden spell is missing for the Player, no ⋮ or New for the Player, and the samples still have their skills, abilities, and spells |
+| B-79 | Every signed-in user could read everyone's email | 2026-12-05 | C0030. Found in the Firestore review. Member lists need any signed-in user to read `users/{uid}`, and a rule opens the whole document, never one field. The email is no longer saved there: Firebase Auth keeps it, and App.vue copies it onto `authUser` after login. The old `email` fields were deleted in the console |
 | B-77 | Page headings slid under the fixed navbar | 2026-12-05 | C0029. Found testing the Worlds pages. Every page guessed the navbar's height with `mt-5 pt-5` (96px), but the bar is at least 100px. Now `$navbar-fixed-height` and `$navbar-clearance` live in `_tools.scss`, `app.scss` pads the body once (`calc()`, because Sass can't add px and rem), and the 12 pages lost `mt-5 pt-5` |
 | B-67 | Navbar: My Worlds link; Worlds routes need a login; Log In and Sign Up land on My Worlds | 2026-12-05 | C0029. Logged-in only, like Forge and Roster. Login still honors `?redirect`, so a logged-out visit to a World comes back to it |
 | B-65 | Firestore rules, deployed from the project | 2026-12-05 | C0028. `npm install -D firebase-tools` (local, run with `npx`). `firebase.json`, `.firebaserc`, `firestore.indexes.json` (the `requests.uid` index for "Requests sent"). `firestore.rules` moved from `docs/firebase/` to the project root and deployed with `npx firebase deploy --only firestore`. `firebase.json` also holds the hosting settings for B-52 (`dist`, every path goes to `index.html`) |

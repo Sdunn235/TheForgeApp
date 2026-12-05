@@ -9,7 +9,7 @@ export const sampleRoster = [
     {
         userId: 'sdunn', name: 'Thorin Ironfist', type: 'player', level: 12,
         stats: { strength: 16, dexterity: 9, constitution: 14, intelligence: 7, wisdom: 8, charisma: 6 },
-        skills: { gathering: { mining: 62, lumberjacking: 40 }, oneHandedWeapons: { axe: 71 }, mediumArmor: { chainmail: 55 } },
+        skills: { gathering: { mining: 62, lumberjacking: 40 }, oneHandedWeapons: { axeCombat: 71 }, mediumArmor: { chainmail: 55 } },
         abilities: ['richVeins', 'cleave'], feats: ['toughness', 'ironWill'],
         spells: {}, learned: [],
         items: { ironHelm: 1, handAxe: 1, chainmailLeggings: 1, healthPotion: 3 },
@@ -18,7 +18,7 @@ export const sampleRoster = [
     {
         userId: 'number_one_stunner', name: 'Lyra Dawnsong', type: 'player', level: 8,
         stats: { strength: 6, dexterity: 12, constitution: 8, intelligence: 14, wisdom: 11, charisma: 17 },
-        skills: { magic: {}, oneHandedWeapons: { dagger: 33 } },
+        skills: { magic: {}, oneHandedWeapons: { daggerCombat: 33 } },
         abilities: [], feats: ['arcaneGift'],
         spells: { illusion: ['minorIllusion', 'disguiseSelf'], enchantment: ['charmPerson'] },
         learned: ['minorIllusion', 'disguiseSelf', 'charmPerson'],
@@ -28,7 +28,7 @@ export const sampleRoster = [
     {
         userId: 'maddhatter1113', name: 'Bran Oakenshield', type: 'player', level: 15,
         stats: { strength: 15, dexterity: 8, constitution: 18, intelligence: 6, wisdom: 10, charisma: 9 },
-        skills: { mediumArmor: { chainmail: 80, brigandine: 45 }, oneHandedWeapons: { mace: 58 } },
+        skills: { mediumArmor: { chainmail: 80, brigandine: 45 }, oneHandedWeapons: { maceCombat: 58 } },
         abilities: ['linkedRings', 'deflect'], feats: ['toughness'],
         spells: {}, learned: [],
         items: { woodenShield: 1, chainmailLeggings: 1, healthPotion: 5 },
@@ -37,7 +37,7 @@ export const sampleRoster = [
     {
         userId: 'xzoxzo', name: 'Mira Quickfoot', type: 'player', level: 6,
         stats: { strength: 7, dexterity: 17, constitution: 9, intelligence: 11, wisdom: 12, charisma: 10 },
-        skills: { oneHandedWeapons: { dagger: 64 }, lightArmor: {}, gathering: { foraging: 28 } },
+        skills: { oneHandedWeapons: { daggerCombat: 64 }, lightArmor: {}, gathering: { foraging: 28 } },
         abilities: ['backstab'], feats: [],
         spells: {}, learned: [],
         items: { dagger: 1, leatherHood: 1, rope: 1, bread: 4 },
@@ -65,7 +65,7 @@ export const sampleRoster = [
     {
         npcType: 'humanoid', name: 'Harrow Blackwood', type: 'npc', level: 18,
         stats: { strength: 8, dexterity: 11, constitution: 12, intelligence: 18, wisdom: 14, charisma: 15 },
-        skills: { magic: {}, oneHandedWeapons: { rapier: 41 } },
+        skills: { magic: {}, oneHandedWeapons: { rapierCombat: 41 } },
         abilities: [], feats: ['arcaneGift'],
         spells: { evocation: ['magicMissile', 'fireball', 'lightningBolt'] },
         learned: ['magicMissile', 'fireball', 'lightningBolt'],
@@ -84,7 +84,7 @@ export const sampleRoster = [
     {
         npcType: 'humanoid', name: 'Korrin Stonejaw', type: 'npc', level: 25,
         stats: { strength: 20, dexterity: 12, constitution: 19, intelligence: 7, wisdom: 9, charisma: 8 },
-        skills: { twoHandedWeapons: {}, heavyArmor: {}, oneHandedWeapons: { axe: 88, mace: 70 } },
+        skills: { twoHandedWeapons: {}, heavyArmor: {}, oneHandedWeapons: { axeCombat: 88, maceCombat: 70 } },
         abilities: ['cleave', 'rend', 'crushingBlow'], feats: ['toughness', 'ironWill', 'quickDraw'],
         spells: {}, learned: [],
         items: { handAxe: 1, ironHelm: 1, healthPotion: 8 },
@@ -100,7 +100,7 @@ export const sampleRoster = [
     {
         userId: 'sdunn', name: 'Dain Emberhand', type: 'player', level: 9,
         stats: { strength: 13, dexterity: 10, constitution: 12, intelligence: 9, wisdom: 8, charisma: 7 },
-        skills: { gathering: { mining: 48, lumberjacking: 31 }, oneHandedWeapons: { mace: 44 } },
+        skills: { gathering: { mining: 48, lumberjacking: 31 }, oneHandedWeapons: { maceCombat: 44 } },
         abilities: ['richVeins'], feats: ['toughness'],
         spells: {}, learned: [],
         items: { ironHelm: 1, healthPotion: 2 },
@@ -109,7 +109,7 @@ export const sampleRoster = [
     {
         userId: 'hagrid', name: 'Nessa Dawnsong', type: 'player', level: 7,
         stats: { strength: 6, dexterity: 13, constitution: 8, intelligence: 13, wisdom: 12, charisma: 15 },
-        skills: { oneHandedWeapons: { dagger: 29 }, magic: {} },
+        skills: { oneHandedWeapons: { daggerCombat: 29 }, magic: {} },
         abilities: [], feats: [],
         spells: { enchantment: ['sleep', 'charmPerson'] },
         learned: ['sleep', 'charmPerson'],
@@ -129,7 +129,7 @@ export const sampleRoster = [
     {
         npcType: 'humanoid', name: 'Ser Gallant', type: 'npc', level: 22,
         stats: { strength: 18, dexterity: 11, constitution: 17, intelligence: 9, wisdom: 11, charisma: 14 },
-        skills: { heavyArmor: {}, oneHandedWeapons: { sword: 79 }, mediumArmor: { brigandine: 52 } },
+        skills: { heavyArmor: {}, oneHandedWeapons: { swordCombat: 79 }, mediumArmor: { brigandine: 52 } },
         abilities: ['riposte', 'rivetedGuard'], feats: ['ironWill', 'quickDraw'],
         spells: {}, learned: [],
         items: { woodenShield: 1, healthPotion: 4, ringOfVigor: 1 },
