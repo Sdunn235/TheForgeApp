@@ -1,8 +1,9 @@
 rules_version = '2';
 
-// The Forge: Firestore security rules for the final project.
-// Kept in docs/firebase/ until the worlds branch is merged with the login
-// work; then this replaces the firestore.rules that firebase.json points to.
+// The Forge: Firestore security rules. Firestore checks every read and
+// write against these before it happens, so they are the real lock: the
+// page can hide a button, but only a rule can refuse the request.
+// Sent to Firebase with: npx firebase deploy --only firestore
 service cloud.firestore {
   match /databases/{database}/documents {
 

@@ -3,8 +3,8 @@ import { genres } from '@/data/genres.js';
 /**
  * One World: a setting someone is building, with its own words for things
  * (terms), its Creator, and its Players. No Vue and no Firebase code here.
- * WorldsApi turns a saved document into a World with fromData(), and a
- * World back into something Firestore can save with toData().
+ * WorldCollection reads a document as a World through fromFirestore(),
+ * and saves a World as plain data through toFirestore().
  *
  * Roles belong to a World, not to an account: the same user can be the
  * Creator of one World and a Player in another. So the World answers
@@ -31,6 +31,9 @@ export default class World {
         // memberIds is the Players only.
         this.ownerId = source.ownerId || null;
         this.memberIds = Array.isArray(source.memberIds) ? [...source.memberIds] : [];
+        // When it was made. Firestore hands back its own Timestamp, which
+        // fromFirestore turns back into a Date.
+        this.createdAt = source.createdAt || new Date();
     }
 
     /**
@@ -46,15 +49,22 @@ export default class World {
     }
 
     /**
-     * Make a World from a saved document. Firestore keeps the id apart
-     * from the data, so it comes in on its own.
+     * Builds a World from a Firestore document. Used through
+     * .withConverter(World), so Firestore calls this on every read.
+     * The id lives on the document, not in its data, so it is put back here.
      *
-     * @param {string} id   The document's id.
-     * @param {Object} data The document's data.
+     * @param {DocumentSnapshot} snapshot The document Firestore read.
+     * @param {Object}           options  Passed on to snapshot.data().
      * @returns {World}
      */
-    static fromData(id, data) {
-        return new World({ ...data, id });
+    static fromFirestore(snapshot, options) {
+        const data = snapshot.data(options);
+
+        return new World({
+            ...data,
+            id: snapshot.id,
+            createdAt: data.createdAt ? data.createdAt.toDate() : undefined,
+        });
     }
 
     /**
@@ -167,7 +177,13 @@ export default class World {
      *
      * @returns {Object}
      */
-    toData() {
+    /**
+     * What is saved. Firestore can't save a class object, only plain
+     * data. The id is left out: it is the document's id, not a field.
+     *
+     * @returns {Object}
+     */
+    toFirestore() {
         return {
             name: this.name,
             description: this.description,
@@ -175,6 +191,8 @@ export default class World {
             terms: { ...this.terms },
             ownerId: this.ownerId,
             memberIds: [...this.memberIds],
+            createdAt: this.createdAt,
         };
     }
+
 }

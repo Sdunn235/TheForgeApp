@@ -22,3 +22,8 @@ dist/
 
 # My chaotic planning area (not for others eyes)
 PlanningArea/
+
+# Firebase CLI cache and logs
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
