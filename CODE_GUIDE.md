@@ -2587,6 +2587,14 @@ Hosting. It follows the teacher's "Deploying Vue Applications" demo:
   in or reloading an address like `/worlds/abc/library` works. No file by
   that name exists, so Firebase sends `index.html` and Vue Router picks
   the page. Without it, every page but Home would 404 on a reload.
+- **The header** in `firebase.json` (`Cache-Control: no-cache`) makes a
+  browser ask Firebase "is this still the newest?" every time it opens a
+  page. Without it, Firebase let browsers keep a page for an hour, so
+  after a deploy anyone who had visited in that hour still got the old
+  page (I hit this with the Google button: there on localhost, missing on
+  the live site until a hard refresh, Ctrl+Shift+R). If nothing changed,
+  Firebase answers "yes, still the newest" and the browser uses what it
+  already has, so it isn't slower.
 - **`package.json` → `"deploy": "npm run build && firebase deploy"`**.
   `npm run build` makes the finished site in `dist/`, and `&&` means
   `firebase deploy` only runs if the build worked, so a broken build never

@@ -88,6 +88,7 @@ The cleanup, Firebase, and login were built at home on `main`. Worlds, Find a Wo
 - The space above each page now comes from one rule in `app.scss`, sized from the navbar's height in `_tools.scss`. Before, every page guessed with `mt-5 pt-5`, which was a little short, so headings touched the navbar. On phones, which have no top bar, the empty space at the top is gone.
 
 ### Fixed
+- After a deploy, a browser that had opened the site in the last hour kept showing the old version. The site now tells browsers to check for a newer version every time.
 - My Worlds said "Your Worlds could not be loaded" the first time it opened after logging in. Login and Sign Up now wait until the app knows who logged in before going there.
 - The Entry Designer's spell preview said "Removed entry · Cantrip · 0 Mana". Spells now preview like every other kind, on a card with a badge for each field ("Evocation", "Level 3", "Cost 10"), and the card is only as tall as what's on it.
 - Number badges (a spell's Mana, a stat, a skill's value) were lavender on lavender cards, so they looked like plain bold text. They're white with a thin purple edge now, from one class (`badge-value`) in app.scss.
