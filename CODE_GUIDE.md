@@ -2323,8 +2323,9 @@ roster's rules: handing out ids, replacing an edited character, search and sort.
 
 **What's there now:** The Forge connects to its own Firebase project
 (`the-forge-94c70`), which has a Firestore database and email + password
-login. Nothing is saved there yet. Saving characters and logging in come in
-the next batches.
+login. Users, Worlds, join requests, and each World's Library are saved
+there (section 19), and the site itself is hosted there (see "Putting it
+online" below). Characters come next (B-71).
 
 ### The one file: `src/firebase/index.js`
 
@@ -2527,6 +2528,39 @@ which can't be got around from the browser.
 3. Fill in the six values from the Firebase console: ⚙ Project settings →
    General → Your apps → TheForgeApp → **Config**.
 4. `npm run dev`.
+
+### Putting it online: `npm run deploy`
+
+The Forge is live at **https://the-forge-94c70.web.app**, on Firebase
+Hosting. It follows the teacher's "Deploying Vue Applications" demo:
+
+- **`vite.config.js` → `base: '/'`** says where the site lives on its web
+  address. Firebase serves it from the root, so `'/'` (Vite's default,
+  written out so it's easy to find). A site in a folder, like
+  `github.io/TheForgeApp/`, would need that folder here.
+- **`.firebaserc`** names the Firebase project, and **`firebase.json`** says
+  what to send: the website from `dist/`, plus the database rules
+  (`firestore.rules`) and the index (`firestore.indexes.json`).
+- **The rewrite** in `firebase.json` (`"**"` → `/index.html`) is why typing
+  in or reloading an address like `/worlds/abc/library` works. No file by
+  that name exists, so Firebase sends `index.html` and Vue Router picks
+  the page. Without it, every page but Home would 404 on a reload.
+- **`package.json` → `"deploy": "npm run build && firebase deploy"`**.
+  `npm run build` makes the finished site in `dist/`, and `&&` means
+  `firebase deploy` only runs if the build worked, so a broken build never
+  goes live. Inside a script, npm finds `firebase` in the project's own
+  `node_modules`, so no `npx`. (package.json can't hold comments, so the
+  note lives here.)
+
+To redeploy, run `npm run deploy` again. Things to know:
+
+- It sends what's on the disk, not what's committed, including the rules.
+  Deploy when the app works on localhost.
+- It never touches the data in Firestore.
+- A bad deploy can be undone: console → Hosting → Release history →
+  ⋮ → Roll back.
+- Build on a computer that has `.env.local`: the build bakes its values in.
+- If it ever asks to delete an index, answer No.
 
 ---
 

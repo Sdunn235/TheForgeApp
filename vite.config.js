@@ -6,6 +6,10 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Where the site lives on its web address. Firebase Hosting serves it
+  // from the root (https://the-forge-94c70.web.app/), so '/'. This is
+  // Vite's default too, written out so the setting is easy to find.
+  base: '/',
   plugins: [
     vue(),
     vueDevTools(),

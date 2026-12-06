@@ -10,6 +10,7 @@ Final project. Changes since Vue App 4.0 - Models & Collections (commit C0016, 2
 The cleanup, Firebase, and login were built at home on `main`. Worlds, Find a World, and the Library were built on the work laptop on the `worlds` branch at the same time, and the two were merged on 2026-11-30. Since 2026-12-05, Worlds, join requests, and each World's Library are saved in Firebase.
 
 ### Added
+- The Forge is live at https://the-forge-94c70.web.app, on Firebase Hosting. `npm run build` makes the finished site in `dist/`, and `npx firebase deploy --only hosting` puts it online. Any page's address works when typed in or reloaded, because Firebase sends every address to the app and the app picks the page.
 - A footer on every page, in the navbar's purple. It stays at the bottom of the screen even on short pages, and it keeps the last button on a page (like Save) off the bottom edge. On phones it sits right on top of the bottom navbar.
 - The app now connects to its own Firebase project, with a Firestore database and email + password login turned on. Users, Worlds, and join requests are saved there. The connection lives in one file (`src/firebase/index.js`), so every part of the app shares it.
 - The Firebase settings are read from a `.env.local` file that git ignores, so they stay out of the repo. `.env.example` lists the names to fill in on a new computer.
