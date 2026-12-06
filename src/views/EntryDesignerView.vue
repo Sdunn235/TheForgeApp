@@ -5,6 +5,7 @@ import SkeletonCard from '@/components/atoms/SkeletonCard.vue';
 import LibraryEntry from '@/models/LibraryEntry.js';
 import LibraryCollection from '@/firebase/LibraryCollection.js';
 import WorldCollection from '@/firebase/WorldCollection.js';
+import CharacterLibrary from '@/models/CharacterLibrary.js';
 import { entryKinds } from '@/data/entryKinds.js';
 
 // The Entry Designer: make or edit one Library entry. Creator only. With no
@@ -32,6 +33,7 @@ export default {
             error: '',
             world: null,
             entry: null,
+            library: [],
             allowed: true,
         };
     },
@@ -95,9 +97,22 @@ export default {
 
                 if (this.world === null) {
                     this.error = 'There is no World here.';
-                } else if (!this.world.isCreator(this.uid)) {
+
+                    return;
+                }
+
+                if (!this.world.isCreator(this.uid)) {
                     this.allowed = false;
-                } else if (this.isNew) {
+
+                    return;
+                }
+
+                // The School, Category and Skill menus list this World's
+                // own, and the labels use this World's words
+                this.library = await LibraryCollection.entries(this.worldId, true);
+                CharacterLibrary.use(this.library, this.world);
+
+                if (this.isNew) {
                     this.entry = new LibraryEntry({ kind: this.kindInfo.id });
                 } else {
                     this.entry = await LibraryCollection.getEntry(this.worldId, this.entryId);
@@ -133,7 +148,20 @@ export default {
             this.$router.push(this.backToLibrary);
         },
 
+        // Like the Library's Delete: a group (or a skill) with something
+        // still in it can't go, because what's in it would point at nothing
         remove: async function () {
+            const inside = this.entry.usedBy(this.library);
+
+            if (inside.length > 0) {
+                const what = this.world.term(entryKinds[inside[0].kind].termKey).toLowerCase();
+
+                this.error = this.entry.name + ' still has ' + inside.length + ' ' + what
+                    + ' in it. Move them somewhere else or delete them first.';
+
+                return;
+            }
+
             this.saving = true;
             this.error = '';
 
@@ -172,7 +200,7 @@ export default {
         <!-- The disabled fieldset stops a second click while saving (as on
             Edit World). :key gives each entry a fresh form. -->
         <fieldset v-else-if="entry !== null" :disabled="saving">
-            <EntryForm :key="entry.id || 'new-' + kind" :entry="entry" :noun="noun" :cost-term="world.term('mana')"
+            <EntryForm :key="entry.id || 'new-' + kind" :entry="entry" :noun="noun"
                 @save="save" @cancel="cancel" @delete="remove" />
         </fieldset>
     </div>

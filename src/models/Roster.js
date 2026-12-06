@@ -1,8 +1,8 @@
 import Collection from '@/models/Collection.js';
 
 /**
- * Every saved character. A Collection, plus the roster's own jobs: handing
- * out ids, saving (add or replace), and searching and sorting.
+ * A World's characters. A Collection, plus the roster's own job: searching
+ * and sorting.
  */
 export default class Roster extends Collection {
     /**
@@ -13,45 +13,9 @@ export default class Roster extends Collection {
     static sorts = {
         name: (first, second) => first.name.localeCompare(second.name),
         level: (first, second) => second.level - first.level,
-        newest: (first, second) => second.id - first.id,
+        // savedAt is an ISO date ("2026-12-05T21:14:00Z"), which sorts correctly as text
+        newest: (first, second) => second.savedAt.localeCompare(first.savedAt),
     };
-
-    /**
-     * @param {Character[]} [characters=[]]
-     */
-    constructor(characters = []) {
-        super(characters);
-        // The next id to hand out. It only goes up, so an id is never
-        // handed out twice, even after a delete.
-        this._nextId = 0;
-    }
-
-    /**
-     * Save a character. A new one (id null) takes the next id and joins the
-     * roster. An edit already has its id, so it replaces itself, no matter
-     * what was renamed.
-     *
-     * @param {Character} character The copy to keep (the forge hands over a clone).
-     * @returns {number} The id it was saved under.
-     */
-    save(character) {
-        character.savedAt = new Date().toISOString();
-
-        if (character.id === null) {
-            character.id = this._nextId;
-            this._nextId++;
-        }
-
-        const index = this._indexOf(character);
-
-        if (index === -1) {
-            this.add(character);
-        } else {
-            this._arr[index] = character;
-        }
-
-        return character.id;
-    }
 
     /**
      * The characters that pass the search box and the filters, sorted.
@@ -60,13 +24,14 @@ export default class Roster extends Collection {
      * @param {Object}   [filters={}]
      * @param {string}   [filters.type='all']     'all', or Player.type / Npc.type.
      * @param {string}   [filters.creature='all'] 'all', or a key of Npc.TYPES
-     * @param {string}   [filters.field='name']   Where to look: 'name' or 'userId'.
+     * @param {string}   [filters.field='name']   Where to look: 'name' or 'owner'.
      * @param {string}   [filters.term='']        What to look for. Case doesn't matter.
-     * @param {number[]} [filters.exclude=[]]     Ids to leave out (the locked cards).
+     * @param {Object}   [filters.names={}]       Owner id → display name, for 'owner'.
+     * @param {string[]} [filters.exclude=[]]     Ids to leave out (the locked cards).
      * @param {string}   [filters.sort='name']    A key of Roster.sorts.
      * @returns {Character[]} A new array; the roster itself is not reordered.
      */
-    search({ type = 'all', creature = 'all', field = 'name', term = '', exclude = [], sort = 'name' } = {}) {
+    search({ type = 'all', creature = 'all', field = 'name', term = '', names = {}, exclude = [], sort = 'name' } = {}) {
         const wanted = term.trim().toLowerCase();
 
         const matches = this.filter((character) => {
@@ -82,8 +47,8 @@ export default class Roster extends Collection {
                 return false;
             }
 
-            // A Player has a userId and an Npc does not, so '' stands in
-            const haystack = character[field] || '';
+            // The owner is an id on the character, so their name is looked up
+            const haystack = field === 'owner' ? names[character.ownerId] || '' : character.name;
 
             return haystack.toLowerCase().includes(wanted);
         });

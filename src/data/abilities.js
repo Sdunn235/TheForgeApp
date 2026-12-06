@@ -73,3 +73,31 @@ export const abilityCatalog = [
         ],
     },
 ];
+/**
+ * A pack's abilities laid flat, one record per ability, in the shape the
+ * Library keeps them (an ability entry's details):
+ * { id, name, description, skill, skillPoints, stat, statValue, level }
+ *
+ * The packs write them nested under their skill, with an optional
+ * requires, because that is easier to read and write by hand. skill is the
+ * skill's id; stat is '' when no attribute is needed.
+ *
+ * @param {Object[]} nested A pack's abilities: [{ skillId, abilities: [...] }].
+ * @returns {Object[]}
+ */
+export function flatAbilities(nested) {
+    return nested.flatMap((entry) => entry.abilities.map((ability) => {
+        const needs = ability.requires || {};
+
+        return {
+            id: ability.id,
+            name: ability.name,
+            description: ability.description,
+            skill: entry.skillId,
+            skillPoints: needs.skill ?? 1,
+            stat: needs.stat === undefined ? '' : needs.stat.id,
+            statValue: needs.stat === undefined ? 10 : needs.stat.value,
+            level: needs.level ?? 1,
+        };
+    }));
+}

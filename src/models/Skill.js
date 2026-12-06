@@ -1,5 +1,5 @@
 import Entry from '@/models/Entry.js';
-import { abilityCatalog } from '@/data/abilities.js';
+import { abilityCatalog, flatAbilities } from '@/data/abilities.js';
 import { skillCatalog } from '@/data/skills.js';
 
 /**
@@ -18,6 +18,13 @@ export default class Skill extends Entry {
      * Every skill in the starter data, from every category.
      */
     static library = skillCatalog.flatMap((category) => category.skills);
+
+    /**
+     * Every ability, one record each, from the starter data. Inside a
+     * World, CharacterLibrary swaps in that World's Library abilities.
+     * { id, name, description, skill, skillPoints, stat, statValue, level }
+     */
+    static abilityLibrary = flatAbilities(abilityCatalog);
 
     /**
      * The range every skill is scored on.
@@ -50,14 +57,15 @@ export default class Skill extends Entry {
     }
 
     /**
-     * The abilities this skill offers, from the catalog.
+     * The abilities this skill offers: the ones in Skill.abilityLibrary
+     * whose skill is this one, lowest unlock first.
      *
-     * @returns {Object[]} Catalog abilities, or [] if the skill has none.
+     * @returns {Object[]} Library abilities, or [] if the skill has none.
      */
     get abilities() {
-        const entry = abilityCatalog.find((item) => item.skillId === this.id);
-
-        return entry === undefined ? [] : entry.abilities;
+        return Skill.abilityLibrary
+            .filter((ability) => ability.skill === this.id)
+            .sort((first, second) => first.skillPoints - second.skillPoints);
     }
 
     /**

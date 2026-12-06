@@ -17,6 +17,14 @@ export default class World {
     static roles = { creator: 'creator', player: 'player' };
 
     /**
+     * The World that is open, for its words. The models read their labels
+     * from it (World.current.term('strength')), so a Cyberpunk World's
+     * Strength reads "Body" everywhere. CharacterLibrary.use() sets it when
+     * a World's page loads; outside a World it is a plain Fantasy World.
+     */
+    static current = new World();
+
+    /**
      * @param {Object} [source={}] A saved World, or nothing for a new one.
      */
     constructor(source = {}) {
@@ -27,6 +35,10 @@ export default class World {
         // The genre's words first, then any the Creator renamed on top.
         // A copy, so renaming a term never changes the preset itself.
         this.terms = { ...World.termsFor(this.genre), ...(source.terms || {}) };
+        // Which starter pack its Library was copied from. It decides the
+        // spell schools, skill categories, abilities and creature types, so
+        // it never changes after the World is made, even if the genre does.
+        this.pack = source.pack || World.packFor(this.genre);
         // The Creator's user id. The Creator is NOT in memberIds:
         // memberIds is the Players only.
         this.ownerId = source.ownerId || null;
@@ -39,13 +51,23 @@ export default class World {
     /**
      * A fresh copy of a genre's terms. An unknown genre gets Custom's.
      *
-     * @param {string} genre fantasy, cyberpunk, or custom.
+     * @param {string} genre A key of genres (data/genres.js).
      * @returns {Object} The terms, by key.
      */
     static termsFor(genre) {
         const preset = genres[genre] || genres.custom;
 
         return { ...preset.terms };
+    }
+
+    /**
+     * The starter pack a new World of this genre gets.
+     *
+     * @param {string} genre
+     * @returns {string} A key of starterPacks.
+     */
+    static packFor(genre) {
+        return (genres[genre] || genres.custom).pack;
     }
 
     /**
@@ -63,6 +85,8 @@ export default class World {
         return new World({
             ...data,
             id: snapshot.id,
+            // Worlds made before there were packs all got Fantasy's
+            pack: data.pack || 'fantasy',
             createdAt: data.createdAt ? data.createdAt.toDate() : undefined,
         });
     }
@@ -78,8 +102,8 @@ export default class World {
      * Switch genre. A term still using the old genre's word (or left
      * blank) takes the new genre's word. A term the Creator renamed keeps
      * the rename, so switching genre never throws their work away.
-      *
-     * @param {string} genre fantasy, cyberpunk, or custom.
+     *
+     * @param {string} genre A key of genres (data/genres.js).
      */
     applyGenre(genre) {
         const oldTerms = World.termsFor(this.genre);
@@ -91,13 +115,20 @@ export default class World {
             }
         }
         this.genre = genre;
+
+        // Only a World that isn't saved yet follows the genre to a new
+        // pack; a saved one keeps the pack its Library came from
+        if (this.id === null) {
+            this.pack = World.packFor(genre);
+        }
     }
 
     /**
      * This World's word for a term. A term left blank falls back to the
      * app's own word, so a heading is never empty.
      *
-     * @param {string} key spells, items, feats, skills, effects, or mana.
+     * @param {string} key A key of the genre terms (data/genres.js):
+     *                     spells, schools, health, strength...
      * @returns {string}
      */
     term(key) {
@@ -106,16 +137,46 @@ export default class World {
 
     /**
      * One of a term, for buttons and headings: "New Program", not "New
-     * Programs". It drops a plural s ("Status effects" → "Status effect").
-     * A word that isn't a plural ("Gear", "Bandwidth") stays as it is.
+     * Programs". "ies" becomes "y" ("Categories" → "Category"), and a
+     * plural s is dropped ("Status effects" → "Status effect"). A word
+     * that isn't a plural ("Gear", "Bandwidth") stays as it is.
      *
-     * @param {string} key spells, items, feats, skills, or effects.
+     * @param {string} key spells, schools, items, abilities...
      * @returns {string}
      */
     termOne(key) {
         const word = this.term(key);
 
+        if (word.endsWith('ies')) {
+            return word.slice(0, -3) + 'y';
+        }
+
         return word.endsWith('s') && !word.endsWith('ss') ? word.slice(0, -1) : word;
+    }
+
+    /**
+     * The short name in a term's brackets, for badges and bars: "MP" from
+     * "Mana (MP)". A term with no brackets gives its first two letters
+     * ("Bandwidth" → "BA").
+     *
+     * @param {string} key health, mana, or stamina.
+     * @returns {string}
+     */
+    termShort(key) {
+        const word = this.term(key);
+        const inBrackets = word.match(/\(([^)]+)\)/);
+
+        return inBrackets === null ? word.slice(0, 2).toUpperCase() : inBrackets[1].trim();
+    }
+
+    /**
+     * A term without its short name: "Mana" from "Mana (MP)".
+     *
+     * @param {string} key health, mana, or stamina.
+     * @returns {string}
+     */
+    termLong(key) {
+        return this.term(key).replace(/\s*\([^)]*\)\s*/, ' ').trim();
     }
 
     /**
@@ -183,6 +244,7 @@ export default class World {
             description: this.description,
             genre: this.genre,
             terms: { ...this.terms },
+            pack: this.pack,
             ownerId: this.ownerId,
             memberIds: [...this.memberIds],
             createdAt: this.createdAt,

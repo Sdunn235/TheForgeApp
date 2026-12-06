@@ -7,30 +7,51 @@ import vTooltip from '@/directives/tooltip.js';
 import Player from '@/models/Player.js';
 import Npc from '@/models/Npc.js';
 import { findById, removeFrom } from '@/helpers/lists.js';
+import Roster from '@/models/Roster.js';
+import CharacterLibrary from '@/models/CharacterLibrary.js';
+import SkeletonCard from '@/components/atoms/SkeletonCard.vue';
+import WorldCollection from '@/firebase/WorldCollection.js';
+import LibraryCollection from '@/firebase/LibraryCollection.js';
+import CharacterCollection from '@/firebase/CharacterCollection.js';
+import UserCollection from '@/firebase/UserCollection.js';
+import { buildSampleCharacters } from '@/helpers/seed.js';
 
-// The roster page: every saved character, searched, filtered, sorted and
-// paged, each with its character sheet. The roster is a Roster collection
-// (models/Roster.js) owned by App.vue; it does the searching and sorting,
-// and each Player or Npc answers for its own facts. This page only decides
-// what is shown, and in what colours.
+// The roster page: a World's saved characters, searched, filtered, sorted
+// and paged, each with its character sheet. The Creator sees everyone's; a
+// Player sees their own. The Roster collection (models/Roster.js) does the
+// searching and sorting, and each Player or Npc answers for its own facts.
+// This page only decides what is shown, and in what colours.
 export default {
     components: {
         ActionMenu,
         ChoiceGroup,
         ConfirmModal,
         FilterChip,
+        SkeletonCard,
     },
     directives: {
         tooltip: vTooltip,
     },
 
-    // inject:  Takes what App.vue's provide hands down. roster is read here;
-    //          deleting goes back through App, which owns the roster.
-    inject: ['roster', 'deleteFromRoster'],
+    // props:   worldId = from the address (/worlds/:worldId/roster).
+    props: {
+        worldId: { type: String, required: true },
+    },
+
+    // inject:  From App.vue's provide. authUser = who is logged in.
+    inject: ['authUser'],
 
     // data:    This page's own state and wording.
     data: function () {
         return {
+            // roster = this World's characters (yours, for a Player).
+            // names  = owner id → display name, for the Owner badge and search.
+            loading: true,
+            error: '',
+            world: null,
+            roster: new Roster(),
+            names: {},
+
             // The type ids, from the classes, so 'npc' is never typed here
             types: {
                 player: Player.type,
@@ -41,7 +62,7 @@ export default {
             searchField: 'name',
             searchFields: [
                 { id: 'name', label: 'Name' },
-                { id: 'userId', label: 'User ID' },
+                { id: 'owner', label: 'Owner' },
             ],
             searchTerm: '',
 
@@ -53,6 +74,7 @@ export default {
             ],
 
             // Narrows NPCs to one creature type. Only shown when NPCs is picked.
+            // npcTypes is set again in load(), once the World's pack is in use.
             creatureFilter: 'all',
             npcTypes: Npc.TYPES,
 
@@ -65,7 +87,7 @@ export default {
                 { id: 'newest', label: 'Newest' },
             ],
 
-            // Paging. Four per page, so the 14 samples fill four pages.
+            // Paging. Four per page.
             page: 1,
             pageSize: 4,
 
@@ -80,7 +102,7 @@ export default {
             deleteConfirm: {
                 id: 'deleteCharacterModal',
                 title: 'Delete Character?',
-                message: 'Stats, skills, abilities, spells, and items go with it. This cannot be undone.',
+                message: 'Everything on its character sheet goes with it. This cannot be undone.',
                 confirmLabel: 'Delete Character',
             },
 
@@ -94,6 +116,18 @@ export default {
     },
 
     computed: {
+        uid: function () {
+            return this.authUser.id;
+        },
+
+        isMember: function () {
+            return this.world !== null && this.world.isMember(this.uid);
+        },
+
+        isCreator: function () {
+            return this.world !== null && this.world.isCreator(this.uid);
+        },
+
         // Locked characters, pinned above the search results
         lockedCharacters: function () {
             return this.roster.filter((character) => this.lockedIds.includes(character.id));
@@ -109,6 +143,7 @@ export default {
                 creature: this.creatureFilter,
                 field: this.searchField,
                 term: this.searchTerm,
+                names: this.names,
                 exclude: this.lockedIds,
                 sort: this.sort,
             });
@@ -173,6 +208,65 @@ export default {
     },
 
     methods: {
+        // The World, then its Library (so names and menus come from this
+        // World), then the characters, then their owners' names
+        load: async function () {
+            this.loading = true;
+            this.error = '';
+
+            try {
+                this.world = await WorldCollection.getWorld(this.worldId);
+
+                if (!this.isMember) {
+                    return;
+                }
+
+                CharacterLibrary.use(await LibraryCollection.entries(this.worldId, this.isCreator), this.world);
+                this.npcTypes = Npc.TYPES;
+
+                const characters = await CharacterCollection.charactersFor(this.worldId, this.uid, this.isCreator);
+                this.roster = new Roster(characters);
+                this.names = await UserCollection.displayNames(characters.map((character) => character.ownerId));
+            } catch (problem) {
+                console.error(problem);
+                this.error = 'The roster could not be loaded. Try again in a moment.';
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        nameOf: function (uid) {
+            return this.names[uid] || 'Unknown player';
+        },
+
+        // This World's word for a term: t('spells') = "Programs" in Cyberpunk
+        t: function (key) {
+            return this.world === null ? '' : this.world.term(key);
+        },
+
+        // The Creator's shortcut for an empty World: the sample characters
+        // from this World's starter pack, owned by the Creator, saved in
+        // one batch. Then load what was really saved.
+        addSamples: async function () {
+            const samples = buildSampleCharacters(this.world.pack);
+            const savedAt = new Date().toISOString();
+
+            for (const character of samples) {
+                character.ownerId = this.uid;
+                character.savedAt = savedAt;
+            }
+
+            this.loading = true;
+
+            try {
+                await CharacterCollection.addCharacters(this.worldId, samples);
+            } catch (problem) {
+                console.error(problem);
+            }
+
+            this.load();
+        },
+
         goToPage: function (number) {
             this.page = Math.min(Math.max(number, 1), this.pageCount);
         },
@@ -191,17 +285,22 @@ export default {
 
         // A card's ⋮. A method, because Edit's link and the lock's wording
         // differ for each character. Edit is a router link: the forge reads
-        // the id from the address (?id=3).
+        // the id from the address (?id=). The rules let only the owner change
+        // a character, so only the owner gets Edit; the Creator can still delete.
         cardMenu: function (character) {
             const locked = this.isLocked(character);
-
-            return [
-                { action: 'edit', label: 'Edit in the forge', to: { name: 'forge', query: { id: character.id } }, icon: 'bi bi-pencil-square' },
+            const menu = [
                 { action: 'lock', label: locked ? 'Release lock' : 'Lock for comparison', icon: locked ? 'bi bi-unlock' : 'bi bi-lock' },
                 { action: 'download', label: 'Download JSON', icon: 'bi bi-download' },
                 { divider: true },
                 { action: 'delete', label: 'Delete', icon: 'bi bi-trash', danger: true },
             ];
+
+            if (character.ownerId === this.uid) {
+                menu.unshift({ action: 'edit', label: 'Edit in the forge', to: { name: 'forge', params: { worldId: this.worldId }, query: { id: character.id } }, icon: 'bi bi-pencil-square' });
+            }
+
+            return menu;
         },
 
         // What a pick from that menu means. Edit is a link, so it never lands here.
@@ -247,17 +346,29 @@ export default {
             this.$refs.deleteModal.open();
         },
 
-        // App owns the roster, so App removes the character; the list on
-        // this page is computed from the roster, so it follows by itself
-        confirmDelete: function () {
+        // Firestore first; only then does it leave the list. If the delete
+        // fails, load again so the page shows what is really saved.
+        confirmDelete: async function () {
             if (this.pendingDelete === null) {
                 return;
             }
 
-            this.deleteFromRoster(this.pendingDelete);
-            removeFrom(this.lockedIds, this.pendingDelete.id);
+            const character = this.pendingDelete;
             this.pendingDelete = null;
+
+            try {
+                await CharacterCollection.deleteCharacter(this.worldId, character.id);
+                this.roster.remove(character);
+                removeFrom(this.lockedIds, character.id);
+            } catch (problem) {
+                console.error(problem);
+                this.load();
+            }
         },
+    },
+
+    created: function () {
+        this.load();
     },
 
     // watch:   A narrowing search or filter can leave you on a page that no
@@ -281,6 +392,26 @@ export default {
 
 <template>
     <div class="container text-start">
+        <div v-if="loading" aria-busy="true">
+            <SkeletonCard :lines="3" />
+            <SkeletonCard v-for="number in 3" :key="number" :lines="2" />
+        </div>
+
+        <div v-else-if="error" class="alert alert-danger d-flex align-items-center gap-3" role="alert">
+            <span class="flex-grow-1">{{ error }}</span>
+            <button type="button" class="btn btn-outline-danger" @click="load">Try again</button>
+        </div>
+
+        <div v-else-if="!isMember" class="alert alert-warning" role="alert">
+            <p class="mb-2">{{ world === null ? 'There is no World here.' : 'You are not in this World yet.' }}</p>
+            <RouterLink :to="{ name: 'worlds' }">Back to My Worlds</RouterLink>
+        </div>
+
+        <template v-else>
+        <RouterLink class="d-inline-block mb-3" :to="{ name: 'world', params: { worldId } }">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to {{ world.name }}
+        </RouterLink>
+
         <!-- Search, filter, add -->
         <div class="card mb-4">
             <div class="card-body">
@@ -306,7 +437,7 @@ export default {
                         </div>
 
                         <div class="col-12 col-lg-3">
-                            <RouterLink :to="{ name: 'forge' }" class="btn btn-primary w-100"
+                            <RouterLink :to="{ name: 'forge', params: { worldId } }" class="btn btn-primary w-100"
                                 v-tooltip="'Open the forge and build a new character'">
                                 <i class="bi bi-plus-lg"></i> Forge New Character
                             </RouterLink>
@@ -359,8 +490,12 @@ export default {
                     <span class="badge bg-primary rounded-pill">{{ roster.count }}</span>
                 </div>
 
-                <div class="alert alert-secondary mb-0" role="status" v-if="roster.count === 0">
-                    Nothing forged yet. Build a character and save it, and it will appear here.
+                <div class="alert alert-secondary d-flex flex-wrap align-items-center gap-3 mb-0" role="status"
+                    v-if="roster.count === 0">
+                    <span class="flex-grow-1">Nothing forged yet. Build a character and save it, and it will appear here.</span>
+                    <button v-if="isCreator" type="button" class="btn btn-outline-primary" @click="addSamples">
+                        <i class="bi bi-people" aria-hidden="true"></i> Add the sample characters
+                    </button>
                 </div>
                 <div class="alert alert-secondary mb-0" role="status"
                     v-else-if="filteredRoster.length === 0 && lockedCharacters.length === 0">
@@ -384,7 +519,8 @@ export default {
                                     </h5>
                                     <span class="badge" :class="typeBadges[character.type]">{{
                                         character.typeLabel }}</span>
-                                    <span class="badge badge-value">{{ character.tagLabel }}</span>
+                                    <span class="badge badge-value" v-if="character.tagLabel !== ''">{{ character.tagLabel }}</span>
+                                    <span class="badge badge-value"><i class="bi bi-person" aria-hidden="true"></i> {{ nameOf(character.ownerId) }}</span>
                                     <span class="badge bg-success rounded-pill">Level {{ character.level }}</span>
                                     <span class="badge" :class="vital.badgeClass" v-for="vital in character.vitalBars"
                                         :key="vital.id">{{ vital.label }} {{ vital.value }} / {{ vital.max }}</span>
@@ -400,7 +536,7 @@ export default {
                             <div class="collapse mt-3" :id="sheetId(character)">
                                 <div class="row row-cols-1 row-cols-lg-2 g-3">
                                     <div class="col">
-                                        <h6 class="fw-bold">Attributes</h6>
+                                        <h6 class="fw-bold">{{ t('attributes') }}</h6>
                                         <ul class="list-group list-group-flush">
                                             <li class="list-group-item d-flex justify-content-between align-items-center"
                                                 v-for="stat in character.stats" :key="stat.id">
@@ -423,7 +559,7 @@ export default {
                                     </div>
 
                                     <div class="col">
-                                        <h6 class="fw-bold">Skills</h6>
+                                        <h6 class="fw-bold">{{ t('skills') }}</h6>
                                         <template v-for="category in character.skillCategories.items" :key="category.id">
                                             <p class="fw-semibold mb-1">{{ category.name }}</p>
                                             <ul class="list-group list-group-flush mb-2">
@@ -435,11 +571,11 @@ export default {
                                             </ul>
                                         </template>
                                         <p class="text-body-secondary mb-0" v-if="character.skillCategories.count === 0">
-                                            No skills recorded.</p>
+                                            None recorded.</p>
                                     </div>
 
                                     <div class="col">
-                                        <h6 class="fw-bold">Abilities</h6>
+                                        <h6 class="fw-bold">{{ t('abilities') }}</h6>
                                         <p class="mb-2">
                                             <span class="badge bg-success me-1" v-for="ability in character.abilities"
                                                 :key="ability.id">{{ ability.name }}</span>
@@ -447,7 +583,7 @@ export default {
                                                 learned.</span>
                                         </p>
 
-                                        <h6 class="fw-bold">Feats</h6>
+                                        <h6 class="fw-bold">{{ t('feats') }}</h6>
                                         <p class="mb-0">
                                             <span class="badge bg-primary me-1" v-for="feat in character.feats.items" :key="feat.id">{{
                                                 feat.name }}</span>
@@ -456,7 +592,7 @@ export default {
                                     </div>
 
                                     <div class="col">
-                                        <h6 class="fw-bold">Spellbook</h6>
+                                        <h6 class="fw-bold">{{ t('spells') }}</h6>
                                         <ul class="list-group list-group-flush">
                                             <li class="list-group-item d-flex justify-content-between align-items-center"
                                                 v-for="spell in character.spellbook" :key="spell.id">
@@ -467,12 +603,12 @@ export default {
                                                 </span>
                                             </li>
                                         </ul>
-                                        <p class="text-body-secondary mb-0" v-if="character.spellbook.length === 0">No spells
+                                        <p class="text-body-secondary mb-0" v-if="character.spellbook.length === 0">None
                                             learned.</p>
                                     </div>
 
                                     <div class="col">
-                                        <h6 class="fw-bold">Inventory</h6>
+                                        <h6 class="fw-bold">{{ t('items') }}</h6>
                                         <ul class="list-group list-group-flush">
                                             <li class="list-group-item d-flex justify-content-between align-items-center"
                                                 v-for="item in character.inventory.items" :key="item.id">
@@ -508,6 +644,8 @@ export default {
                 </nav>
             </div>
         </div>
+
+        </template>
 
         <!-- One delete pop-up for every card; askDelete points it at a
             character. The bold name fills ConfirmModal's slot. -->

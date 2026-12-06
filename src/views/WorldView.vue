@@ -79,10 +79,12 @@ export default {
             const items = this.world.term('items').toLowerCase();
             const feats = this.world.term('feats').toLowerCase();
 
+            const here = { worldId: this.world.id };
+
             return [
-                { title: 'Forge', description: 'Build a new character, one step at a time.', label: 'Forge a character', to: { name: 'forge' } },
-                { title: 'Roster', description: 'Every character forged so far.', label: 'View roster', to: { name: 'roster' } },
-                { title: 'Library', description: 'This World\'s ' + spells + ', ' + items + ', ' + feats + ', and more.', label: 'Open library', to: { name: 'library', params: { worldId: this.world.id } } },
+                { title: 'Forge', description: 'Build a new character, one step at a time.', label: 'Forge a character', to: { name: 'forge', params: here } },
+                { title: 'Roster', description: this.isCreator ? 'Every character in this World.' : 'The characters you have forged here.', label: 'View roster', to: { name: 'roster', params: here } },
+                { title: 'Library', description: 'This World\'s ' + spells + ', ' + items + ', ' + feats + ', and more.', label: 'Open library', to: { name: 'library', params: here } },
             ];
         },
     },

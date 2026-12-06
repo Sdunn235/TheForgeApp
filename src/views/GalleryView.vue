@@ -20,6 +20,7 @@ import Skill from '@/models/Skill.js';
 import Spell from '@/models/Spell.js';
 import Feat from '@/models/Feat.js';
 import Effect from '@/models/Effect.js';
+import CharacterLibrary from '@/models/CharacterLibrary.js';
 import AccordionPanel from '@/components/molecules/AccordionPanel.vue';
 import StepNav from '@/components/molecules/StepNav.vue';
 import ChoiceGroup from '@/components/molecules/ChoiceGroup.vue';
@@ -101,6 +102,13 @@ export default {
             sampleRow: { id: 'blessed', name: 'Blessed', description: 'Hover me: the row has a tooltip.' },
         };
     },
+
+    // created: The Gallery shows the starter content, not a World's. If you
+    //          came from a World's Forge, put the starter catalogs back.
+    created: function () {
+        CharacterLibrary.useStarter();
+    },
+
     computed: {
         // The shared pool the two StatCards draw from
         statPointsLeft: function () {

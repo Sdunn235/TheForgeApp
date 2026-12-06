@@ -1,4 +1,5 @@
 import Entry from '@/models/Entry.js';
+import World from '@/models/World.js';
 import { featCatalog } from '@/data/feats.js';
 
 /**
@@ -13,10 +14,16 @@ export default class Feat extends Entry {
 
     /**
      * The kinds of feat, by id. label is the words on the + menu heading
-     * and on the row badge.
+     * and on the row badge. A points feat gives ability points (its
+     * amount); its label uses the open World's word for abilities.
      */
     static KINDS = {
-        points: { label: 'Ability Points', badgeClass: 'bg-primary' },
+        points: {
+            get label() {
+                return World.current.termOne('abilities') + ' Points';
+            },
+            badgeClass: 'bg-primary',
+        },
         special: { label: 'Special', badgeClass: 'bg-primary' },
     };
 
@@ -48,6 +55,14 @@ export default class Feat extends Entry {
      */
     get kind() {
         return this.fromLibrary('kind', '');
+    }
+
+    /**
+     * @returns {number} The ability points it gives: its amount for a
+     *                   points feat, 0 for any other.
+     */
+    get amount() {
+        return this.kind === 'points' ? this.fromLibrary('amount', 0) : 0;
     }
 
     /**

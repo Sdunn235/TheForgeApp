@@ -3,9 +3,10 @@ import AppCard from '@/components/molecules/AppCard.vue';
 import ConfirmModal from '@/components/molecules/ConfirmModal.vue';
 import LibraryEntry from '@/models/LibraryEntry.js';
 
-// The Entry Designer's form: one spell, item, feat, skill, or effect. Its
-// extra fields come from the kind's fields in entryKinds, so one form
-// makes all five kinds. Like WorldForm it edits its own copy (draft), so
+// The Entry Designer's form: one Library entry of any kind. Its extra
+// fields come from the kind's fields in entryKinds, so one form makes
+// every kind. A field with a showIf only appears when it counts (a feat's
+// Points, only for a points feat). Like WorldForm it edits its own copy (draft), so
 // Cancel changes nothing, and hands the copy up on Save. The preview shows
 // what Players will see: one card, with the badges the entry makes itself.
 export default {
@@ -14,11 +15,9 @@ export default {
     // props:   entry   = the LibraryEntry to edit, or a new one. Copied
     //                    once, when the form appears.
     //          noun    = this World's word for one of the kind ("Program")
-    //          costTerm = this World's word for mana, for the Cost hint
     props: {
         entry: { type: Object, required: true },
         noun: { type: String, required: true },
-        costTerm: { type: String, default: 'Mana (MP)' },
     },
 
     // emits:   save   - Save, with the edited copy
@@ -55,9 +54,7 @@ export default {
         },
 
         hint: function (field) {
-            const range = field.min + ' to ' + field.max;
-
-            return field.id === 'cost' ? range + ' ' + this.costTerm : range;
+            return field.min + ' to ' + field.max;
         },
 
         save: function () {
@@ -92,7 +89,7 @@ export default {
                     </div>
 
                     <!-- One box per field of this kind, built from entryKinds -->
-                    <div v-for="field in draft.kindInfo.fields" :key="field.id" class="mb-3">
+                    <div v-for="field in draft.shownFields" :key="field.id" class="mb-3">
                         <label :for="fieldId(field)" class="form-label">{{ field.label }}</label>
                         <select v-if="field.type === 'select'" :id="fieldId(field)" class="form-select"
                             v-model="draft.details[field.id]">

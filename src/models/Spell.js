@@ -1,4 +1,5 @@
 import Entry from '@/models/Entry.js';
+import World from '@/models/World.js';
 import { spellCatalog } from '@/data/spells.js';
 
 /**
@@ -42,9 +43,9 @@ export default class Spell extends Entry {
     }
 
     /**
-     * @returns {string} "25 Mana".
+     * @returns {string} "25 Mana", in the open World's word ("25 Bandwidth").
      */
     get costLabel() {
-        return this.cost + ' Mana';
+        return this.cost + ' ' + World.current.termLong('mana');
     }
 }

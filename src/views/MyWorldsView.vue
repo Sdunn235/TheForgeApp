@@ -10,6 +10,10 @@ import UserCollection from '@/firebase/UserCollection.js';
 // both lists, because roles come from each World, not the account. It
 // loads from Firestore through the collection classes and shows
 // SkeletonCards while it waits.
+//
+// A home page card sends ?open= (and ?kind=) to say where to go next:
+// with one World to pick from it goes straight there; with more, a banner
+// asks which, and Open on each card goes there instead of the World page.
 export default {
     components: { PageContentHeader, SkeletonCard, WorldCard },
 
@@ -40,6 +44,28 @@ export default {
         // current authUser's, never a copy from when the page opened.
         uid: function () {
             return this.authUser.id;
+        },
+
+        // Where a home page card asked to go: library, forge, editWorld,
+        // or '' for none
+        openTo: function () {
+            return ['library', 'forge', 'editWorld'].includes(this.$route.query.open) ? this.$route.query.open : '';
+        },
+
+        // The banner's and the Open button's words for that place
+        openWords: function () {
+            const words = {
+                library: { banner: 'its Library', button: 'Open Library' },
+                forge: { banner: 'its Forge', button: 'Open Forge' },
+                editWorld: { banner: 'Edit World, to rename its words', button: 'Edit World' },
+            };
+
+            return words[this.openTo] || { banner: '', button: 'Open World' };
+        },
+
+        // The Worlds that place can open in. Only a Creator can edit a World.
+        pickable: function () {
+            return this.openTo === 'editWorld' ? this.created : [...this.created, ...this.playing];
         },
     },
 
@@ -80,6 +106,11 @@ export default {
                 this.requested = requested;
                 this.requestCounts = requestCounts;
                 this.ownerNames = ownerNames;
+
+                // Just one World to pick from: no need to ask
+                if (this.openTo !== '' && this.pickable.length === 1) {
+                    this.$router.replace(this.placeIn(this.pickable[0].id));
+                }
             } catch (problem) {
                 console.error(problem);
                 this.error = 'Your Worlds could not be loaded. Try again in a moment.';
@@ -89,8 +120,25 @@ export default {
             }
         },
 
+        // The page a home card asked for, in one World
+        placeIn: function (worldId) {
+            if (this.openTo === 'library') {
+                return { name: 'library', params: { worldId }, query: { kind: this.$route.query.kind || 'spell' } };
+            }
+
+            return { name: this.openTo, params: { worldId } };
+        },
+
+        // A Player's World can't be edited, so its card opens the World page
         openWorld: function (worldId) {
-            this.$router.push({ name: 'world', params: { worldId } });
+            const canGo = this.openTo !== '' && this.pickable.some((world) => world.id === worldId);
+
+            this.$router.push(canGo ? this.placeIn(worldId) : { name: 'world', params: { worldId } });
+        },
+
+        // Never mind: back to plain My Worlds
+        stopPicking: function () {
+            this.$router.replace({ name: 'worlds' });
         },
 
         // The card goes at once, then the request is taken back. If that
@@ -122,6 +170,17 @@ export default {
             </RouterLink>
         </div>
 
+        <!-- A home page card sent us here to pick a World -->
+        <div v-if="openTo && !loading" class="alert alert-info d-flex flex-wrap align-items-center gap-3" role="status">
+            <span class="flex-grow-1">
+                <template v-if="pickable.length > 0">Pick a World to open {{ openWords.banner }}.</template>
+                <template v-else-if="openTo === 'editWorld'">Only a World's Creator can rename its words. Make a
+                    World of your own with New World.</template>
+                <template v-else>You aren't in a World yet. Make one with New World, or find one to join.</template>
+            </span>
+            <button type="button" class="btn btn-outline-secondary" @click="stopPicking">Never mind</button>
+        </div>
+
         <div v-if="error" class="alert alert-danger d-flex align-items-center gap-3" role="alert">
             <span class="flex-grow-1">{{ error }}</span>
             <button type="button" class="btn btn-outline-danger" @click="load">Try again</button>
@@ -138,7 +197,7 @@ export default {
             <template v-else>
                 <div v-for="world in created" :key="world.id" class="col">
                     <WorldCard :world="world" :role="world.roleFor(uid)" :request-count="requestCounts[world.id]"
-                        @open="openWorld" />
+                        :open-label="openWords.button" @open="openWorld" />
                 </div>
                 <p v-if="created.length === 0" class="col text-body-secondary">
                     No Worlds yet. The anvil is cold: start one with New World.
@@ -156,7 +215,7 @@ export default {
             <template v-else>
                 <div v-for="world in playing" :key="world.id" class="col">
                     <WorldCard :world="world" :role="world.roleFor(uid)" :owner-name="ownerNames[world.ownerId]"
-                        @open="openWorld" />
+                        :open-label="openTo === 'editWorld' ? 'Open World' : openWords.button" @open="openWorld" />
                 </div>
                 <p v-if="playing.length === 0" class="col text-body-secondary">
                     You haven't joined anyone's World yet.

@@ -1,13 +1,10 @@
-// The sample characters the roster starts with every time the app runs
-// (until characters are saved in Firebase, nothing is kept between visits).
-
 // Sample characters, written as the little that makes each one
 // different. buildSampleCharacter (helpers/seed.js) turns a spec into a
 // full Player or Npc using the same model methods the forge does, so a
 // sample cannot describe a skill or item that does not exist.
 export const sampleRoster = [
     {
-        userId: 'sdunn', name: 'Thorin Ironfist', type: 'player', level: 12,
+        name: 'Thorin Ironfist', type: 'player', level: 12,
         stats: { strength: 16, dexterity: 9, constitution: 14, intelligence: 7, wisdom: 8, charisma: 6 },
         skills: { gathering: { mining: 62, lumberjacking: 40 }, oneHandedWeapons: { axeCombat: 71 }, mediumArmor: { chainmail: 55 } },
         abilities: ['richVeins', 'cleave'], feats: ['toughness', 'ironWill'],
@@ -16,7 +13,7 @@ export const sampleRoster = [
         gear: { gearHead: 'ironHelm', gearRightHand: 'handAxe', gearLegs: 'chainmailLeggings' },
     },
     {
-        userId: 'number_one_stunner', name: 'Lyra Dawnsong', type: 'player', level: 8,
+        name: 'Lyra Dawnsong', type: 'player', level: 8,
         stats: { strength: 6, dexterity: 12, constitution: 8, intelligence: 14, wisdom: 11, charisma: 17 },
         skills: { magic: {}, oneHandedWeapons: { daggerCombat: 33 } },
         abilities: [], feats: ['arcaneGift'],
@@ -26,7 +23,7 @@ export const sampleRoster = [
         gear: { gearHead: 'leatherHood', gearLeftHand: 'dagger' },
     },
     {
-        userId: 'maddhatter1113', name: 'Bran Oakenshield', type: 'player', level: 15,
+        name: 'Bran Oakenshield', type: 'player', level: 15,
         stats: { strength: 15, dexterity: 8, constitution: 18, intelligence: 6, wisdom: 10, charisma: 9 },
         skills: { mediumArmor: { chainmail: 80, brigandine: 45 }, oneHandedWeapons: { maceCombat: 58 } },
         abilities: ['linkedRings', 'deflect'], feats: ['toughness'],
@@ -35,7 +32,7 @@ export const sampleRoster = [
         gear: { gearLeftHand: 'woodenShield', gearLegs: 'chainmailLeggings' },
     },
     {
-        userId: 'xzoxzo', name: 'Mira Quickfoot', type: 'player', level: 6,
+        name: 'Mira Quickfoot', type: 'player', level: 6,
         stats: { strength: 7, dexterity: 17, constitution: 9, intelligence: 11, wisdom: 12, charisma: 10 },
         skills: { oneHandedWeapons: { daggerCombat: 64 }, lightArmor: {}, gathering: { foraging: 28 } },
         abilities: ['backstab'], feats: [],
@@ -44,7 +41,7 @@ export const sampleRoster = [
         gear: { gearLeftHand: 'dagger', gearHead: 'leatherHood' },
     },
     {
-        userId: 'unborn', name: 'Sable Vex', type: 'player', level: 20,
+        name: 'Sable Vex', type: 'player', level: 20,
         stats: { strength: 5, dexterity: 10, constitution: 11, intelligence: 19, wisdom: 15, charisma: 13 },
         skills: { magic: {} },
         abilities: [], feats: ['arcaneGift', 'abilityPoints2'],
@@ -98,7 +95,7 @@ export const sampleRoster = [
     // Same User ID as Thorin on purpose — one player, several
     // characters. Only the names have to differ.
     {
-        userId: 'sdunn', name: 'Dain Emberhand', type: 'player', level: 9,
+        name: 'Dain Emberhand', type: 'player', level: 9,
         stats: { strength: 13, dexterity: 10, constitution: 12, intelligence: 9, wisdom: 8, charisma: 7 },
         skills: { gathering: { mining: 48, lumberjacking: 31 }, oneHandedWeapons: { maceCombat: 44 } },
         abilities: ['richVeins'], feats: ['toughness'],
@@ -107,7 +104,7 @@ export const sampleRoster = [
         gear: { gearHead: 'ironHelm' },
     },
     {
-        userId: 'hagrid', name: 'Nessa Dawnsong', type: 'player', level: 7,
+        name: 'Nessa Dawnsong', type: 'player', level: 7,
         stats: { strength: 6, dexterity: 13, constitution: 8, intelligence: 13, wisdom: 12, charisma: 15 },
         skills: { oneHandedWeapons: { daggerCombat: 29 }, magic: {} },
         abilities: [], feats: [],

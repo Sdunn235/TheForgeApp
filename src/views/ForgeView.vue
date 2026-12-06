@@ -19,6 +19,11 @@ import Feat from '@/models/Feat.js';
 import Item from '@/models/Item.js';
 import Effect from '@/models/Effect.js';
 import { addMenu } from '@/helpers/menus.js';
+import SkeletonCard from '@/components/atoms/SkeletonCard.vue';
+import CharacterLibrary from '@/models/CharacterLibrary.js';
+import WorldCollection from '@/firebase/WorldCollection.js';
+import LibraryCollection from '@/firebase/LibraryCollection.js';
+import CharacterCollection from '@/firebase/CharacterCollection.js';
 
 // The forge: building or editing one character over six steps.
 //
@@ -38,6 +43,7 @@ export default {
         ConfirmModal,
         EntryPanel,
         RangeSlider,
+        SkeletonCard,
         SkillCard,
         SpellCard,
         StatCard,
@@ -48,23 +54,32 @@ export default {
         tooltip: vTooltip,
     },
 
-    // inject:  From App.vue's provide. The roster is read to find the
-    //          character being edited; saving goes back through App,
-    //          which owns the roster.
-    inject: ['roster', 'saveToRoster'],
+    // props:   worldId = from the address (/worlds/:worldId/forge).
+    props: {
+        worldId: { type: String, required: true },
+    },
+
+    // inject:  From App.vue's provide. authUser = who is logged in.
+    inject: ['authUser'],
 
     // data:    The character being built, and this page's own wording.
     data: function () {
         return {
+            // loading = true until the World, its Library and the character are in
+            loading: true,
+            error: '',
+            world: null,
+
             // The six steps of the form, in order. The tracker dots and the
             // step panels both read this, so adding a step is one entry here.
+            // termKey = the World term that names the step (stepLabel)
             steps: [
                 { id: 'character', label: 'Character' },
-                { id: 'stats', label: 'Stats' },
-                { id: 'skills', label: 'Skills' },
-                { id: 'abilities', label: 'Abilities' },
-                { id: 'spells', label: 'Spells' },
-                { id: 'items', label: 'Items' },
+                { id: 'stats', label: 'Stats', termKey: 'attributes' },
+                { id: 'skills', label: 'Skills', termKey: 'skills' },
+                { id: 'abilities', label: 'Abilities', termKey: 'abilities' },
+                { id: 'spells', label: 'Spells', termKey: 'spells' },
+                { id: 'items', label: 'Items', termKey: 'items' },
             ],
 
             // Which step is showing. 0 is the first one.
@@ -72,7 +87,7 @@ export default {
 
             // The character being built or edited. A new one starts as a
             // Player; the radio on step 1 can turn it into an Npc. Its id is
-            // null until the roster saves it (models/Roster.js save).
+            // null until Firestore saves it.
             character: new Player(),
 
             // The type ids, from the classes, so 'player' is never typed here
@@ -86,12 +101,6 @@ export default {
                 text: '',
                 kind: 'alert-success',
             },
-
-            // The ⋮ on each ability. It never changes, so it is data. Edit
-            // goes to "#" until the design pages exist.
-            abilityMenu: [
-                { action: 'edit', label: 'Edit', href: '#', icon: 'bi bi-pencil-square' },
-            ],
 
             // Hover text for the Level label. HP/MP/SP keep theirs on Character.VITALS.
             levelTooltip: 'Overall experience. Every ceiling below is worked out from this and your attributes.',
@@ -119,15 +128,34 @@ export default {
             leaveTo: '',
             leaveApproved: false,
 
-            // Rules and lists the template reads. Never changed, so no copies.
+            // The creature types. Set again in load(), once the World's
+            // pack is in use (a Cyberpunk World has corporates, not fey).
             npcTypes: Npc.TYPES,
+
+            // Rules and lists the template reads. Never changed, so no copies.
             levelRange: Character.LEVEL,
             featsPerLevel: Feat.PER_LEVEL,
+            abilityPoints: Character.ABILITY_POINTS,
             itemQtyRange: Item.QTY,
         };
     },
 
     computed: {
+        // --- Who is here ----------------------------------------------------
+
+        uid: function () {
+            return this.authUser.id;
+        },
+
+        isMember: function () {
+            return this.world !== null && this.world.isMember(this.uid);
+        },
+
+        // Only the Creator makes NPCs (the rules check it too)
+        isCreator: function () {
+            return this.world !== null && this.world.isCreator(this.uid);
+        },
+
         // --- Character ----------------------------------------------------
 
         // The Player / NPC radio. A Player and an Npc are different classes,
@@ -161,20 +189,20 @@ export default {
             return [
                 {
                     kind: 'buff',
-                    title: 'Buffs',
+                    title: this.t('buffs'),
                     badgeClass: Effect.KINDS.buff.badgeClass,
-                    addLabel: 'Add a buff',
-                    emptyLabel: 'No buffs active.',
-                    addItems: addMenu('Add a buff', this.character.availableEffects('buff')),
+                    addLabel: 'Add ' + this.one('buffs').toLowerCase(),
+                    emptyLabel: 'No ' + this.t('buffs').toLowerCase() + ' active.',
+                    addItems: addMenu('Add ' + this.one('buffs').toLowerCase(), this.character.availableEffects('buff')),
                     effects: this.character.effectsOfKind('buff'),
                 },
                 {
                     kind: 'debuff',
-                    title: 'Debuffs',
+                    title: this.t('debuffs'),
                     badgeClass: Effect.KINDS.debuff.badgeClass,
-                    addLabel: 'Add a debuff',
-                    emptyLabel: 'No debuffs active.',
-                    addItems: addMenu('Add a debuff', this.character.availableEffects('debuff')),
+                    addLabel: 'Add ' + this.one('debuffs').toLowerCase(),
+                    emptyLabel: 'No ' + this.t('debuffs').toLowerCase() + ' active.',
+                    addItems: addMenu('Add ' + this.one('debuffs').toLowerCase(), this.character.availableEffects('debuff')),
                     effects: this.character.effectsOfKind('debuff'),
                 },
             ];
@@ -184,7 +212,7 @@ export default {
 
         // The + beside "Skills": the categories the character doesn't have yet
         categoryMenu: function () {
-            return addMenu('Choose a category', this.character.availableCategories);
+            return addMenu('Choose ' + this.one('categories').toLowerCase(), this.character.availableCategories);
         },
 
         // --- Feats --------------------------------------------------------
@@ -205,7 +233,7 @@ export default {
 
         // The Inventory + menu: every catalog item not already carried
         itemMenu: function () {
-            return addMenu('Choose an item', this.character.availableItems);
+            return addMenu('Choose ' + this.one('items').toLowerCase(), this.character.availableItems);
         },
     },
 
@@ -215,13 +243,26 @@ export default {
         // Each step's Save submits the form. The browser has already checked
         // required fields by the time this runs. An overspent stat pool is
         // the one thing it can't check for us. The last step asks first.
+        // Ability points can run over too, if the level drops or a points
+        // feat is taken away.
         nextStep: function () {
             const left = this.character.statPointsLeft;
+            const abilitiesLeft = this.character.abilityPointsLeft;
 
             if (left < 0) {
                 this.message.kind = 'alert-danger';
-                this.message.text = 'You are ' + Math.abs(left)
-                    + ' stat points over budget. Lower a stat before moving on.';
+                this.message.text = 'You are ' + Math.abs(left) + ' ' + this.one('attributes').toLowerCase()
+                    + ' points over budget. Lower one before moving on.';
+
+                return;
+            }
+
+            if (abilitiesLeft < 0) {
+                const word = this.one('abilities').toLowerCase();
+
+                this.message.kind = 'alert-danger';
+                this.message.text = 'You are ' + Math.abs(abilitiesLeft) + ' ' + word
+                    + ' points over budget. Unlearn a ' + word + ' on the ' + this.t('abilities') + ' step before moving on.';
 
                 return;
             }
@@ -274,18 +315,57 @@ export default {
 
         // "Step 3, Skills": what a screen reader announces for a dot
         dotLabel: function (step, index) {
-            return 'Step ' + (index + 1) + ', ' + step.label;
+            return 'Step ' + (index + 1) + ', ' + this.stepLabel(step);
+        },
+
+        // A step's name in this World's words ("Programs", not "Spells")
+        stepLabel: function (step) {
+            return step.termKey === undefined ? step.label : this.t(step.termKey);
+        },
+
+        // --- This World's words -------------------------------------------
+
+        // t('spells') = "Programs" in a Cyberpunk World. one('spells') = "Program".
+        t: function (key) {
+            return this.world === null ? '' : this.world.term(key);
+        },
+
+        one: function (key) {
+            return this.world === null ? '' : this.world.termOne(key);
         },
 
         // --- Saving and loading -------------------------------------------
-        //
-        // The form edits a COPY (clone) of a saved character, and saves a
-        // copy of the form. So the roster never shares an object with the
-        // form, and nothing changes in the roster until Save.
+
+        // Opening the forge: the World first (are you in it?), then its
+        // Library, so every + menu offers this World's entries (a Player's
+        // has no hidden ones). Then the character the address asks for.
+        load: async function () {
+            this.loading = true;
+            this.error = '';
+
+            try {
+                this.world = await WorldCollection.getWorld(this.worldId);
+
+                if (!this.isMember) {
+                    return;
+                }
+
+                CharacterLibrary.use(await LibraryCollection.entries(this.worldId, this.isCreator), this.world);
+                this.npcTypes = Npc.TYPES;
+
+                await this.loadCharacter(this.$route.query.id);
+            } catch (problem) {
+                console.error(problem);
+                this.error = 'The forge could not be loaded. Try again in a moment.';
+            } finally {
+                this.loading = false;
+            }
+        },
 
         // Start a blank character, then, if the address asks for one
-        // (/forge?id=3), load a copy of that saved character to edit.
-        loadCharacter: function (id) {
+        // (?id=abc123 from the roster), load that saved character to edit.
+        // It comes fresh from Firestore, so the form never shares it.
+        loadCharacter: async function (id) {
             this.character = new Player();
             this.currentStep = 0;
             this.message.text = '';
@@ -294,30 +374,49 @@ export default {
                 return;
             }
 
-            // The address bar only holds text ("3"); saved ids are numbers (3)
-            const wanted = Number(id);
-            const found = this.roster.find(wanted);
+            let found = null;
 
-            if (found === undefined) {
+            // The rules refuse someone else's character, so a refusal and
+            // a missing one get the same answer
+            try {
+                found = await CharacterCollection.getCharacter(this.worldId, id);
+            } catch (problem) {
+                console.error(problem);
+            }
+
+            if (found === null) {
                 this.message.kind = 'alert-danger';
-                this.message.text = 'No saved character with ID ' + wanted + '.';
+                this.message.text = 'There is no character of yours with that ID.';
 
                 return;
             }
 
-            this.character = found.clone();
+            this.character = found;
 
             this.message.kind = 'alert-success';
-            this.message.text = 'Editing "' + found.name + '" (' + found.id
-                + '). Saving will update the roster entry.';
+            this.message.text = 'Editing "' + found.name + '". Saving will update it in the roster.';
         },
 
-        // The save pop-up said yes. App saves a copy into the roster and
-        // hands back its id, then the form starts a blank character.
-        saveCharacter: function () {
-            const savedId = this.saveToRoster(this.character.clone());
-            const text = 'Character "' + this.character.name + '" (' + savedId
-                + ') saved to the roster. Starting a new character.';
+        // The save pop-up said yes. A new character belongs to whoever
+        // forged it; an edit keeps its owner. Then a blank form.
+        saveCharacter: async function () {
+            if (this.character.id === null) {
+                this.character.ownerId = this.uid;
+            }
+
+            this.character.savedAt = new Date().toISOString();
+
+            try {
+                await CharacterCollection.saveCharacter(this.worldId, this.character);
+            } catch (problem) {
+                console.error(problem);
+                this.message.kind = 'alert-danger';
+                this.message.text = 'The character could not be saved. Try again in a moment.';
+
+                return;
+            }
+
+            const text = 'Character "' + this.character.name + '" saved to the roster. Starting a new character.';
 
             if (this.$route.query.id === undefined) {
                 this.loadCharacter(undefined);
@@ -332,7 +431,7 @@ export default {
             // leave pop-up doesn't ask. replace() hands back a promise; .then
             // runs once the move is done (and the blank form is loaded).
             this.leaveApproved = true;
-            this.$router.replace({ name: 'forge' }).then(() => {
+            this.$router.replace({ name: 'forge', params: { worldId: this.worldId } }).then(() => {
                 this.message.kind = 'alert-success';
                 this.message.text = text;
             });
@@ -343,7 +442,8 @@ export default {
         // Let the move through once the player has said yes; otherwise
         // remember where they were going, ask, and stay for now.
         guardLeave: function (to) {
-            if (this.leaveApproved) {
+            // Nothing to lose while it loads, or when you're not in this World
+            if (this.leaveApproved || !this.isMember) {
                 this.leaveApproved = false;
 
                 return true;
@@ -369,7 +469,7 @@ export default {
         // A category's ⋮: the skills it can still add, then Remove.
         // A method, not computed, because each category has its own list.
         skillCategoryMenu: function (category) {
-            const menu = addMenu('Add a skill', this.character.availableSkills(category), {
+            const menu = addMenu('Add ' + this.one('skills').toLowerCase(), this.character.availableSkills(category), {
                 empty: 'Nothing left to add',
             });
 
@@ -396,9 +496,19 @@ export default {
             return blockers.length === 0 ? ability.description : 'Needs ' + blockers.join(', ');
         },
 
+        // The Creator's ⋮ on an ability: edit it in the Entry Designer.
+        // Leaving asks first, like any other way out of the forge.
+        abilityMenu: function (ability) {
+            return [{
+                label: 'Edit in the Library',
+                icon: 'bi bi-pencil-square',
+                to: { name: 'editEntry', params: { worldId: this.worldId, kind: 'ability', entryId: ability.id } },
+            }];
+        },
+
         // A school's + menu: the spells it could still add
         spellMenu: function (school) {
-            return addMenu('Add a spell', this.character.availableSpells(school));
+            return addMenu('Add ' + this.one('spells').toLowerCase(), this.character.availableSpells(school));
         },
     },
 
@@ -420,10 +530,10 @@ export default {
         },
     },
 
-    // mounted:     Load whatever the address asks for (?id=3 from the
-    //              roster), or a blank character.
-    mounted: function () {
-        this.loadCharacter(this.$route.query.id);
+    // created:     Load the World, its Library, and whatever the address
+    //              asks for (?id= from the roster), or a blank character.
+    created: function () {
+        this.load();
     },
 
     // beforeRouteLeave:   The router asks before leaving this page, by any
@@ -434,9 +544,10 @@ export default {
         return this.guardLeave(to);
     },
 
-    // beforeRouteUpdate:  Same page, new address: /forge?id=3 → /forge (the
-    //                     navbar's Forge link while editing). Same question;
-    //                     on yes, load what the new address asks for.
+    // beforeRouteUpdate:  Same page, new address: ?id=abc123 → no id (the
+    //                     browser's Back button, or Save clearing ?id=).
+    //                     Same question; on yes, load what the new address
+    //                     asks for.
     beforeRouteUpdate: function (to) {
         const allowed = this.guardLeave(to);
 
@@ -451,9 +562,26 @@ export default {
 
 <template>
     <div class="container text-start">
+        <div v-if="loading" aria-busy="true">
+            <SkeletonCard :lines="6" />
+        </div>
+
+        <div v-else-if="error" class="alert alert-danger d-flex align-items-center gap-3" role="alert">
+            <span class="flex-grow-1">{{ error }}</span>
+            <button type="button" class="btn btn-outline-danger" @click="load">Try again</button>
+        </div>
+
+        <div v-else-if="!isMember" class="alert alert-warning" role="alert">
+            <p class="mb-2">{{ world === null ? 'There is no World here.' : 'You are not in this World yet.' }}</p>
+            <RouterLink :to="{ name: 'worlds' }">Back to My Worlds</RouterLink>
+        </div>
+
         <!-- No page heading: the Character Design card names the page -->
-        <div class="card mb-3">
+        <div v-else class="card mb-3">
             <div class="card-body">
+                <RouterLink class="d-inline-block mb-2" :to="{ name: 'world', params: { worldId } }">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to {{ world.name }}
+                </RouterLink>
                 <h3 class="card-title display-3">Character Design</h3>
                 <p class="mb-4 text-dark display-6">Build your character from the ground up.</p>
 
@@ -505,7 +633,7 @@ export default {
                             class="position-absolute top-0 translate-middle btn rounded-pill step-dot"
                             :class="index <= currentStep ? 'btn-primary' : 'btn-secondary'"
                             :style="{ left: dotLeft(index) }" :aria-label="dotLabel(step, index)"
-                            :disabled="stepDisabled(index)" @click="goToStep(index)" v-tooltip="step.label">
+                            :disabled="stepDisabled(index)" @click="goToStep(index)" v-tooltip="stepLabel(step)">
                             {{ index + 1 }}
                         </button>
                     </div>
@@ -513,7 +641,7 @@ export default {
                     <!-- ===== Step 1: Character ===== -->
                     <div class="character-step" v-show="currentStep === 0">
                         <h3>Character Information</h3>
-                        <p class="mb-4 text-body-secondary">Character Needs ID and name before creation.</p>
+                        <p class="mb-4 text-body-secondary">Give your character a name before moving on.</p>
 
                         <div class="mb-3">
                             <label for="characterName" class="form-label">Character Name</label>
@@ -521,7 +649,7 @@ export default {
                                 placeholder="Enter Character Name" v-model="character.name" required>
                         </div>
 
-                        <fieldset class="mb-3">
+                        <fieldset class="mb-3" v-if="isCreator">
                             <legend class="form-label">Character Type</legend>
                             <div class="form-check">
                                 <input class="form-check-input" type="radio" name="characterType" id="playerCharacter"
@@ -535,14 +663,9 @@ export default {
                             </div>
                         </fieldset>
 
-                        <!-- Only one of these exists at a time, so the unused one
-                            can't block validation the way a hidden required field would -->
-                        <div class="mb-3" v-if="character.type === types.player">
-                            <label for="userId" class="form-label">User ID</label>
-                            <input class="form-control" type="text" id="userId" placeholder="Enter User ID"
-                                v-model="character.userId" required>
-                        </div>
-                        <div class="mb-3" v-else>
+                        <!-- Only an NPC has this. v-if, not v-show, so a Player's form
+                            isn't blocked by a hidden required field -->
+                        <div class="mb-3" v-if="character.type === types.npc">
                             <label for="npcType" class="form-label">Creature Type</label>
                             <select class="form-select" id="npcType" v-model="character.npcType" required>
                                 <option v-for="(kind, id) in npcTypes" :key="id" :value="id">{{ kind.label }}</option>
@@ -554,14 +677,14 @@ export default {
 
                     <!-- ===== Step 2: Stats ===== -->
                     <div class="character-step" v-show="currentStep === 1">
-                        <h3>Build Character Stats</h3>
+                        <h3>Build Character {{ t('attributes') }}</h3>
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">Available Stat Points:
+                            <label class="form-label fw-semibold">Available {{ one('attributes') }} Points:
                                 <BudgetBadge :left="character.statPointsLeft" />
                             </label>
                             <p class="mb-3 text-body-secondary">
-                                Choose a value from 1 to 20 for each ability. Spend these across the six attributes
-                                below.
+                                Choose a value from 1 to 20 for each one. Spend these points across the six
+                                {{ t('attributes').toLowerCase() }} below.
                             </p>
                         </div>
 
@@ -571,16 +694,16 @@ export default {
                             </div>
                         </div>
 
-                        <StepNav save-label="Save Stats" @back="goBack" />
+                        <StepNav :save-label="'Save ' + t('attributes')" @back="goBack" />
                     </div>
 
                     <!-- ===== Step 3: Skills ===== -->
                     <div class="character-step" v-show="currentStep === 2">
                         <div class="d-flex align-items-center gap-2 mb-3">
-                            <h3 class="card-title mb-0">Skills</h3>
+                            <h3 class="card-title mb-0">{{ t('skills') }}</h3>
                             <!-- Offers only the categories the character doesn't
                                 have, so it empties as the list fills -->
-                            <ActionMenu variant="add" label="Add skill category" :items="categoryMenu"
+                            <ActionMenu variant="add" :label="'Add ' + one('categories').toLowerCase()" :items="categoryMenu"
                                 empty-text="Every category added" @select="character.addCategory($event.entry)" />
                         </div>
 
@@ -610,16 +733,16 @@ export default {
                             </p>
                         </div>
 
-                        <StepNav save-label="Save Skills" @back="goBack" />
+                        <StepNav :save-label="'Save ' + t('skills')" @back="goBack" />
                     </div>
 
                     <!-- ===== Step 4: Abilities & Feats ===== -->
                     <div class="character-step" v-show="currentStep === 3">
-                        <h3 class="card-title mb-2">Abilities &amp; Feats</h3>
+                        <h3 class="card-title mb-2">{{ t('abilities') }} &amp; {{ t('feats') }}</h3>
 
                         <!-- Feats: a collapsing panel like the rest of the forge -->
                         <div class="accordion mb-3">
-                            <AccordionPanel id="feats" title="Feats">
+                            <AccordionPanel id="feats" :title="t('feats')">
                                 <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
                                     <span class="badge bg-primary">Level {{ character.level }}</span>
                                     <span class="badge badge-value">Earned {{ character.featsEarned }}</span>
@@ -636,7 +759,8 @@ export default {
                                     </div>
                                 </div>
                                 <div id="featCountHelp" class="form-text mb-3">
-                                    One feat every {{ featsPerLevel }} levels. You may take more, never fewer.
+                                    One {{ one('feats').toLowerCase() }} every {{ featsPerLevel }} levels. You may take
+                                    more, never fewer.
                                 </div>
 
                                 <EntryPanel title="Current Feats" :entries="character.feats.items" :add-items="featMenu"
@@ -646,6 +770,21 @@ export default {
                                     @remove="character.removeFeat($event)" />
                             </AccordionPanel>
                         </div>
+
+                        <!-- Ability points: each learned ability uses one -->
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                            <span class="form-label fw-semibold mb-0">{{ one('abilities') }} Points:
+                                <BudgetBadge :left="character.abilityPointsLeft">{{ character.abilities.length }} / {{
+                                    character.abilityPointsBudget }}
+                                </BudgetBadge>
+                            </span>
+                        </div>
+                        <p class="form-text mb-3">
+                            {{ abilityPoints.base }} to start, 1 more every {{ abilityPoints.perLevels }} levels, plus
+                            what any "{{ one('abilities') }} Points" {{ one('feats').toLowerCase() }} gives. Each
+                            {{ one('abilities').toLowerCase() }} you learn uses one, once its
+                            {{ one('skills').toLowerCase() }} has enough points.
+                        </p>
 
                         <!-- Abilities. The same categories and skills as the Skills
                             step: one list, two views, so they can't disagree. -->
@@ -665,11 +804,12 @@ export default {
                                                 :tooltip="abilityTitle(skill, ability)"
                                                 @toggle="character.toggleAbility(skill, ability)">
                                                 {{ ability.name }}</ToggleButton>
-                                            <ActionMenu :label="'Actions for ' + ability.name" :items="abilityMenu" />
+                                            <ActionMenu v-if="isCreator" :label="'Actions for ' + ability.name"
+                                                :items="abilityMenu(ability)" />
                                         </span>
 
                                         <span class="text-body-secondary" v-if="skill.abilities.length === 0">
-                                            No abilities for this skill yet.
+                                            Nothing unlocks from this {{ one('skills').toLowerCase() }} yet.
                                         </span>
                                     </div>
                                 </template>
@@ -684,7 +824,7 @@ export default {
                             </p>
                         </div>
 
-                        <StepNav save-label="Save Abilities" @back="goBack" />
+                        <StepNav :save-label="'Save ' + t('abilities')" @back="goBack" />
                     </div>
 
                     <!-- ===== Step 5: Spells ===== -->
@@ -692,14 +832,15 @@ export default {
                         <!-- The eight schools belong to the world, so there is
                             nothing to add or remove here: only which spells in
                             them the character carries -->
-                        <h3 class="card-title">Spells</h3>
+                        <h3 class="card-title">{{ t('spells') }}</h3>
                         <p class="mb-3 text-body-secondary">
-                            Spells are grouped by school of magic. Click Learn to add a spell to your spellbook.
+                            {{ t('spells') }} are grouped by {{ one('schools').toLowerCase() }}. Click Learn to add one
+                            to your spellbook.
                         </p>
 
                         <!-- How much the spellbook holds: Intelligence + Level -->
                         <div class="d-flex align-items-center gap-2 mb-4">
-                            <span class="form-label fw-semibold mb-0">Spells known:
+                            <span class="form-label fw-semibold mb-0">{{ t('spells') }} known:
                                 <BudgetBadge :left="character.spellsLeft">{{ character.learnedSpells.length }} / {{
                                     character.spellsKnown }}
                                 </BudgetBadge>
@@ -710,7 +851,7 @@ export default {
                             <AccordionPanel v-for="school in character.spellSchools" :key="school.id"
                                 :id="'spell-' + school.id" :title="school.name">
                                 <template #menu>
-                                    <ActionMenu variant="add" :label="'Add a spell to ' + school.name"
+                                    <ActionMenu variant="add" :label="'Add to ' + school.name"
                                         :items="spellMenu(school)" empty-text="Nothing left to add"
                                         @select="character.addSpell(school, $event.entry)" />
                                 </template>
@@ -725,19 +866,19 @@ export default {
 
                                     <div class="col" v-if="school.count === 0">
                                         <p class="text-body-secondary mb-0">
-                                            No spells here yet. Use this school's + to add one.
+                                            Nothing here yet. Use the + to add one.
                                         </p>
                                     </div>
                                 </div>
                             </AccordionPanel>
                         </div>
 
-                        <StepNav save-label="Save Spells" @back="goBack" />
+                        <StepNav :save-label="'Save ' + t('spells')" @back="goBack" />
                     </div>
 
                     <!-- ===== Step 6: Items ===== -->
                     <div class="character-step" v-show="currentStep === 5">
-                        <h3 class="card-title">Items</h3>
+                        <h3 class="card-title">{{ t('items') }}</h3>
                         <p class="mb-4 text-body-secondary">
                             Equip gear on the left. Manage your inventory on the right. A slot only offers what you are
                             carrying, so pick something up before you can put it on.

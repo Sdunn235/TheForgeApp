@@ -3,7 +3,7 @@ import ChoiceGroup from '@/components/molecules/ChoiceGroup.vue';
 import ConfirmModal from '@/components/molecules/ConfirmModal.vue';
 import TermEditor from '@/components/molecules/TermEditor.vue';
 import World from '@/models/World.js';
-import { genres } from '@/data/genres.js';
+import { genres, termSections } from '@/data/genres.js';
 
 // Makes a new World or edits one: name, description, genre, and the
 // renamed terms. It edits its own copy (draft), so Cancel leaves the real
@@ -27,18 +27,26 @@ export default {
     // data:    draft        = the copy being edited. new World(...) copies,
     //                         the same way a character gets its own Entry.
     //          termLabels   = the app's own words, which label each box
+    //          termSections = the terms in groups (Library, Vitals,
+    //                         Attributes), each with a heading
     //          genreOptions = ChoiceGroup's buttons, built from genres.js
     //          deleteConfirmed = the Creator said yes to Delete World
     data: function () {
         return {
             draft: new World(this.world),
             termLabels: genres.fantasy.terms,
+            termSections: termSections,
             genreOptions: Object.values(genres).map((genre) => ({ id: genre.id, label: genre.name })),
             deleteConfirmed: false,
         };
     },
 
     computed: {
+        // The starter pack's name ("Fantasy"). Pack ids are genre ids.
+        packName: function () {
+            return (genres[this.draft.pack] || genres.fantasy).name;
+        },
+
         // A World with no id has never been saved
         isNew: function () {
             return this.world.id === null;
@@ -95,6 +103,8 @@ export default {
                         @update:model-value="draft.applyGenre($event)" />
                     <p class="small text-body-secondary mt-2 mb-0">
                         A genre fills in words to start. Words you renamed stay when you switch.
+                        <template v-if="isNew">It also picks the starter content the Library begins with.</template>
+                        <template v-else>The Library keeps the {{ packName }} starter content this World was made with.</template>
                     </p>
                 </div>
                 <div class="col-lg-5">
@@ -102,9 +112,14 @@ export default {
                         terms" before each box in the group -->
                     <fieldset class="card p-3 bg-light border-primary-subtle shadow-sm">
                         <legend class="h5 mb-1">Rename the terms</legend>
-                        <p class="small text-body-secondary">The whole World uses these words.</p>
-                        <TermEditor v-for="(label, key) in termLabels" :key="key" :id="'term-' + key" :label="label"
-                            v-model="draft.terms[key]" />
+                        <p class="small text-body-secondary">The whole World uses these words: the Library,
+                            the Forge, and the Roster. Keep a short name in brackets for the vitals ("Mana (MP)"):
+                            it is what the bars and badges show.</p>
+                        <template v-for="section in termSections" :key="section.title">
+                            <h3 class="h6 fw-bold mt-2">{{ section.title }}</h3>
+                            <TermEditor v-for="key in section.keys" :key="key" :id="'term-' + key"
+                                :label="termLabels[key]" v-model="draft.terms[key]" />
+                        </template>
                     </fieldset>
                 </div>
             </div>

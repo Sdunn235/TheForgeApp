@@ -4,6 +4,7 @@ import LibraryTable from '@/components/organisms/LibraryTable.vue';
 import PageContentHeader from '@/components/molecules/PageContentHeader.vue';
 import LibraryCollection from '@/firebase/LibraryCollection.js';
 import WorldCollection from '@/firebase/WorldCollection.js';
+import CharacterLibrary from '@/models/CharacterLibrary.js';
 import { entryKindOrder, entryKinds } from '@/data/entryKinds.js';
 
 // A World's Library: one tab per kind (named with the World's own terms),
@@ -29,6 +30,8 @@ export default {
     //          entries       = every entry this person may see, all kinds
     //          search        = what's in the search box
     //          pendingDelete = the entry the delete pop-up is asking about
+    //          blocked       = why the last Delete was refused (a group
+    //                          that still has something in it), or ''
     data: function () {
         return {
             loading: true,
@@ -37,6 +40,7 @@ export default {
             entries: [],
             search: '',
             pendingDelete: null,
+            blocked: '',
         };
     },
 
@@ -98,6 +102,14 @@ export default {
         shelvesBare: function () {
             return this.isCreator && !this.loading && this.entries.length === 0;
         },
+
+        // One empty tab in a Library that has other things (a World made
+        // before schools were Library entries, or a tab the Creator
+        // emptied): offer that kind's starter entries
+        tabBare: function () {
+            return this.isCreator && !this.loading && !this.shelvesBare
+                && !this.entries.some((entry) => entry.kind === this.activeKind);
+        },
     },
 
     created: function () {
@@ -126,6 +138,7 @@ export default {
                 }
 
                 this.entries = await LibraryCollection.entries(this.worldId, this.isCreator);
+                this.useLibrary();
             } catch (problem) {
                 console.error(problem);
                 this.error = 'The Library could not be loaded. Try again in a moment.';
@@ -134,9 +147,16 @@ export default {
             }
         },
 
+        // The School and Category columns name this World's own groups,
+        // and the labels use its words. Called again after every change.
+        useLibrary: function () {
+            CharacterLibrary.use(this.entries, this.world);
+        },
+
         // replace, not push: switching tabs shouldn't fill the Back button
         pickTab: function (kind) {
             this.search = '';
+            this.blocked = '';
             this.$router.replace({ query: { kind } });
         },
 
@@ -162,13 +182,29 @@ export default {
                 copy.id = await LibraryCollection.saveEntry(this.worldId, copy);
                 this.entries.push(copy);
                 this.entries.sort((first, second) => first.name.localeCompare(second.name));
+                this.useLibrary();
             } catch (problem) {
                 console.error(problem);
                 this.error = 'The copy could not be saved. Try again in a moment.';
             }
         },
 
+        // A group (or a skill) with something still in it can't go: what's
+        // in it would point at nothing. Say what is in the way instead.
         askDelete: function (entry) {
+            const inside = entry.usedBy(this.entries);
+
+            if (inside.length > 0) {
+                const what = this.world.term(entryKinds[inside[0].kind].termKey).toLowerCase();
+
+                this.blocked = entry.name + ' still has ' + inside.length + ' ' + what + ' in it ('
+                    + inside.slice(0, 3).map((held) => held.name).join(', ') + (inside.length > 3 ? '...' : '')
+                    + '). Move them somewhere else or delete them first.';
+
+                return;
+            }
+
+            this.blocked = '';
             this.pendingDelete = entry;
             this.$refs.deleteModal.open();
         },
@@ -176,6 +212,7 @@ export default {
         confirmDelete: async function () {
             const entry = this.pendingDelete;
             this.entries = this.entries.filter((saved) => saved.id !== entry.id);
+            this.useLibrary();
 
             try {
                 await LibraryCollection.deleteEntry(this.worldId, entry.id);
@@ -185,12 +222,17 @@ export default {
             }
         },
 
-        addStarters: async function () {
+        // kind = only that tab's kind, and only the ones missing. Left
+        // out (bare shelves): everything.
+        addStarters: async function (kind = null) {
             this.loading = true;
 
             try {
-                await LibraryCollection.addStarterEntries(this.worldId);
+                const haveIds = this.entries.map((entry) => entry.id);
+
+                await LibraryCollection.addStarterEntries(this.worldId, this.world.pack, kind, haveIds);
                 this.entries = await LibraryCollection.entries(this.worldId, true);
+                this.useLibrary();
             } catch (problem) {
                 console.error(problem);
                 this.error = 'The starter entries could not be added. Try again in a moment.';
@@ -231,7 +273,19 @@ export default {
             <div v-if="shelvesBare" class="alert alert-secondary d-flex flex-wrap align-items-center gap-3">
                 <span class="flex-grow-1">The shelves are bare. Start from the starter library, or make each entry
                     yourself.</span>
-                <button type="button" class="btn btn-primary" @click="addStarters">Add the starter entries</button>
+                <button type="button" class="btn btn-primary" @click="addStarters()">Add the starter entries</button>
+            </div>
+
+            <div v-if="tabBare" class="alert alert-secondary d-flex flex-wrap align-items-center gap-3">
+                <span class="flex-grow-1">No {{ world.term(kindInfo.termKey).toLowerCase() }} yet. Start from the
+                    starter ones, or make each one yourself.</span>
+                <button type="button" class="btn btn-primary" @click="addStarters(activeKind)">
+                    Add the starter {{ world.term(kindInfo.termKey).toLowerCase() }}</button>
+            </div>
+
+            <div v-if="blocked" class="alert alert-warning alert-dismissible" role="alert">
+                {{ blocked }}
+                <button type="button" class="btn-close" aria-label="Close" @click="blocked = ''"></button>
             </div>
 
             <!-- Tabs: role="tablist" so a screen reader announces them as tabs -->

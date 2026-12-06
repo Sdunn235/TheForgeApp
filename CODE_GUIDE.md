@@ -2244,6 +2244,10 @@ radio: everything shared comes across, and the User ID is left behind.
 
 ### Where the roster lives now (storage off)
 
+> **Replaced in Lesson 12:** characters are saved in Firestore inside their
+> World now. See "Characters inside a World" in section 19. This is how 4.0
+> worked.
+
 ```
 App.vue   data: roster = buildSampleRoster()      ← owns it
           provide: roster, saveToRoster, deleteFromRoster
@@ -2895,6 +2899,218 @@ version, so no page changes:
   undone by the save. The sample WorldsApi now works the same way (and a
   test proves the approved Player stays).
 
+### Characters inside a World (Lesson 12, B-71)
+
+```
+World page ──Forge a character──▶ /worlds/:worldId/forge   (?id= to edit one)
+           ──View roster───────▶ /worlds/:worldId/roster
+```
+
+Both pages load the same way the Library does, one step at a time:
+
+1. **The World** (`WorldCollection.getWorld`). Not in it? The page says so
+   and stops.
+2. **Its Library** (`LibraryCollection.entries`), handed to
+   `CharacterLibrary.use(entries, world.pack)`. From then on every name,
+   + menu, school and creature type comes from this World.
+3. **The characters**: the Forge reads one (`getCharacter`) if the address
+   has `?id=`, and the Roster reads all I'm allowed to see (`charactersFor`).
+
+- **Saving.** A new character gets `ownerId = me` and `savedAt = now`, then
+  `CharacterCollection.saveCharacter`. No id yet means `addDoc` (Firestore
+  makes the id), and an id means `setDoc` over the same document. I don't
+  `clone()` the form anymore: that was so the in-memory roster never shared
+  an object with the form, and Firestore saves plain data (`toFirestore()`),
+  so nothing is shared.
+- **Who sees what.** The Creator sees every character, a Player only their
+  own (the query says `ownerId == me`, or the rules refuse it). Only the
+  Creator sees the Player / NPC choice. Only the owner gets **Edit**, because
+  the rules only let the owner change a character. The Creator can still
+  delete any of them.
+- **The typed User ID is gone.** It stood in for accounts. Now every
+  character has its owner's account id, and the Roster shows that person's
+  display name (`UserCollection.displayNames`) and can search by Owner.
+- **The Roster model** kept its search and sort, but not `save()`: Firestore
+  hands out the ids now. **Newest** sorts by `savedAt`, because an ISO date
+  (`2026-12-05T21:14:00Z`) sorts correctly as plain text, and Firestore ids
+  (`tQJIz4bC...`) don't count up.
+- **App.vue** only hands down who is logged in now. The roster,
+  `saveToRoster` and `deleteFromRoster` are gone.
+
+### Starter packs: content for every genre (B-76)
+
+Before this, every genre got the Fantasy content, and Cyberpunk only renamed
+the tabs. Now each genre has its own **starter pack**, the same size as
+Fantasy:
+
+| Part | Fantasy | Cyberpunk | Post-Apocalyptic | Gothic Horror |
+|---|---|---|---|---|
+| spell groups (8 × 5) | schools | program types | mutation strains | occult traditions |
+| skill categories (9, 39 skills) | Gathering, Weapons... | Street Skills, Hacking... | Scavenging, Survival... | Investigation, Occult Lore... |
+| items, feats, effects | 17, 6, 8 | 17, 6, 8 | 17, 6, 8 | 17, 6, 8 |
+| abilities | 10 skills × 2 | same | same | same |
+| creature types | 15 | 15 | 15 | 15 |
+| sample characters | 14 | 14 | 14 | 14 |
+
+```
+src/data/
+├── packs/fantasy.js           gathers spells.js, skills.js, items.js... into a pack
+├── packs/cyberpunk.js         the whole pack in one file
+├── packs/postApocalyptic.js
+├── packs/gothicHorror.js
+├── starterPacks.js            every pack by id, and starterPackFor(id)
+├── genres.js                  each genre's words, and which pack it starts with
+└── starterLibrary.js          starterEntries(packId): a whole pack as Library entries (8 kinds)
+```
+
+- **Templates in code, each World's copy in Firestore.** A new World copies
+  its pack into its own Library (`addStarterEntries(worldId, world.pack)`),
+  where the Creator can change it: the spells and their schools, the skills
+  and their categories, the abilities, feats, items and effects (147
+  entries). Only the creature types stay in code, read by the pack id.
+  (Until B-84 the schools, categories and abilities stayed in code too;
+  see *Groups and abilities in the Library* below.)
+- **A World remembers its pack** (`World.pack`, saved with the World). It is
+  picked from the genre when the World is made, and never changes after,
+  even if the Creator switches genre in Edit World. Switching only changes
+  the words. If the pack changed too, every spell's school would vanish,
+  because the World's Library still has the old pack's spells. Worlds made
+  before packs existed read as Fantasy (`fromFirestore`), which is what
+  they got. The rules don't let an edit touch `pack` anyway (only name,
+  description, genre, terms and members).
+- **`CharacterLibrary.use(entries, world)`** fills every list the
+  character classes read from the World's Library: `Spell.library`,
+  `Spell.groups`, `Skill.library`, `Skill.groups`, `Skill.abilityLibrary`,
+  `Item.library`, `Feat.library`, `Effect.library`, plus the creature types
+  (`Npc.TYPES`) from the pack and the World's words (`World.current`). The
+  Forge, the Roster, the Library page and the Entry Designer all call it
+  after they load.
+- **Menus that change.** In `entryKinds.js` the School and Category menus
+  are **getters** (`get options() { ... }`): a getter runs every time it is
+  read, so the menu lists whichever World is open, instead of the list from
+  when the app started.
+- **A new character** starts with every school the World has
+  (`Spell.groups`), not Fantasy's.
+- **Checked with a script.** Each pack ran through a small Node checker:
+  the counts, every id unique across the five kinds (they become document
+  ids), and every sample's skills, spells, items and gear really exist in
+  its pack. All four packs pass.
+
+### Groups and abilities in the Library (B-84)
+
+Shawn's design: a skill that reaches enough points **unlocks** abilities
+you can learn. Before this, the Creator had no way to make abilities, or
+to add a spell school or a skill category: they were fixed in the pack.
+Now they are three more kinds of Library entry, so the same table, form,
+Hide switch, Duplicate and Delete work for them with no new page.
+
+| Kind | Its fields (besides name and description) | Holds |
+|---|---|---|
+| `school` | none | the spells whose `school` is its id |
+| `category` | none | the skills whose `category` is its id |
+| `ability` | skill, Unlocks at (skill points), Needs attribute + At least, Level | |
+| `skill` | category | the abilities whose `skill` is its id |
+
+- **One flat list of abilities.** The packs still write abilities nested
+  under their skill, because that's easier to write by hand.
+  `flatAbilities()` (data/abilities.js) lays them flat, one record each,
+  in the same shape the Library keeps:
+  `{ id, name, description, skill, skillPoints, stat, statValue, level }`.
+  `skill.abilities` is just "the abilities whose skill is me".
+- **Can I learn it?** `character.abilityBlockers(skill, ability)` lists
+  what's missing, in words: the skill's points, the attribute (only if
+  the ability names one), the level, and a free ability point (B-85). An
+  empty list means yes. The Forge shows the list as the toggle's tooltip.
+- **A field that only sometimes counts** (`showIf`). "At least" only
+  matters when an attribute is picked, and a feat's Points only for a
+  points feat. A field can carry `showIf: (details) => ...`, and
+  `LibraryEntry.shownFields` is the fields that count right now. The form
+  shows only those, Save only checks those, and the table shows a dash for
+  the rest.
+- **No deleting a group that isn't empty.** `holds` in entryKinds says what
+  a group is made of. `entry.usedBy(entries)` finds what is still in it,
+  and the Library (and the Entry Designer) say so instead of deleting,
+  because those spells would point at a school that's gone.
+- **Old Worlds keep working.** A World made before this has no school,
+  category or ability entries. `CharacterLibrary.use` sees that and reads
+  the pack's instead. On each empty tab the Creator gets **Add the starter
+  ...**, which adds only that kind, and only the ids the World doesn't have,
+  so nothing the Creator changed is saved over.
+- **Ids are still unique across every kind.** They are document ids in one
+  collection. A checker script went over all four packs: 147 ids each, none
+  shared.
+
+### Ability points (B-85)
+
+```
+ability points = 2 + one more every 5 levels + each points feat's amount
+```
+
+`Character.ABILITY_POINTS = { base: 2, perLevels: 5 }`, and
+`abilityPointsBudget` adds the feats (`feat.amount`, 0 for a special
+feat). Each learned ability uses one (`abilityPointsLeft`). It works like
+the stat points: a BudgetBadge on the Abilities step (blue = some left,
+amber = all used, red = over), and Save won't move on while you're over.
+You can end up over by lowering the level or taking away a points feat,
+so unlearning is always allowed. All 56 sample characters fit.
+
+### The World's own words everywhere (B-83)
+
+Each World has 20 words now (`data/genres.js`), shown on Edit World in
+three groups: the Library (spells, schools, skills, categories, abilities,
+feats, items, effects, buffs, debuffs), the vitals (health, mana,
+stamina), and the attributes (the word "attributes" and each of the six).
+
+- **`World.current`** is the World that's open (set by
+  `CharacterLibrary.use`; outside a World it's a plain Fantasy World). The
+  models read their labels from it, so a page never has to pass the World
+  into a stat or a spell:
+
+| Model | What reads the World's words |
+|---|---|
+| Stat | `stat.label`: "Fortitude" instead of "Constitution" |
+| Character | `vitalBars`: the label ("VT") and the formula |
+| Spell | `costLabel`: "10 Bandwidth" |
+| Feat | `Feat.KINDS.points.label`: "Discipline Points" |
+| Effect | `Effect.KINDS`: "Blessing" / "Curse" |
+| entryKinds | the column and field names: "Tradition", "RS cost" |
+
+- **The short name is in brackets.** "Vitality (VT)": `termShort('health')`
+  is VT for the bars and badges, and `termLong('mana')` is "Resolve" for a
+  spell's cost. `termOne` makes one of a word: "Categories" → "Category".
+- **The vital formulas are data now** (`Character.VITALS[id].recipe`):
+  each attribute times its number, plus the level times its number.
+  `vitalMax(id)` works out the number from it, and `vitalFormula(id)`
+  writes the same recipe in words ("VT = Fortitude × 3 + Level × 2"), so
+  the maths and the hover text can't disagree.
+- **The pages** (Forge, Roster) have a small `t(key)` method that is
+  `world.term(key)`, for the step names, headings, menus and buttons.
+- **Old Worlds** get the new words for free: the World's constructor puts
+  the genre's words first and the saved ones on top.
+
+### The Home page and the loop (B-75)
+
+Home is for people who don't have an account yet (peer testers), so it
+says what The Forge is and has one button. The "What you can forge" cards
+(`data/forges.js`) go back into the app: each one goes to
+`My Worlds?open=library&kind=ability` (or `open=forge`, `open=editWorld`).
+My Worlds reads `open` from the address. With just one World to pick it goes
+straight there (`$router.replace`, so Back doesn't land on My Worlds
+again). With more, a banner says "Pick a World", and each WorldCard's
+button says Open Library (WorldCard got an `openLabel` prop). Only a
+Creator can edit a World, so `open=editWorld` only offers your own.
+
+### Add the sample characters (12f)
+
+On an empty Roster, the Creator gets **Add the sample characters**.
+`buildSampleCharacters(world.pack)` (helpers/seed.js) builds the pack's 14
+samples with the same methods the forge uses, looking everything up in the
+World's own Library, so anything the Creator deleted is skipped instead of
+made up. Each one gets `ownerId = me`, and `CharacterCollection.addCharacters`
+saves all 14 in one **batch**: all of them, or none. `doc()` with only the
+collection makes a new document address with its own id, the same thing
+`addDoc` does for one.
+
 ### Questions I might be asked
 
 **"Why build Worlds without Firebase?"** The login code was on my home
@@ -2926,7 +3142,19 @@ package and init file are in the home commits. Putting it in `src/` would
 have meant setting Firebase up twice and a messy merge. In `docs/` it can't
 break the app, and at home it's copied into place.
 
-**"Why one form for five kinds of entry?"** They differ only in a few extra
+**"Why are schools and abilities Library entries, not their own collection?"**
+They have a name, a description and a hidden switch like everything else,
+and the Creator needs the same table, form, and delete for them. One more
+`kind` was all it took; the rules didn't need to change, because they
+don't care what kind an entry is.
+
+**"Why `World.current` instead of passing the World to every model?"** A
+stat's label is read in dozens of places (cards, the roster sheet, the
+blocker text). Passing the World through each would mean changing every
+one of them. The models already read the open World's Library from
+`Spell.library` and the rest, so its words sit next to them.
+
+**"Why one form for every kind of entry?"** They differ only in a few extra
 fields. Writing those fields down as data (`entryKinds.js`) lets one form
 and one table build themselves for each kind, so a change happens in one
 place instead of five.

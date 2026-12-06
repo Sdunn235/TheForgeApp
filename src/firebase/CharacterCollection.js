@@ -1,14 +1,17 @@
 import CharacterFactory from '@/models/CharacterFactory.js';
+import { db } from '@/firebase/index.js';
 import WorldCollection from '@/firebase/WorldCollection.js';
 import {
     addDoc,
     collection,
     deleteDoc,
     doc,
+    getDoc,
     getDocs,
     query,
     setDoc,
     where,
+    writeBatch,
 } from 'firebase/firestore';
 
 /**
@@ -65,6 +68,20 @@ export default class CharacterCollection {
     }
 
     /**
+     * One character. The rules refuse a Player who asks for someone else's,
+     * so the caller catches that.
+     *
+     * @param {string} worldId
+     * @param {string} characterId
+     * @returns {Promise<Character|null>} A Player or an Npc; null if there is no such character.
+     */
+    static async getCharacter(worldId, characterId) {
+        const snapshot = await getDoc(CharacterCollection.getCharacterDoc(worldId, characterId).withConverter(CharacterFactory));
+
+        return snapshot.exists() ? snapshot.data() : null;
+    }
+
+    /**
      * A new character (no id yet) gets an id from Firestore with addDoc. An
      * edit saves over the same document with setDoc. The page sets ownerId
      * on a new character before it gets here.
@@ -83,6 +100,24 @@ export default class CharacterCollection {
         await setDoc(CharacterCollection.getCharacterDoc(worldId, character.id), character.toFirestore());
 
         return character.id;
+    }
+
+    /**
+     * Saves new characters in one batch: all of them, or none. doc() with
+     * only the collection makes a new document address with its own id,
+     * the same thing addDoc does for one.
+     *
+     * @param {string}      worldId
+     * @param {Character[]} characters
+     */
+    static async addCharacters(worldId, characters) {
+        const batch = writeBatch(db);
+
+        for (const character of characters) {
+            batch.set(doc(CharacterCollection.getCharactersCollection(worldId)), character.toFirestore());
+        }
+
+        await batch.commit();
     }
 
     /**

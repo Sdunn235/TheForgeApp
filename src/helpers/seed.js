@@ -1,21 +1,21 @@
-import { sampleRoster } from '@/data/samples.js';
-import { skillCatalog } from '@/data/skills.js';
-import { featCatalog } from '@/data/feats.js';
-import { itemCatalog } from '@/data/items.js';
+import { starterPackFor } from '@/data/starterPacks.js';
 import Stat from '@/models/Stat.js';
+import Skill from '@/models/Skill.js';
+import Feat from '@/models/Feat.js';
+import Item from '@/models/Item.js';
 import { findById } from '@/helpers/lists.js';
 import CharacterFactory from '@/models/CharacterFactory.js';
-import Roster from '@/models/Roster.js';
 
-// The sample characters. Each spec in data/samples.js is written as the
-// little that makes it different; buildSampleCharacter turns it into a
-// full Player or Npc using the models' own methods (addCategory, addSpell,
-// addItem...), the same ones the forge uses. So a sample can never be
-// built differently from a character made by hand, and can never mention
-// a skill, spell or item that does not exist.
+// The sample characters. Each spec in a starter pack's samples is written
+// as the little that makes it different; buildSampleCharacter turns it
+// into a full Player or Npc using the models' own methods (addCategory,
+// addSpell, addItem...), the same ones the forge uses. So a sample can
+// never be built differently from a character made by hand.
 //
-// The samples are built fresh every time the app starts. Once characters
-// are saved in Firebase, a new World starts from these instead.
+// Everything is looked up in the Library in use (Skill.groups,
+// Feat.library...), so call CharacterLibrary.use() for the World first.
+// Anything the World's Creator has deleted is skipped, never invented.
+// The Roster's "Add the sample characters" button is what calls these.
 
 /**
  * Every stat at the bottom of the range, unless the spec gives a value.
@@ -33,7 +33,7 @@ function buildStats(wanted) {
 /**
  * One spec → one full character. Not yet in a roster: its id is null.
  *
- * @param {Object} spec One entry of data/samples.js sampleRoster.
+ * @param {Object} spec One entry of a starter pack's samples.
  * @returns {Character} A Player or an Npc.
  */
 export function buildSampleCharacter(spec) {
@@ -43,7 +43,6 @@ export function buildSampleCharacter(spec) {
     const character = CharacterFactory.create({
         type: spec.type,
         name: spec.name,
-        userId: spec.userId,
         npcType: spec.npcType,
         vitals: { level: spec.level },
         stats: buildStats(spec.stats || {}),
@@ -53,7 +52,7 @@ export function buildSampleCharacter(spec) {
 
     // { gathering: { mining: 62 } } → the Gathering category holding Mining at 62
     for (const categoryId of Object.keys(spec.skills || {})) {
-        const source = findById(skillCatalog, categoryId);
+        const source = findById(Skill.groups, categoryId);
 
         if (source === undefined) {
             continue;
@@ -75,7 +74,7 @@ export function buildSampleCharacter(spec) {
 
     // Sample feats fill the earned slots first, the same as the forge
     for (const featId of spec.feats || []) {
-        const found = findById(featCatalog, featId);
+        const found = findById(Feat.library, featId);
 
         if (found !== undefined) {
             character.addFeat(found);
@@ -97,7 +96,7 @@ export function buildSampleCharacter(spec) {
 
     // { healthPotion: 3 } → three Health Potions in the bag
     for (const itemId of Object.keys(spec.items || {})) {
-        const found = findById(itemCatalog, itemId);
+        const found = findById(Item.library, itemId);
 
         if (found !== undefined) {
             character.addItem(found, spec.items[itemId]);
@@ -113,16 +112,12 @@ export function buildSampleCharacter(spec) {
 }
 
 /**
- * A roster holding every sample character, each saved so it gets its id.
+ * Every sample character in a starter pack, not saved anywhere (each id
+ * is null).
  *
- * @returns {Roster}
+ * @param {string} packId The World's pack (World.pack).
+ * @returns {Character[]}
  */
-export function buildSampleRoster() {
-    const roster = new Roster();
-
-    for (const spec of sampleRoster) {
-        roster.save(buildSampleCharacter(spec));
-    }
-
-    return roster;
+export function buildSampleCharacters(packId) {
+    return starterPackFor(packId).samples.map((spec) => buildSampleCharacter(spec));
 }

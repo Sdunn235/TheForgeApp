@@ -21,8 +21,6 @@ const router = createRouter({
     //          guestOnly = logged-out only (no point logging in twice).
     routes: [
         { path: '/', name: 'home', component: HomeView },
-        { path: '/forge', name: 'forge', component: ForgeView, meta: { requiresAuth: true } },
-        { path: '/roster', name: 'roster', component: RosterView, meta: { requiresAuth: true } },
         { path: '/gallery', name: 'gallery', component: GalleryView },
         { path: '/signup', name: 'signup', component: SignupView, meta: { guestOnly: true } },
         { path: '/login', name: 'login', component: LoginView, meta: { guestOnly: true } },
@@ -40,6 +38,11 @@ const router = createRouter({
             props: true,
             meta: { requiresAuth: true, creatorOnly: true },
         },
+        // A World's characters. The names didn't change ('forge', 'roster'),
+        // so a link only adds params: { worldId }. ?id= on the forge says
+        // which character to edit.
+        { path: '/worlds/:worldId/forge', name: 'forge', component: ForgeView, props: true, meta: { requiresAuth: true } },
+        { path: '/worlds/:worldId/roster', name: 'roster', component: RosterView, props: true, meta: { requiresAuth: true } },
         // The Library. props as a function: it hands the page the World from
         // the path and the open tab from ?kind= in the query.
         {

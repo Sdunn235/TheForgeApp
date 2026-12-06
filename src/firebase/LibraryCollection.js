@@ -118,17 +118,32 @@ export default class LibraryCollection {
     }
 
     /**
-     * Copies the starter library into a World, in one batch: all of it is
-     * saved, or none of it. Each entry's catalog id becomes its document
+     * Copies a starter pack's library into a World, in one batch: all of it
+     * is saved, or none of it. Each entry's pack id becomes its document
      * id. Adding it again saves over the same documents instead of making
      * doubles.
      *
-     * @param {string} worldId
+     * The Library's "Add the starter ..." button on an empty tab sends a
+     * kind and the ids the World already has, so only the missing entries
+     * of that kind are added and nothing the Creator changed is saved over.
+     *
+     * @param {string}   worldId
+     * @param {string}   packId    The World's pack (World.pack).
+     * @param {string}   [kind]    Only this kind (a key of entryKinds).
+     *                             Left out: every kind.
+     * @param {string[]} [haveIds] Ids to skip: the World has them already.
      */
-    static async addStarterEntries(worldId) {
+    static async addStarterEntries(worldId, packId, kind = null, haveIds = []) {
+        const wanted = starterEntries(packId)
+            .filter((entry) => (kind === null || entry.kind === kind) && !haveIds.includes(entry.id));
+
+        if (wanted.length === 0) {
+            return;
+        }
+
         const batch = writeBatch(db);
 
-        for (const entry of starterEntries()) {
+        for (const entry of wanted) {
             batch.set(LibraryCollection.getEntryDoc(worldId, entry.id), entry.toFirestore());
         }
 

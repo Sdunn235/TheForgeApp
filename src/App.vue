@@ -5,22 +5,20 @@ import { auth } from '@/firebase/index.js';
 import UserCollection from '@/firebase/UserCollection.js';
 import User from '@/models/User.js';
 import AppNavbar from '@/components/organisms/AppNavbar.vue';
-import { buildSampleRoster } from '@/helpers/seed.js';
 import { isNavigationFailure, NavigationFailureType } from 'vue-router';
 import Auth from '@/firebase/Auth.js';
 import AppFooter from '@/components/organisms/AppFooter.vue';
 
 // The whole app's frame: the navbar, and the hole the router fills with the
 // current page. It is the one component that outlives every page, so it
-// owns what every page shares: the roster, and who is logged in.
+// owns what every page shares: who is logged in.
 export default {
     components: {
         AppNavbar,
         AppFooter,
     },
 
-    // data:    roster      = built from the samples as the app starts.
-    //          authUser    = who is logged in. A blank User means nobody
+    // data:    authUser    = who is logged in. A blank User means nobody
     //                        (User.isSignedIn).
     //          authChecked = false until Firebase has said whether someone
     //                        is logged in, so no page shows too early.
@@ -28,7 +26,6 @@ export default {
     //                        document. null while nobody is watched.
     data: function () {
         return {
-            roster: buildSampleRoster(),
             authUser: new User(),
             authChecked: false,
             stopWatchingUser: null,
@@ -41,13 +38,8 @@ export default {
     //              authUser is REPLACED on every log in and log out, so it
     //              goes down inside computed(): a page then always sees the
     //              current one, not the blank User from when the app started.
-    //              The roster is never replaced (only changed), so it can go
-    //              down as it is.
     provide: function () {
         return {
-            roster: this.roster,
-            saveToRoster: this.saveToRoster,
-            deleteFromRoster: this.deleteFromRoster,
             authUser: computed(() => this.authUser),
             authChecked: computed(() => this.authChecked),
             logOut: this.logOut,
@@ -55,15 +47,6 @@ export default {
     },
 
     methods: {
-        // Hands back the id the character was saved under
-        saveToRoster: function (character) {
-            return this.roster.save(character);
-        },
-
-        deleteFromRoster: function (character) {
-            this.roster.remove(character);
-        },
-
         // Goes Home first, then logs out. If a page says "wait" (the forge's
         // Leave Character Design? pop-up), the move is aborted and nobody is
         // logged out, so unsaved work isn't lost by surprise.

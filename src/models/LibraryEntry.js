@@ -1,15 +1,15 @@
 import { entryKinds } from '@/data/entryKinds.js';
 
 /**
- * One entry in a World's Library: a spell, item, feat, skill, or effect the
- * Creator made (or kept from the starter library). Not the same as Entry:
- * an Entry is a character's own copy, and a LibraryEntry is what the World
- * offers. A character will copy from these once the Forge works inside a
- * World (B-71).
+ * One entry in a World's Library: a spell, school, skill, category,
+ * ability, feat, item, or effect the Creator made (or kept from the
+ * starter library). Not the same as Entry: an Entry is what a character
+ * has, and a LibraryEntry is what the World offers. A character keeps only
+ * the id and reads the rest from here (CharacterLibrary).
  *
  * The extra fields each kind has (a spell's school, level, and cost) live
- * in details, and entryKinds describes them, so one class serves all five
- * kinds. No Vue and no Firebase here: LibraryCollection saves
+ * in details, and entryKinds describes them, so one class serves every
+ * kind. No Vue and no Firebase here: LibraryCollection saves
  * toFirestore() and reads entries back with fromFirestore().
  */
 export default class LibraryEntry {
@@ -31,7 +31,7 @@ export default class LibraryEntry {
     /**
      * A fresh set of a kind's extra fields at their defaults.
      *
-     * @param {string} kind spell, item, feat, skill, or effect.
+     * @param {string} kind A key of entryKinds.
      * @returns {Object} Field id → default value.
      */
     static defaultDetails(kind) {
@@ -65,8 +65,28 @@ export default class LibraryEntry {
     }
 
     /**
+     * Does this field count for this entry? A field with a showIf only
+     * counts when showIf says so (a feat's Points, only for a points feat).
+     *
+     * @param {Object} field One of the kind's fields.
+     * @returns {boolean}
+     */
+    shows(field) {
+        return field.showIf === undefined || field.showIf(this.details);
+    }
+
+    /**
+     * @returns {Object[]} The kind's fields that count for this entry: the
+     *                     ones the form shows and Save checks.
+     */
+    get shownFields() {
+        return this.kindInfo.fields.filter((field) => this.shows(field));
+    }
+
+    /**
      * One extra field as the page shows it: a select shows its option's
-     * label (Evocation, not evocation), and an empty field shows a dash.
+     * label (Evocation, not evocation), and an empty field, or one that
+     * doesn't count for this entry, shows a dash.
      *
      * @param {string} fieldId
      * @returns {string}
@@ -75,13 +95,17 @@ export default class LibraryEntry {
         const field = this.kindInfo.fields.find((candidate) => candidate.id === fieldId);
         const value = this.details[fieldId];
 
+        if (value === '' || value === undefined || value === null || (field !== undefined && !this.shows(field))) {
+            return '—';
+        }
+
         if (field !== undefined && field.type === 'select') {
             const option = field.options.find((candidate) => candidate.id === value);
 
             return option === undefined ? String(value) : option.label;
         }
 
-        return value === '' || value === undefined || value === null ? '—' : String(value);
+        return String(value);
     }
 
     /**
@@ -93,7 +117,7 @@ export default class LibraryEntry {
      * @returns {{text: string, badgeClass: string}[]}
      */
     get badges() {
-        return this.kindInfo.fields
+        return this.shownFields
             .filter((field) => this.detailText(field.id) !== '—')
             .map((field) => {
                 if (field.type === 'number') {
@@ -110,7 +134,7 @@ export default class LibraryEntry {
      * @returns {string[]}
      */
     get badFields() {
-        return this.kindInfo.fields
+        return this.shownFields
             .filter((field) => field.type === 'number')
             .filter((field) => {
                 const value = this.details[field.id];
@@ -118,6 +142,25 @@ export default class LibraryEntry {
                 return !Number.isInteger(value) || value < field.min || value > field.max;
             })
             .map((field) => field.id);
+    }
+
+    /**
+     * What is still in this group: the spells in a school, the skills in a
+     * category, or the abilities a skill unlocks (entryKinds' holds). The
+     * Library won't delete a group while this has anything in it, because
+     * those entries would point at nothing.
+     *
+     * @param {LibraryEntry[]} entries The whole Library.
+     * @returns {LibraryEntry[]} [] for a kind that holds nothing.
+     */
+    usedBy(entries) {
+        const holds = this.kindInfo.holds;
+
+        if (holds === undefined) {
+            return [];
+        }
+
+        return entries.filter((entry) => entry.kind === holds.kind && entry.details[holds.field] === this.id);
     }
 
     /**

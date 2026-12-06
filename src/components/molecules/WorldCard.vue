@@ -15,11 +15,14 @@ export default {
     //          role         = the viewer's role here (world.roleFor(uid))
     //          ownerName    = the Creator's display name, for "Run by"
     //          requestCount = join requests waiting (Creator only)
+    //          openLabel    = the Open button's words ("Open Library" when
+    //                         My Worlds is picking a World for a home card)
     props: {
         world: { type: Object, required: true },
         role: { type: String, default: null },
         ownerName: { type: String, default: '' },
         requestCount: { type: Number, default: 0 },
+        openLabel: { type: String, default: 'Open World' },
     },
 
     // emits:   open - the Open World button, with the World's id
@@ -54,7 +57,7 @@ export default {
                 (fallback content, like BudgetBadge's number) -->
             <slot name="action">
                 <button type="button" class="btn btn-outline-primary w-100" @click="$emit('open', world.id)">
-                    Open World
+                    {{ openLabel }}
                 </button>
             </slot>
         </template>

@@ -22,8 +22,6 @@ export default {
             links: [
                 { id: 'home', label: 'Home', shortLabel: 'Home', to: { name: 'home' }, icon: 'bi bi-house-door' },
                 { id: 'worlds', label: 'My Worlds', shortLabel: 'Worlds', to: { name: 'worlds' }, icon: 'bi bi-globe2', signedInOnly: true },
-                { id: 'forge', label: 'Forge Character', shortLabel: 'Create', to: { name: 'forge' }, icon: 'bi bi-hammer', signedInOnly: true },
-                { id: 'roster', label: 'Roster', shortLabel: 'Roster', to: { name: 'roster' }, icon: 'bi bi-people', signedInOnly: true },
             ],
         };
     },

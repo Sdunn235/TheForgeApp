@@ -7,8 +7,7 @@ import Spell from '@/models/Spell.js';
 import Item from '@/models/Item.js';
 import Effect from '@/models/Effect.js';
 import Feat from '@/models/Feat.js';
-import { startingSpellSchools } from '@/data/spells.js';
-import { abilityCatalog } from '@/data/abilities.js';
+import World from '@/models/World.js';
 import { findById, removeFrom } from '@/helpers/lists.js';
 
 /**
@@ -51,16 +50,44 @@ export default class Character {
     static STAT_POINTS = { base: 60, perLevel: 1 };
 
     /**
-     * HP, MP and SP, by id: the name, the formula in words (the forge's
-     * hover text), the forge's bar colour and the roster's badge colour.
-     * The maths for each is in maxHp / maxMp / maxSp below: change one,
-     * change both.
+     * Ability points: what every character starts with, and one more every
+     * this many levels. Points feats add their amount on top.
+     */
+    static ABILITY_POINTS = { base: 2, perLevels: 5 };
+
+    /**
+     * HP, MP and SP, by id. termKey is the World term that names it
+     * (health: "Health (HP)"). recipe is its maths, written as data so the
+     * same recipe works out the ceiling (vitalMax) AND the formula in words
+     * (the forge's hover text): each attribute times its number, plus the
+     * level times its number.
+     *   HP = Constitution × 3 + Level × 2
+     *   MP = Wisdom × 2 + Level
+     *   SP = Dexterity × 2 + Constitution + Level
+     * fillClass is the forge's bar colour, badgeClass the roster's badge.
      */
     static VITALS = {
-        hp: { label: 'HP', formula: 'HP = Constitution × 3 + Level × 2', fillClass: 'range-health', badgeClass: 'text-bg-health' },
-        mp: { label: 'MP', formula: 'MP = Wisdom × 2 + Level', fillClass: 'range-mana', badgeClass: 'text-bg-mana' },
-        sp: { label: 'SP', formula: 'SP = Dexterity × 2 + Constitution + Level', fillClass: 'range-stamina', badgeClass: 'text-bg-stamina' },
+        hp: { termKey: 'health', recipe: { stats: { constitution: 3 }, level: 2 }, fillClass: 'range-health', badgeClass: 'text-bg-health' },
+        mp: { termKey: 'mana', recipe: { stats: { wisdom: 2 }, level: 1 }, fillClass: 'range-mana', badgeClass: 'text-bg-mana' },
+        sp: { termKey: 'stamina', recipe: { stats: { dexterity: 2, constitution: 1 }, level: 1 }, fillClass: 'range-stamina', badgeClass: 'text-bg-stamina' },
     };
+
+    /**
+     * A vital's formula in words, in the open World's words:
+     * "HP = Constitution × 3 + Level × 2". A number 1 isn't written.
+     *
+     * @param {string} id hp, mp, or sp.
+     * @returns {string}
+     */
+    static vitalFormula(id) {
+        const vital = Character.VITALS[id];
+        const times = (word, number) => (number === 1 ? word : word + ' × ' + number);
+        const parts = Object.entries(vital.recipe.stats).map(([statId, number]) => times(Stat.labelFor(statId), number));
+
+        parts.push(times('Level', vital.recipe.level));
+
+        return World.current.termShort(vital.termKey) + ' = ' + parts.join(' + ');
+    }
 
     /**
      * Builds a character from saved plain data, rebuilding every part as its
@@ -70,7 +97,7 @@ export default class Character {
      * @param {Object} [saved={}] A character as toFirestore() wrote it.
      */
     constructor(saved = {}) {
-        // null = not in the roster yet. Not 0: 0 is a real id.
+        // null = not saved yet. Firestore hands out the id on the first save.
         this.id = saved.id ?? null;
         this.name = saved.name || '';
         // The account that owns it (its Firebase uid). The rules check this:
@@ -83,8 +110,10 @@ export default class Character {
         this.learnedAbilities = (saved.learnedAbilities || []).slice();
         this.effects = new Collection((saved.effects || []).map((effect) => new Effect(effect)));
         this.feats = new Collection((saved.feats || []).map((feat) => new Feat(feat)));
-        // Every school always exists; a school only differs in what it holds
-        this.spellSchools = (saved.spellSchools || startingSpellSchools).map((school) => new EntryGroup(school, Spell));
+        // Every school the World has always exists; a school only
+        // differs in what it holds
+        this.spellSchools = (saved.spellSchools || Spell.groups.map((school) => ({ id: school.id })))
+            .map((school) => new EntryGroup(school, Spell));
         this.learnedSpells = (saved.learnedSpells || []).slice();
         this.inventory = new Inventory(saved.inventory || [], saved.gearSlots);
         this.savedAt = saved.savedAt || '';
@@ -161,30 +190,20 @@ export default class Character {
     }
 
     /**
-     * HP = Constitution × 3 + Level × 2
+     * One vital's ceiling, worked out from its recipe (see VITALS).
      *
+     * @param {string} id hp, mp, or sp.
      * @returns {number}
      */
-    get maxHp() {
-        return this.statValue('constitution') * 3 + this.level * 2;
-    }
+    vitalMax(id) {
+        const recipe = Character.VITALS[id].recipe;
+        let max = this.level * recipe.level;
 
-    /**
-     * MP = Wisdom × 2 + Level
-     *
-     * @returns {number}
-     */
-    get maxMp() {
-        return this.statValue('wisdom') * 2 + this.level;
-    }
+        for (const [statId, number] of Object.entries(recipe.stats)) {
+            max += this.statValue(statId) * number;
+        }
 
-    /**
-     * SP = Dexterity × 2 + Constitution + Level
-     *
-     * @returns {number}
-     */
-    get maxSp() {
-        return this.statValue('dexterity') * 2 + this.statValue('constitution') + this.level;
+        return max;
     }
 
     /**
@@ -193,19 +212,23 @@ export default class Character {
      * @returns {Object}
      */
     get vitalMaxes() {
-        return { hp: this.maxHp, mp: this.maxMp, sp: this.maxSp };
+        return { hp: this.vitalMax('hp'), mp: this.vitalMax('mp'), sp: this.vitalMax('sp') };
     }
 
     /**
      * HP / MP / SP, each with everything a page needs to show it: the
      * forge's sliders and the roster's badges both read this one list.
+     * label is the open World's short name (HP, or VT in Gothic Horror).
      *
      * @returns {{id: string, label: string, formula: string, fillClass: string, badgeClass: string, value: number, max: number}[]}
      */
     get vitalBars() {
         return Object.entries(Character.VITALS).map(([id, vital]) => ({
             id: id,
-            ...vital,
+            label: World.current.termShort(vital.termKey),
+            formula: Character.vitalFormula(id),
+            fillClass: vital.fillClass,
+            badgeClass: vital.badgeClass,
             value: this.vitals[id],
             max: this.vitalMaxes[id],
         }));
@@ -222,7 +245,7 @@ export default class Character {
 
     /**
      * Pull every vital back under its ceiling. Called when a ceiling drops
-     * (drop a level and maxHp drops with it).
+     * (drop a level and the HP ceiling drops with it).
      */
     clampVitals() {
         for (const [id, max] of Object.entries(this.vitalMaxes)) {
@@ -357,9 +380,32 @@ export default class Character {
      * @returns {Object[]}
      */
     get abilities() {
-        return abilityCatalog
-            .flatMap((entry) => entry.abilities)
-            .filter((ability) => this.learnedAbilities.includes(ability.id));
+        return Skill.abilityLibrary.filter((ability) => this.learnedAbilities.includes(ability.id));
+    }
+
+    /**
+     * Ability points the character has: the base, one more every
+     * ABILITY_POINTS.perLevels levels, and each points feat's amount.
+     *
+     * @returns {number}
+     */
+    get abilityPointsBudget() {
+        let fromFeats = 0;
+
+        for (const feat of this.feats.items) {
+            fromFeats += feat.amount;
+        }
+
+        return Character.ABILITY_POINTS.base + Math.floor(this.level / Character.ABILITY_POINTS.perLevels) + fromFeats;
+    }
+
+    /**
+     * @returns {number} Points still free. Each learned ability uses one.
+     *                   Negative means over budget (a level or a points
+     *                   feat was taken away).
+     */
+    get abilityPointsLeft() {
+        return this.abilityPointsBudget - this.abilities.length;
     }
 
     /**
@@ -372,32 +418,32 @@ export default class Character {
 
     /**
      * Which requirements are not met yet, in words. An empty list means the
-     * ability can be learned. Each part of requires is optional.
+     * ability can be learned. The skill's points always count; the
+     * attribute only if the ability names one (stat is not '').
      *
      * @param {Skill}  skill   The skill the ability belongs to.
-     * @param {Object} ability A catalog ability.
+     * @param {Object} ability A Library ability.
      * @returns {string[]} e.g. ["Mining 25", "Level 5"].
      */
     abilityBlockers(skill, ability) {
         const blockers = [];
-        const needs = ability.requires;
 
-        if (needs === undefined) {
-            return blockers;
+        if (skill.value < ability.skillPoints) {
+            blockers.push(skill.name + ' ' + ability.skillPoints);
         }
 
-        if (needs.skill !== undefined && skill.value < needs.skill) {
-            blockers.push(skill.name + ' ' + needs.skill);
+        if (ability.stat && this.statValue(ability.stat) < ability.statValue) {
+            const stat = findById(this.stats, ability.stat);
+
+            blockers.push((stat === undefined ? ability.stat : stat.label) + ' ' + ability.statValue);
         }
 
-        if (needs.stat !== undefined && this.statValue(needs.stat.id) < needs.stat.value) {
-            const stat = findById(this.stats, needs.stat.id);
-
-            blockers.push((stat === undefined ? needs.stat.id : stat.label) + ' ' + needs.stat.value);
+        if (this.level < ability.level) {
+            blockers.push('Level ' + ability.level);
         }
 
-        if (needs.level !== undefined && this.level < needs.level) {
-            blockers.push('Level ' + needs.level);
+        if (!this.isLearned(ability) && this.abilityPointsLeft <= 0) {
+            blockers.push('a free ' + World.current.termOne('abilities').toLowerCase() + ' point');
         }
 
         return blockers;
@@ -635,7 +681,7 @@ export default class Character {
         return {
             type: this.type,
             name: this.name,
-            ownerId: this.ownerId, 
+            ownerId: this.ownerId,
             vitals: { ...this.vitals },
             stats: this.stats.map((stat) => stat.toFirestore()),
             skillCategories: this.skillCategories.items.map((category) => category.toFirestore()),
@@ -652,18 +698,9 @@ export default class Character {
     }
 
     /**
-     * A full, separate copy: same class, same data, same id, no shared lists.
-     *
-     * @returns {Character} A Player or an Npc, whichever this one is.
-     */
-    clone() {
-        return this.convertTo(this.constructor);
-    }
-
-    /**
      * The same character as another type (the forge's Player / NPC radio).
      * A new character is built from this one's saved data, so every list
-     * and entry is its own. Fields only the old type had (a Player's User ID)
+     * and entry is its own. Fields only the old type had (an NPC's creature type)
      * are left behind. The id comes across, so an edit still saves in place.
      *
      * @param {Function} CharacterClass Player or Npc.

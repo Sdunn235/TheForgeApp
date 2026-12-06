@@ -1,8 +1,8 @@
 import Character from '@/models/Character.js';
+import { fantasyPack } from '@/data/packs/fantasy.js';
 
 /**
- * A non-player character. Adds a creature type (Beast, Undead...) in place
- * of a player's User ID.
+ * A non-player character. Adds a creature type (Beast, Undead...).
  */
 export default class Npc extends Character {
     /**
@@ -13,27 +13,12 @@ export default class Npc extends Character {
     static label = 'NPC';
 
     /**
-     * The creature types an NPC can be, by id, in menu order (most are
-     * D&D 5e placeholders). The forge's dropdown and the roster's filter
-     * both read this.
+     * The creature types an NPC can be, by id, in menu order. The forge's
+     * dropdown and the roster's filter both read this. It starts as the
+     * Fantasy pack's; inside a World, CharacterLibrary swaps in that
+     * World's pack's types.
      */
-    static TYPES = {
-        unknown: { label: 'Unknown' },
-        aberration: { label: 'Aberration' },
-        beast: { label: 'Beast' },
-        celestial: { label: 'Celestial' },
-        construct: { label: 'Construct' },
-        dragon: { label: 'Dragon' },
-        elemental: { label: 'Elemental' },
-        fey: { label: 'Fey' },
-        fiend: { label: 'Fiend' },
-        giant: { label: 'Giant' },
-        humanoid: { label: 'Humanoid' },
-        monstrosity: { label: 'Monstrosity' },
-        ooze: { label: 'Ooze' },
-        plant: { label: 'Plant' },
-        undead: { label: 'Undead' },
-    };
+    static TYPES = fantasyPack.npcTypes;
 
     /**
      * @param {Object} [saved={}] Saved plain data (see Character's constructor).

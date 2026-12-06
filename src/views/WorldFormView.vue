@@ -113,9 +113,9 @@ export default {
             try {
                 const id = await WorldCollection.saveWorld(draft);
 
-                // A new World gets its own copy of the starter Library
+                // A new World gets its own copy of its genre's starter Library
                 if (this.isNew) {
-                    await LibraryCollection.addStarterEntries(id);
+                    await LibraryCollection.addStarterEntries(id, draft.pack);
                 }
 
                 this.$router.push({ name: 'world', params: { worldId: id } });

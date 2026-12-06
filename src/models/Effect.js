@@ -1,4 +1,5 @@
 import Entry from '@/models/Entry.js';
+import World from '@/models/World.js';
 import { effectCatalog } from '@/data/effects.js';
 
 /**
@@ -12,11 +13,22 @@ export default class Effect extends Entry {
     static library = effectCatalog;
 
     /**
-     * The kinds of effect, by id: the row badge's words and colour.
+     * The kinds of effect, by id: the row badge's words (the open World's
+     * word for one buff or debuff) and colour.
      */
     static KINDS = {
-        buff: { label: 'Buff', badgeClass: 'bg-buff' },
-        debuff: { label: 'Debuff', badgeClass: 'bg-debuff' },
+        buff: {
+            get label() {
+                return World.current.termOne('buffs');
+            },
+            badgeClass: 'bg-buff',
+        },
+        debuff: {
+            get label() {
+                return World.current.termOne('debuffs');
+            },
+            badgeClass: 'bg-debuff',
+        },
     };
 
     /**

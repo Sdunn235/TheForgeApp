@@ -1,10 +1,10 @@
 <script>
 import { genres } from '@/data/genres.js';
 
-// A World's genre as a coloured pill: Fantasy, Cyberpunk, or Custom. The
+// A World's genre as a coloured pill (Fantasy, Cyberpunk...). The
 // name comes from genres.js, so a genre is only named in one place.
 export default {
-    // props:   genre = fantasy, cyberpunk, or custom. Anything else shows
+    // props:   genre = a key of genres.js. Anything else shows
     //                  as Custom, the same fallback World.termsFor uses.
     props: {
         genre: { type: String, required: true },
@@ -28,6 +28,8 @@ export default {
 $genre-colors: (
     "fantasy": #2f6fd0,
     "cyberpunk": #0f7b7b,
+    "postApocalyptic": #8a5a2b,
+    "gothicHorror": #7a1f2b,
     "custom": #c9a227,
 );
 

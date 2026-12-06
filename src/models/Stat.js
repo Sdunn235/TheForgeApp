@@ -1,14 +1,19 @@
+import World from '@/models/World.js';
+
 /**
  * One of the six attributes (Strength, Dexterity...). Not an Entry: it does
  * not come from a catalog the player picks from.
  *
  * A stat stores only its id and its value. Its label, description and
  * range are the same for every character, so they are read from the class
- * and never copied onto each one.
+ * and never copied onto each one. The label is the open World's word for
+ * it (World.current), so a Cyberpunk World's Strength reads Body.
  */
 export default class Stat {
     /**
-     * The six attributes, by id, in the order the forge shows them.
+     * The six attributes, by id, in the order the forge shows them. label
+     * is the app's own word; a World can rename each one (its terms use
+     * the same ids).
      */
     static ATTRIBUTES = {
         strength: { label: 'Strength', description: 'Physical power, lifting, and close-combat force.' },
@@ -43,10 +48,20 @@ export default class Stat {
     }
 
     /**
-     * @returns {string} "Strength", for the card title.
+     * @returns {string} "Strength" (or the open World's word), for the card title.
      */
     get label() {
-        return Stat.ATTRIBUTES[this.id].label;
+        return Stat.labelFor(this.id);
+    }
+
+    /**
+     * The open World's word for an attribute, without making a Stat.
+     *
+     * @param {string} id A key of Stat.ATTRIBUTES.
+     * @returns {string}
+     */
+    static labelFor(id) {
+        return World.current.term(id);
     }
 
     /**
