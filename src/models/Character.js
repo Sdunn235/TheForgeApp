@@ -77,6 +77,9 @@ export default class Character {
         // null = not in the roster yet. Not 0: 0 is a real id.
         this.id = saved.id ?? null;
         this.name = saved.name || '';
+        // The account that owns it (its Firebase uid). The rules check this:
+        // a Player can read and change only their own characters.
+        this.ownerId = saved.ownerId || '';
         this.stats = saved.stats === undefined ? Stat.starting() : saved.stats.map((stat) => new Stat(stat));
         this.skillCategories = new Collection(
             (saved.skillCategories || []).map((category) => new EntryGroup(category, Skill)),
@@ -636,6 +639,7 @@ export default class Character {
         return {
             type: this.type,
             name: this.name,
+            ownerId: this.ownerId, 
             vitals: { ...this.vitals },
             stats: this.stats.map((stat) => stat.toFirestore()),
             skillCategories: this.skillCategories.items.map((category) => category.toFirestore()),

@@ -18,7 +18,7 @@ export default class WorldCollection {
      * The collections that live under each World. Firestore does NOT
      * delete these when the World is deleted, so deleteWorld clears them.
      */
-    static SUBCOLLECTIONS = ['requests', 'entries'];
+    static SUBCOLLECTIONS = ['requests', 'entries', 'characters'];
 
     /**
      * @returns {CollectionReference} The address of worlds/.

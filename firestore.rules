@@ -23,7 +23,7 @@ service cloud.firestore {
     function isMember(worldId) {
       return signedIn()
         && (worldData(worldId).ownerId == request.auth.uid
-          || request.auth.uid in worldData(worldId).memberIds);
+        || request.auth.uid in worldData(worldId).memberIds);
     }
 
     // An update may only touch these fields; anything else is refused
@@ -70,9 +70,9 @@ service cloud.firestore {
         // Cancel (the asker) or Turn down (the Creator)
         allow delete: if signedIn() && (request.auth.uid == uid || isCreator(worldId));
       }
-
       // Players see and change only their own characters. The Creator sees
-      // everyone's, and only the Creator can make NPCs. (B-71)
+      // everyone's, can delete any of them, and is the only one who can
+      // make NPCs. (B-71)
       match /characters/{characterId} {
         allow read: if isCreator(worldId)
           || (isMember(worldId) && resource.data.ownerId == request.auth.uid);
@@ -82,7 +82,10 @@ service cloud.firestore {
         allow update: if signedIn()
           && resource.data.ownerId == request.auth.uid
           && request.resource.data.ownerId == resource.data.ownerId;
-        allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+        // The owner, or the World's Creator (deleting a World deletes
+        // every character in it, Players' too)
+        allow delete: if signedIn()
+          && (resource.data.ownerId == request.auth.uid || isCreator(worldId));
       }
 
       // The Library. Players can't read hidden entries; only the Creator
