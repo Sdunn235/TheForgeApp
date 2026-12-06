@@ -7,11 +7,7 @@ import Spell from '@/models/Spell.js';
 import Item from '@/models/Item.js';
 import Effect from '@/models/Effect.js';
 import Feat from '@/models/Feat.js';
-import { skillCatalog } from '@/data/skills.js';
-import { spellCatalog, startingSpellSchools } from '@/data/spells.js';
-import { effectCatalog } from '@/data/effects.js';
-import { featCatalog } from '@/data/feats.js';
-import { itemCatalog } from '@/data/items.js';
+import { startingSpellSchools } from '@/data/spells.js';
 import { abilityCatalog } from '@/data/abilities.js';
 import { findById, removeFrom } from '@/helpers/lists.js';
 
@@ -275,17 +271,17 @@ export default class Character {
 
     /**
      * @param {string} kind 'buff' or 'debuff'.
-     * @returns {Object[]} Catalog effects of that kind this character doesn't have.
+     * @returns {Object[]} Library effects of that kind this character doesn't have.
      */
     availableEffects(kind) {
-        return this.effects.missingFrom(effectCatalog.filter((entry) => entry.kind === kind));
+        return this.effects.missingFrom(Effect.library.filter((entry) => entry.kind === kind));
     }
 
     /**
-     * @param {Object} catalogEffect An entry from data/effects.js.
+     * @param {Object} libraryEffect An entry from Effect.library.
      */
-    addEffect(catalogEffect) {
-        this.effects.add(new Effect(catalogEffect));
+    addEffect(libraryEffect) {
+        this.effects.add(new Effect(libraryEffect));
     }
 
     /**
@@ -298,19 +294,19 @@ export default class Character {
     // --- Skills --------------------------------------------------------------
 
     /**
-     * @returns {Object[]} Catalog categories this character doesn't have yet.
+     * @returns {Object[]} Library categories this character doesn't have yet.
      */
     get availableCategories() {
-        return this.skillCategories.missingFrom(skillCatalog);
+        return this.skillCategories.missingFrom(Skill.groups);
     }
 
     /**
-     * A category from the catalog, empty until skills are added to it.
+     * A category from the Library, empty until skills are added to it.
      *
-     * @param {Object} catalogCategory An entry from data/skills.js skillCatalog.
+     * @param {Object} libraryCategory An entry from Skill.groups.
      */
-    addCategory(catalogCategory) {
-        this.skillCategories.add(new EntryGroup(catalogCategory, Skill));
+    addCategory(libraryCategory) {
+        this.skillCategories.add(new EntryGroup(libraryCategory, Skill));
     }
 
     /**
@@ -329,19 +325,19 @@ export default class Character {
      * @returns {Object[]}
      */
     availableSkills(category) {
-        const source = findById(skillCatalog, category.id);
+        const source = findById(Skill.groups, category.id);
 
         return source === undefined ? [] : category.missingFrom(source.skills);
     }
 
     /**
      * @param {EntryGroup} category
-     * @param {Object}     catalogSkill An entry from data/skills.js.
+     * @param {Object}     librarySkill An entry from Skill.library.
      * @param {number}     [value]      The starting score. Left out: the
      *                                  bottom of the range (a new skill).
      */
-    addSkill(category, catalogSkill, value) {
-        category.add(new Skill(catalogSkill, value));
+    addSkill(category, librarySkill, value) {
+        category.add(new Skill(librarySkill, value));
     }
 
     /**
@@ -464,13 +460,13 @@ export default class Character {
 
     /**
      * @param {string} kind 'points' or 'special'.
-     * @returns {Object[]} Catalog feats of that kind this character doesn't have.
+     * @returns {Object[]} Library feats of that kind this character doesn't have.
      */
     availableFeats(kind) {
-        return this.feats.missingFrom(featCatalog.filter((entry) => entry.kind === kind));
+        return this.feats.missingFrom(Feat.library.filter((entry) => entry.kind === kind));
     }
 
-        /**
+    /**
      * @returns {number} How many feats sit in a slot the levels paid for.
      */
     get featsInEarnedSlots() {
@@ -478,15 +474,15 @@ export default class Character {
     }
 
     /**
-     * Add a feat from the catalog. It takes an earned slot while the levels
+     * Add a feat from the Library. It takes an earned slot while the levels
      * still pay for one, and a bonus slot after that.
      *
-     * @param {Object} catalogFeat An entry from data/feats.js.
+     * @param {Object} libraryFeat An entry from Feat.library.
      */
-    addFeat(catalogFeat) {
+    addFeat(libraryFeat) {
         const slot = this.featsInEarnedSlots < this.featsEarned ? 'earned' : 'bonus';
 
-        this.feats.add(new Feat(catalogFeat, slot));
+        this.feats.add(new Feat(libraryFeat, slot));
     }
 
     /**
@@ -533,17 +529,17 @@ export default class Character {
      * @returns {Object[]}
      */
     availableSpells(school) {
-        const source = findById(spellCatalog, school.id);
+        const source = findById(Spell.groups, school.id);
 
         return source === undefined ? [] : school.missingFrom(source.spells);
     }
 
     /**
      * @param {EntryGroup} school
-     * @param {Object}     catalogSpell
+     * @param {Object}     librarySpell An entry from Spell.library.
      */
-    addSpell(school, catalogSpell) {
-        school.add(new Spell(catalogSpell));
+    addSpell(school, librarySpell) {
+        school.add(new Spell(librarySpell));
     }
 
     /**
@@ -582,18 +578,18 @@ export default class Character {
     // --- Items ---------------------------------------------------------------
 
     /**
-     * @returns {Object[]} Catalog items not already in the bag.
+     * @returns {Object[]} Library items not already in the bag.
      */
     get availableItems() {
-        return this.inventory.missingFrom(itemCatalog);
+        return this.inventory.missingFrom(Item.library);
     }
 
     /**
-     * @param {Object} catalogItem An entry from data/items.js.
+     * @param {Object} libraryItem An entry from Item.library.
      * @param {number} [qty]       How many. Left out: the smallest stack.
      */
-    addItem(catalogItem, qty) {
-        this.inventory.add(new Item(catalogItem, qty));
+    addItem(libraryItem, qty) {
+        this.inventory.add(new Item(libraryItem, qty));
     }
 
     /**

@@ -39,7 +39,7 @@ export function starterEntries() {
         kind: 'feat',
         name: feat.name,
         description: feat.description,
-        details: { featKind: feat.kind, summary: feat.summary },
+        details: { kind: feat.kind, summary: feat.summary },
     }));
 
     const skills = skillCatalog.flatMap((category) => category.skills.map((skill) => new LibraryEntry({
@@ -55,7 +55,7 @@ export function starterEntries() {
         kind: 'effect',
         name: effect.name,
         description: effect.description,
-        details: { effectKind: effect.kind, duration: effect.duration },
+        details: { kind: effect.kind, duration: effect.duration },
     }));
 
     return [...spells, ...items, ...feats, ...skills, ...effects];

@@ -15,6 +15,12 @@ import Feat from '@/models/Feat.js';
 //   type 'select': options [{ id, label }]
 //   type 'number': min, max
 //   type 'text':   nothing more
+//
+// A field's id is the name the character classes read it by (a spell's
+// level, a feat's kind), so LibraryEntry.toCatalog() can lay the details
+// flat and hand them straight to Spell, Feat, and the rest. A feat's kind
+// (points or special) lives in entry.details.kind; entry.kind is which of
+// the five kinds the entry is (feat).
 export const entryKinds = {
     spell: {
         id: 'spell',
@@ -49,7 +55,7 @@ export const entryKinds = {
         termKey: 'feats',
         fields: [
             {
-                id: 'featKind',
+                id: 'kind',
                 label: 'Kind',
                 type: 'select',
                 options: Object.entries(Feat.KINDS).map(([id, kind]) => ({ id, label: kind.label })),
@@ -76,7 +82,7 @@ export const entryKinds = {
         termKey: 'effects',
         fields: [
             {
-                id: 'effectKind',
+                id: 'kind',
                 label: 'Kind',
                 type: 'select',
                 options: [{ id: 'buff', label: 'Buff' }, { id: 'debuff', label: 'Debuff' }],

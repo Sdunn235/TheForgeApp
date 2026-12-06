@@ -145,4 +145,19 @@ export default class LibraryEntry {
             details: { ...this.details },
         };
     }
+
+    /**
+     * This entry in the shape the starter catalogs have, which is the shape
+     * the character classes read (Spell.library, Item.library...): the id,
+     * name, and description, with each detail laid flat beside them.
+     * { id: 'fireball', name: 'Fireball', school: 'evocation', level: 3, cost: 30 }
+     *
+     * The details' names already match what those classes read (see the
+     * note at the top of entryKinds), so nothing needs renaming.
+     *
+     * @returns {Object}
+     */
+    toCatalog() {
+        return { id: this.id, name: this.name, description: this.description, ...this.details };
+    }
 }
