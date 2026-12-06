@@ -104,6 +104,7 @@ New ideas go here first. Sort them into a milestone or After when we plan.
 
 | # | Item | Done | Notes |
 |---|---|---|---|
+| B-100 | Log in with Google | 2026-12-05 | Shawn's ask, after peer-test deploy. A **Log in with Google** button on Login and Sign Up (`SignInWithGoogleButton` atom, Google's look). `authProvider` in `firebase/index.js` (the teacher's name), `Auth.logInWithGoogle()` (pop-up; a first-time account gets its user document and joins Test World). New accounts are set up in one place, `Auth.setUpNewAccount`, for both ways in. Google is already turned on in the Firebase console. Checked: the pop-up opens Google's sign-in, closing it shows a message, email sign up still joins Test World. Not checked: a full Google log in (needs a real Google account) |
 | B-98 | Inputs, check boxes, and outline buttons stand out | 2026-12-05 | Walkthrough. They were the same lavender as the cards behind them, so they were easy to miss. In `_tools.scss`: `$input-bg` white, a purple edge on inputs and selects, a thicker purple edge on check boxes and radios. In `app.scss`: outline buttons get a white background |
 | B-97 | The anvil in place of "The Forge" in the navbar | 2026-12-05 | Walkthrough. The navbar's brand is `public/favicon.svg`, 64px, with `alt="The Forge"` for screen readers. Its square is the navbar's own purple, so on the bar only the white anvil and the yellow spark show |
 | B-96 | A favicon | 2026-12-05 | Walkthrough. `public/favicon.svg`: a white anvil and a yellow spark on the app's purple. Linked in `index.html` |

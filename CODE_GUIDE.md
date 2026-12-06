@@ -2375,7 +2375,7 @@ key scanner quiet), not safety.
 | Choice | Why |
 |---|---|
 | Google Analytics off | Not needed, and it would add more code |
-| Email/Password login | It's what the proposal and wireframes show (not the demo's Google popup) |
+| Email/Password login | It's what the proposal and wireframes show. Google login was added later, before peer testing (see Log in with Google, below) |
 | Firestore **Standard** edition | The normal one. Enterprise is for something else |
 | Location **nam5 (United States)** | Close to us. It can never be changed |
 | **Production mode** (all locked) | Safer than test mode, which lets anyone write for 30 days. The real rules come in B-65 |
@@ -2524,6 +2524,40 @@ tells the two apart.
 It asks `Auth.isSignedIn()`, which waits for `auth.authStateReady()` first,
 because on a reload Firebase still has to look up the remembered login. Then
 LoginView sends them to `$route.query.redirect`, or Home.
+
+### Log in with Google
+
+Login and Sign Up both have a **Log in with Google** button under the form
+(`SignInWithGoogleButton`, an atom, the same name as the teacher's demo). It
+looks like Google's own button (white, a grey edge, the coloured G), because
+Google asks for that, so it doesn't use the app's purple.
+
+- `firebase/index.js` makes the Google *provider* once, `authProvider`
+  (the teacher's name). `prompt: 'select_account'` makes Google ask which
+  account every time, so a shared computer doesn't log you in as the last
+  person.
+- `Auth.logInWithGoogle()` opens Google's pop-up (`signInWithPopup`). Then
+  it looks for the person's `users/{uid}` document. If there is one, that's
+  a normal log in. If not, it's a new account: it makes the document with
+  the name on the Google account, and joins Test World.
+- **One place for new accounts.** Making the user document and joining
+  Test World used to be split between `Auth.signUp` and SignupView. Now
+  both ways of making an account call `Auth.setUpNewAccount(user)`, so a
+  Google account and an email account start out the same.
+- **Both ways in end the same.** LoginView's `logIn` and `logInWithGoogle`
+  each hand a promise of the new id to `goIn`, which waits for App.vue
+  (`untilAppKnows`), then goes to the page they wanted. The busy flag and
+  the error message are written once.
+- Closing the Google window, or a browser that blocks pop-ups, gets a
+  message in words (`Auth.MESSAGES`), not Firebase's code.
+- **Turned on in the Firebase console:** Authentication → Sign-in method →
+  Google. `localhost` and the live site are already on its list of allowed
+  addresses.
+- **Same email, two ways.** Firebase keeps one account per email. If
+  someone made an account with a Gmail address and a password, then uses
+  Google with the same address, Google wins: it's the same account (same
+  uid, same Worlds), but the password may stop working, because Firebase
+  trusts Google more than an email it never checked.
 
 **The guard is the page-level lock, not the real one.** It decides which page
 people see. What they can read and write is decided by the Firestore rules,
@@ -3142,8 +3176,9 @@ on: `untilAppKnows(uid)` gives back a promise that finishes once
 job.
 
 **Every new account joins Test World (B-88).** Peer testers sign up and
-should have something to look at. Sign Up calls
-`WorldCollection.joinTestWorld(uid)`, which adds the new id to Test World's
+should have something to look at. Every new account (an email one or a
+Google one) goes through `Auth.setUpNewAccount`, which calls
+`WorldCollection.joinTestWorld(uid)`. That adds the new id to Test World's
 `memberIds` with `arrayUnion` (add it, unless it's already there). Its id is
 `World.TEST_WORLD_ID`. Normally only the Creator can change a World, so
 `firestore.rules` has one more rule for that World only: you may change

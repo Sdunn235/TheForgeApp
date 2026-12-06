@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
-import { getAuth } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 
 /**
  * The one connection to Firebase. Every other file imports db or auth from
@@ -30,3 +30,11 @@ export const db = getFirestore(app);
  * Firebase Authentication, for login, sign up and log out.
  */
 export const auth = getAuth(app);
+
+/**
+ * Google, for "Log in with Google" (the same name as the teacher's demo).
+ * select_account makes Google ask which account every time, so on a shared
+ * computer you don't land in someone else's.
+ */
+export const authProvider = new GoogleAuthProvider();
+authProvider.setCustomParameters({ prompt: 'select_account' });

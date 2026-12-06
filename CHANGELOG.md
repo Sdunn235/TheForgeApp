@@ -10,6 +10,7 @@ Final project. Changes since Vue App 4.0 - Models & Collections (commit C0016, 2
 The cleanup, Firebase, and login were built at home on `main`. Worlds, Find a World, and the Library were built on the work laptop on the `worlds` branch at the same time, and the two were merged on 2026-11-30. Since 2026-12-05, Worlds, join requests, and each World's Library are saved in Firebase.
 
 ### Added
+- Log in with Google, on the Login and Sign Up pages. The first time, it makes the account with the name on the Google account and joins Test World, the same as signing up with an email.
 - A new account joins Test World as a Player as soon as it signs up, so there's a World to look at right away.
 - Character Design saves the character on every step's Save, not only at the end. A reload or a closed tab loses one step at most. Leaving the page only asks first if something changed since the last save.
 - Library filters. Each tab has a drop-down for each choice its entries have (a spell's school, an ability's skill, an item's slot), and the Creator can show only the entries Players see, or only the hidden ones.

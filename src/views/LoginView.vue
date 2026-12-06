@@ -1,15 +1,18 @@
 <script>
 import AppCard from '@/components/molecules/AppCard.vue';
 import LoginForm from '@/components/organisms/LoginForm.vue';
+import SignInWithGoogleButton from '@/components/atoms/SignInWithGoogleButton.vue';
 import Auth from '@/firebase/Auth.js';
 
-// The Login page. The form gathers what was typed; this page asks Auth to
-// log in, waits until the app knows who logged in, then goes to the page
-// that sent them here (or My Worlds), or shows what went wrong.
+// The Login page. Two ways in: the form (email and password), or Google.
+// Either way this page asks Auth to log in, waits until the app knows who
+// logged in, then goes to the page that sent them here (or My Worlds), or
+// shows what went wrong.
 export default {
     components: {
         AppCard,
         LoginForm,
+        SignInWithGoogleButton,
     },
 
     // inject:  From App.vue's provide. authUser = who is logged in.
@@ -26,11 +29,23 @@ export default {
     methods: {
         // form = { email, password } from LoginForm
         logIn: function (form) {
+            this.goIn(Auth.logIn(form.email, form.password).then((credential) => credential.user.uid));
+        },
+
+        // Google's window opens. A first-time Google account gets its user
+        // document and joins Test World inside Auth, the same as Sign Up.
+        logInWithGoogle: function () {
+            this.goIn(Auth.logInWithGoogle().then((user) => user.id));
+        },
+
+        // Both ways in finish the same way. loggingIn = a promise of the
+        // id of whoever logged in.
+        goIn: function (loggingIn) {
             this.busy = true;
             this.errorMessage = '';
 
-            Auth.logIn(form.email, form.password)
-                .then((credential) => this.untilAppKnows(credential.user.uid))
+            loggingIn
+                .then((uid) => this.untilAppKnows(uid))
                 .then(() => this.$router.push(this.$route.query.redirect || { name: 'worlds' }))
                 .catch((error) => {
                     this.errorMessage = Auth.messageFor(error);
@@ -70,6 +85,12 @@ export default {
             <div class="col-md-8 col-lg-5">
                 <AppCard title="Log In" description="Welcome back. Log in to see your Worlds.">
                     <LoginForm :busy="busy" :error-message="errorMessage" @log-in="logIn" />
+
+                    <!-- "or", with a line on each side -->
+                    <div class="d-flex align-items-center gap-3 my-3 text-body-secondary">
+                        <hr class="flex-grow-1 m-0"> or <hr class="flex-grow-1 m-0">
+                    </div>
+                    <SignInWithGoogleButton label="Log in with Google" :disabled="busy" @click="logInWithGoogle" />
 
                     <template #footer>
                         <p class="mb-0 text-center">
