@@ -3,8 +3,9 @@
 // and My Worlds takes it the rest of the way: straight into the World if
 // you have just one, or it asks which World first.
 //
-//   open: 'library'   the World's Library, on the kind's tab
-//   open: 'forge'     the World's Forge (character design)
+//   open: 'library'   New (kind) in a World you made, in the Entry
+//                     Designer; the Library's tab in a World you play in
+//   open: 'forge'     the World's Character Design
 //   open: 'editWorld' Edit World, where the words are renamed (Creator only)
 //
 // The titles use the app's own words: the home page isn't inside a World.

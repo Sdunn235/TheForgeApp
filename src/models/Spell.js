@@ -1,6 +1,6 @@
 import Entry from '@/models/Entry.js';
 import World from '@/models/World.js';
-import { spellCatalog } from '@/data/spells.js';
+import { fantasyPack } from '@/data/packs/fantasy.js';
 
 /**
  * A spell the character carries. Its level and mana cost come from the
@@ -12,12 +12,12 @@ export default class Spell extends Entry {
      * The spell schools in the starter data (Abjuration, Evocation...).
      * A school on a character looks up its name here.
      */
-    static groups = spellCatalog;
+    static groups = fantasyPack.spells;
 
     /**
      * Every spell in the starter data, from every school.
      */
-    static library = spellCatalog.flatMap((school) => school.spells);
+    static library = fantasyPack.spells.flatMap((school) => school.spells);
 
     /**
      * @returns {number} 0 for a cantrip.

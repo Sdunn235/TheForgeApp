@@ -41,7 +41,13 @@ export default {
         lose your work. Two root elements are fine in Vue 3. -->
     <nav class="navbar fixed-top navbar-expand-lg bg-primary d-none d-lg-flex" data-bs-theme="dark">
         <div class="container-fluid">
-            <RouterLink class="navbar-brand" :to="{ name: 'home' }">The Forge</RouterLink>
+            <!-- The Forge's symbol: the same anvil as the browser tab's icon
+                (public/favicon.svg). Its square is the navbar's purple, so on
+                the bar only the anvil and spark show. alt is the name a
+                screen reader says. -->
+            <RouterLink class="navbar-brand" :to="{ name: 'home' }">
+                <img class="brand-logo" src="/favicon.svg" alt="The Forge" />
+            </RouterLink>
 
             <ul class="navbar-nav flex-row ms-auto me-3">
                 <li class="nav-item" v-for="link in visibleLinks" :key="link.id">
@@ -85,6 +91,14 @@ export default {
 // of the page by the same amount.
 .fixed-top {
     min-height: $navbar-fixed-height;
+}
+
+// The symbol in place of the words "The Forge"
+$brand-logo-size: 64px;
+
+.brand-logo {
+    width: $brand-logo-size;
+    height: $brand-logo-size;
 }
 
 // The phone bar, shown below the lg breakpoint only. Its height lives in

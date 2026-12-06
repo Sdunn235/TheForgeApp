@@ -82,7 +82,7 @@ export default {
             const here = { worldId: this.world.id };
 
             return [
-                { title: 'Forge', description: 'Build a new character, one step at a time.', label: 'Forge a character', to: { name: 'forge', params: here } },
+                { title: 'Character Design', description: 'Build a new character, one step at a time.', label: 'Design a character', to: { name: 'forge', params: here } },
                 { title: 'Roster', description: this.isCreator ? 'Every character in this World.' : 'The characters you have forged here.', label: 'View roster', to: { name: 'roster', params: here } },
                 { title: 'Library', description: 'This World\'s ' + spells + ', ' + items + ', ' + feats + ', and more.', label: 'Open library', to: { name: 'library', params: here } },
             ];
@@ -187,6 +187,10 @@ export default {
 
         <template v-else>
             <PageContentHeader :title="world.name" :description="world.description" />
+
+            <RouterLink class="d-inline-block mb-3" :to="{ name: 'worlds' }">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to My Worlds
+            </RouterLink>
 
             <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
                 <GenreBadge :genre="world.genre" />

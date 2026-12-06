@@ -5,6 +5,7 @@ import WorldCard from '@/components/molecules/WorldCard.vue';
 import WorldCollection from '@/firebase/WorldCollection.js';
 import RequestCollection from '@/firebase/RequestCollection.js';
 import UserCollection from '@/firebase/UserCollection.js';
+import { entryKinds } from '@/data/entryKinds.js';
 
 // My Worlds: the Worlds I create and the Worlds I play in. Everyone sees
 // both lists, because roles come from each World, not the account. It
@@ -13,7 +14,9 @@ import UserCollection from '@/firebase/UserCollection.js';
 //
 // A home page card sends ?open= (and ?kind=) to say where to go next:
 // with one World to pick from it goes straight there; with more, a banner
-// asks which, and Open on each card goes there instead of the World page.
+// asks which, and the button on each card goes there instead of the World
+// page. For the Library kinds, a World you made opens New (a new spell,
+// in that World's words), and a World you play in opens its Library.
 export default {
     components: { PageContentHeader, SkeletonCard, WorldCard },
 
@@ -52,15 +55,15 @@ export default {
             return ['library', 'forge', 'editWorld'].includes(this.$route.query.open) ? this.$route.query.open : '';
         },
 
-        // The banner's and the Open button's words for that place
-        openWords: function () {
+        // The banner's words for that place
+        openBanner: function () {
             const words = {
-                library: { banner: 'its Library', button: 'Open Library' },
-                forge: { banner: 'its Forge', button: 'Open Forge' },
-                editWorld: { banner: 'Edit World, to rename its words', button: 'Edit World' },
+                library: 'In a World you made, you\'ll start a new one. In a World you play in, you\'ll see its Library.',
+                forge: 'You\'ll go to its Character Design.',
+                editWorld: 'You\'ll go to Edit World, to rename its words.',
             };
 
-            return words[this.openTo] || { banner: '', button: 'Open World' };
+            return words[this.openTo] || '';
         },
 
         // The Worlds that place can open in. Only a Creator can edit a World.
@@ -120,13 +123,45 @@ export default {
             }
         },
 
-        // The page a home card asked for, in one World
+        // The Library kind a home card asked for (spell if it's unknown)
+        askedKind: function () {
+            return entryKinds[this.$route.query.kind] ? this.$route.query.kind : 'spell';
+        },
+
+        // The page a home card asked for, in one World. Only a Creator can
+        // make Library entries, so a Player gets the Library's tab instead.
         placeIn: function (worldId) {
+            const kind = this.askedKind();
+
+            if (this.openTo === 'library' && this.created.some((world) => world.id === worldId)) {
+                return { name: 'newEntry', params: { worldId, kind } };
+            }
+
             if (this.openTo === 'library') {
-                return { name: 'library', params: { worldId }, query: { kind: this.$route.query.kind || 'spell' } };
+                return { name: 'library', params: { worldId }, query: { kind } };
             }
 
             return { name: this.openTo, params: { worldId } };
+        },
+
+        // The button on each World card while picking: "New Knack" in a
+        // Post-Apocalyptic World you made, "Open Library" in one you play in
+        openLabelFor: function (world) {
+            if (this.openTo === 'library') {
+                return world.isCreator(this.uid)
+                    ? 'New ' + world.termOne(entryKinds[this.askedKind()].termKey)
+                    : 'Open Library';
+            }
+
+            if (this.openTo === 'forge') {
+                return 'Design a character';
+            }
+
+            if (this.openTo === 'editWorld' && world.isCreator(this.uid)) {
+                return 'Edit World';
+            }
+
+            return 'Open World';
         },
 
         // A Player's World can't be edited, so its card opens the World page
@@ -160,7 +195,10 @@ export default {
 <template>
     <div class="container text-start">
         <PageContentHeader title="My Worlds" description="Worlds you create and Worlds you play in." />
-        <div class="d-flex justify-content-end gap-2 mb-4">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+            <RouterLink class="me-auto" :to="{ name: 'home' }">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to Home
+            </RouterLink>
             <RouterLink class="btn btn-outline-primary btn-lg" :to="{ name: 'findWorld' }">
                 <i class="bi bi-search" aria-hidden="true"></i> Find a World
             </RouterLink>
@@ -173,7 +211,7 @@ export default {
         <!-- A home page card sent us here to pick a World -->
         <div v-if="openTo && !loading" class="alert alert-info d-flex flex-wrap align-items-center gap-3" role="status">
             <span class="flex-grow-1">
-                <template v-if="pickable.length > 0">Pick a World to open {{ openWords.banner }}.</template>
+                <template v-if="pickable.length > 0">Pick a World. {{ openBanner }}</template>
                 <template v-else-if="openTo === 'editWorld'">Only a World's Creator can rename its words. Make a
                     World of your own with New World.</template>
                 <template v-else>You aren't in a World yet. Make one with New World, or find one to join.</template>
@@ -197,7 +235,7 @@ export default {
             <template v-else>
                 <div v-for="world in created" :key="world.id" class="col">
                     <WorldCard :world="world" :role="world.roleFor(uid)" :request-count="requestCounts[world.id]"
-                        :open-label="openWords.button" @open="openWorld" />
+                        :open-label="openLabelFor(world)" @open="openWorld" />
                 </div>
                 <p v-if="created.length === 0" class="col text-body-secondary">
                     No Worlds yet. The anvil is cold: start one with New World.
@@ -215,7 +253,7 @@ export default {
             <template v-else>
                 <div v-for="world in playing" :key="world.id" class="col">
                     <WorldCard :world="world" :role="world.roleFor(uid)" :owner-name="ownerNames[world.ownerId]"
-                        :open-label="openTo === 'editWorld' ? 'Open World' : openWords.button" @open="openWorld" />
+                        :open-label="openLabelFor(world)" @open="openWorld" />
                 </div>
                 <p v-if="playing.length === 0" class="col text-body-secondary">
                     You haven't joined anyone's World yet.

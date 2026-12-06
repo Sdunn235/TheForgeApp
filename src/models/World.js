@@ -25,6 +25,13 @@ export default class World {
     static current = new World();
 
     /**
+     * Test World: every new account joins it as a Player on sign up, so a
+     * peer tester has a World to try straight away. The same id is in
+     * firestore.rules, which allow joining this World without a request.
+     */
+    static TEST_WORLD_ID = 'Bw3zIyI36M2J3GPO30uj';
+
+    /**
      * @param {Object} [source={}] A saved World, or nothing for a new one.
      */
     constructor(source = {}) {

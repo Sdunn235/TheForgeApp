@@ -183,6 +183,10 @@ export default {
     <div class="container text-start">
         <PageContentHeader :title="world ? title : 'Entry Designer'" :description="subtitle" />
 
+        <RouterLink v-if="world && !error" class="d-inline-block mb-3" :to="backToLibrary">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to the Library
+        </RouterLink>
+
         <div v-if="error" class="alert alert-danger" role="alert">
             <p class="mb-2">{{ error }}</p>
             <RouterLink v-if="world" :to="backToLibrary">Back to the Library</RouterLink>

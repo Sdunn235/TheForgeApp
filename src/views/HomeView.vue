@@ -2,7 +2,7 @@
 import AppCard from '@/components/molecules/AppCard.vue';
 import { forges } from '@/data/forges.js';
 
-// The home page: what The Forge is, in one line over the video banner,
+// The home page: the video banner, then what The Forge is in one line,
 // with one button to start. Then the three steps, and one card for each
 // thing a World can shape. Each card goes to My Worlds, which opens the
 // right World's page (see data/forges.js), so the home page loops back
@@ -48,19 +48,19 @@ export default {
             src="https://www.youtube.com/embed/ez68sFkO6Qo?autoplay=1&mute=1&loop=1&playlist=ez68sFkO6Qo&controls=0&playsinline=1"
             title="Background video" allow="autoplay; encrypted-media" allowfullscreen tabindex="-1">
         </iframe>
+    </div>
 
-        <!-- Over the video: the name, one line, and one way in -->
-        <div class="hero-text container text-center text-white">
-            <h1 class="display-1 fw-bold">The Forge</h1>
-            <p class="lead mb-4">Build a tabletop World, invite your Players, and forge characters that speak its
-                language.</p>
-            <RouterLink v-if="authUser.isSignedIn" class="btn btn-primary btn-lg" :to="{ name: 'worlds' }">
-                Go to My Worlds
-            </RouterLink>
-            <div v-else class="d-flex justify-content-center gap-2">
-                <RouterLink class="btn btn-primary btn-lg" :to="{ name: 'signup' }">Sign Up</RouterLink>
-                <RouterLink class="btn btn-outline-light btn-lg" :to="{ name: 'login' }">Log in</RouterLink>
-            </div>
+    <!-- Under the video, on the plain page: the name, one line, and one way in -->
+    <div class="container text-center mb-5">
+        <h1 class="display-1 fw-bold text-primary">The Forge</h1>
+        <p class="lead mb-4">Build a tabletop World, invite your Players, and forge characters that speak its
+            language.</p>
+        <RouterLink v-if="authUser.isSignedIn" class="btn btn-primary btn-lg" :to="{ name: 'worlds' }">
+            Go to My Worlds
+        </RouterLink>
+        <div v-else class="d-flex justify-content-center gap-2">
+            <RouterLink class="btn btn-primary btn-lg" :to="{ name: 'signup' }">Sign Up</RouterLink>
+            <RouterLink class="btn btn-outline-primary btn-lg" :to="{ name: 'login' }">Log in</RouterLink>
         </div>
     </div>
 
@@ -94,10 +94,10 @@ export default {
 // Video banner behind the page heading
 .video-hero {
     position: relative;
-    height: 600px;
+    height: 420px;
     overflow: hidden;
     background-color: #000;
-    margin-bottom: 3rem;
+    margin-bottom: 2rem;
 
     // Fill the banner and centre the video
     iframe {
@@ -117,16 +117,5 @@ export default {
         inset: 0;
         background: rgba(0, 0, 0, 0.45);
     }
-}
-
-// The words sit above the overlay (z-index), in the middle of the banner
-.hero-text {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
 }
 </style>

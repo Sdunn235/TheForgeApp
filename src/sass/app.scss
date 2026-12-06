@@ -214,3 +214,11 @@ $badge-margin: .25rem;
     background-color: $white;
     box-shadow: inset 0 0 0 1px $primary-border-subtle;
 }
+// Outline buttons get a white fill, so they stand out on the lavender
+// pages and cards before they are hovered (Bootstrap leaves them see-
+// through). The genre choices on the World form are outline buttons too.
+.btn-outline-primary,
+.btn-outline-secondary,
+.btn-outline-danger {
+    --bs-btn-bg: #{$white};
+}

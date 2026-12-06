@@ -1903,6 +1903,10 @@ was **not page code** moved out into plain `.js` modules. `app.js` went from
 
 ### Where things live now
 
+(Out of date since the final project: the Fantasy lists are one file now,
+`data/packs/fantasy.js`, and the formulas are on Character. See §19,
+Starter packs.)
+
 ```
 src/
 ├── data/        the world: what exists. Never changed while the app runs
@@ -2954,11 +2958,11 @@ Fantasy:
 
 ```
 src/data/
-├── packs/fantasy.js           gathers spells.js, skills.js, items.js... into a pack
+├── packs/fantasy.js           the whole pack in one file (the old spells.js, skills.js... moved here)
 ├── packs/cyberpunk.js         the whole pack in one file
 ├── packs/postApocalyptic.js
 ├── packs/gothicHorror.js
-├── starterPacks.js            every pack by id, and starterPackFor(id)
+├── starterPacks.js            every pack by id, starterPackFor(id), and flatAbilities()
 ├── genres.js                  each genre's words, and which pack it starts with
 └── starterLibrary.js          starterEntries(packId): a whole pack as Library entries (8 kinds)
 ```
@@ -3013,7 +3017,7 @@ Hide switch, Duplicate and Delete work for them with no new page.
 
 - **One flat list of abilities.** The packs still write abilities nested
   under their skill, because that's easier to write by hand.
-  `flatAbilities()` (data/abilities.js) lays them flat, one record each,
+  `flatAbilities()` (data/starterPacks.js) lays them flat, one record each,
   in the same shape the Library keeps:
   `{ id, name, description, skill, skillPoints, stat, statValue, level }`.
   `skill.abilities` is just "the abilities whose skill is me".
@@ -3097,8 +3101,14 @@ says what The Forge is and has one button. The "What you can forge" cards
 My Worlds reads `open` from the address. With just one World to pick it goes
 straight there (`$router.replace`, so Back doesn't land on My Worlds
 again). With more, a banner says "Pick a World", and each WorldCard's
-button says Open Library (WorldCard got an `openLabel` prop). Only a
+button says where it goes (WorldCard got an `openLabel` prop). Only a
 Creator can edit a World, so `open=editWorld` only offers your own.
+
+A Library card goes to **New** in a World you made, so "Forge spells"
+really starts a spell: `placeIn(worldId)` in MyWorldsView picks the page.
+The button uses that World's word, so a Gothic Horror World's says "New
+Discipline" (`world.termOne(...)`). Only the Creator can make entries, so
+in a World you play in, the same card opens that tab of the Library.
 
 ### Add the sample characters (12f)
 
@@ -3110,6 +3120,75 @@ made up. Each one gets `ownerId = me`, and `CharacterCollection.addCharacters`
 saves all 14 in one **batch**: all of them, or none. `doc()` with only the
 collection makes a new document address with its own id, the same thing
 `addDoc` does for one.
+
+### Fixes from walking through the app (B-87 to B-98)
+
+Before peer testing I clicked through the whole app as a new person would,
+and made a list. These are the fixes.
+
+**Waiting for the login (B-87).** After logging in, My Worlds said "Your
+Worlds could not be loaded" the first time. The order things happen in:
+
+1. `logIn()` finishes, and the Login page goes to My Worlds.
+2. *Then* Firebase tells App.vue who logged in (`onAuthStateChanged`).
+3. *Then* that person's user document arrives.
+
+So My Worlds asked for "the Worlds made by (nobody)", and the rules said no.
+Two changes: App.vue sets `authUser.id` as soon as step 2 happens, without
+waiting for step 3. And Login and Sign Up wait for step 2 before they move
+on: `untilAppKnows(uid)` gives back a promise that finishes once
+`authUser.id` is the new account's id. It uses `this.$watch`, which is
+`watch` written inside a method, so it can be stopped once it has done its
+job.
+
+**Every new account joins Test World (B-88).** Peer testers sign up and
+should have something to look at. Sign Up calls
+`WorldCollection.joinTestWorld(uid)`, which adds the new id to Test World's
+`memberIds` with `arrayUnion` (add it, unless it's already there). Its id is
+`World.TEST_WORLD_ID`. Normally only the Creator can change a World, so
+`firestore.rules` has one more rule for that World only: you may change
+nothing but `memberIds`, and only by adding **yourself**, once. If the join
+fails, Sign Up still works; the error only goes to the console.
+
+**Character Design** (B-89). Inside a World, the place you build a character
+is called Character Design, so it isn't confused with the app's name. The
+address is still `/forge`.
+
+**Saving on every step (B-93).** Each step's Save saves the character, so
+a closed tab loses one step at most. The first save makes the document;
+the page then puts `?id=` in the address, so a reload opens the same
+character. To know if anything changed, the page keeps a copy of the
+character's saved data as text (`snapshot()`, from `toFirestore()`) at
+each save. `isDirty` compares it with now. Leaving only asks "Leave
+Character Design?" when they're different. The saved-at time is left out
+of the copy, or every save would count as a change.
+
+**Library filters (B-94).** Each tab gets one drop-down for each choice
+field its kind has in `data/entryKinds.js` (a spell's school, an item's
+slot, an ability's skill), so a new choice field gets a filter with no new
+code. `shownEntries` keeps an entry only if it matches the search *and*
+every filter. A filter left on All is just missing from `filters`, so it
+lets everything through. The Creator also gets **Players see**: All, Shown,
+or Hidden. Switching tabs clears the filters, because each kind has its own.
+
+**The data folder (B-90).** The Fantasy lists were seven files
+(`spells.js`, `skills.js`...) while the other genres were one each. Now
+Fantasy is one file too, `data/packs/fantasy.js`, and `data/` holds only
+the four packs and the files that use them.
+
+**Back links (B-92):** Back to Home, Back to My Worlds, and Back to the
+Library, under each page's header.
+
+**Seeing the controls (B-95 to B-98).** The Home words moved under the
+video, where they're easy to read. Text boxes, drop-downs and check boxes
+were the same lavender as the cards, so they're white now with a purple
+edge (Bootstrap's own settings in `_tools.scss`: `$input-bg`,
+`$input-border-color`, `$form-check-input-border`), and outline buttons get
+a white background in `app.scss`. The anvil (`public/favicon.svg`) is the
+browser tab's icon and takes the place of the words "The Forge" in the
+navbar. Its square is the navbar's own purple, so on the bar only the white
+anvil and the yellow spark show. `alt="The Forge"` is what a screen reader
+says for it.
 
 ### Questions I might be asked
 

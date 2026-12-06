@@ -8,10 +8,7 @@ import SkillCard from '@/components/molecules/SkillCard.vue';
 import EntryRow from '@/components/molecules/EntryRow.vue';
 import ConfirmModal from '@/components/molecules/ConfirmModal.vue';
 import EntryPanel from '@/components/organisms/EntryPanel.vue';
-import { skillCatalog } from '@/data/skills.js';
-import { effectCatalog } from '@/data/effects.js';
-import { spellCatalog } from '@/data/spells.js';
-import { featCatalog } from '@/data/feats.js';
+import { fantasyPack } from '@/data/packs/fantasy.js';
 import { addMenu } from '@/helpers/menus.js';
 import { removeFrom } from '@/helpers/lists.js';
 import Collection from '@/models/Collection.js';
@@ -62,14 +59,14 @@ export default {
             // builds them. Each one is a copy, never the catalog entry itself.
             stats: Stat.starting().slice(0, 2),
             statPool: 10,
-            skill: new Skill(skillCatalog[0].skills[0], 40),
+            skill: new Skill(fantasyPack.skills[0].skills[0], 40),
             // Collections: they do their own add, remove and "not owned yet"
             buffs: new Collection(),
             // Three illusion spells, and a spellbook that holds 1
-            spells: spellCatalog[5].spells.slice(0, 3).map((spell) => new Spell(spell)),
+            spells: fantasyPack.spells[5].spells.slice(0, 3).map((spell) => new Spell(spell)),
             learnedSpells: [],
             bookSize: 1,
-            feats: new Collection([new Feat(featCatalog[1], 'earned')]),
+            feats: new Collection([new Feat(fantasyPack.feats[1], 'earned')]),
             named: false,
             typeFilter: 'all',
             typeFilters: [
@@ -121,12 +118,12 @@ export default {
             return this.statPool - spent;
         },
         buffMenu: function () {
-            const buffs = effectCatalog.filter((entry) => entry.kind === 'buff');
+            const buffs = fantasyPack.effects.filter((entry) => entry.kind === 'buff');
 
             return addMenu('Add a buff', this.buffs.missingFrom(buffs));
         },
         featMenu: function () {
-            return addMenu('Add a feat', this.feats.missingFrom(featCatalog));
+            return addMenu('Add a feat', this.feats.missingFrom(fantasyPack.feats));
         },
     },
     methods: {

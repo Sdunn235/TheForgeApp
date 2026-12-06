@@ -6,7 +6,7 @@
 
 /**
  * The entry with this id, or undefined if there is none.
- *   findById(skillCatalog, 'magic')  →  the Magic category
+ *   findById(Skill.groups, 'magic')  →  the Magic category
  *
  * @param {Object[]}      list
  * @param {string|number} id

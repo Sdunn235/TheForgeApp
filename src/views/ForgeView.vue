@@ -109,11 +109,16 @@ export default {
             // props, so the page hands the whole object over at once.
             saveConfirm: {
                 id: 'confirmSaveModal',
-                title: 'Save This Character?',
+                title: 'Finish This Character?',
                 message: 'This will save the character and start a new blank form.',
                 confirmLabel: 'Save Character',
                 cancelLabel: 'Keep Editing',
             },
+
+            // The character as it was last saved (or loaded, or started),
+            // written out as text (see snapshot). isDirty compares the
+            // character now against it.
+            savedState: '',
 
             // Leaving the forge, by any route. guardLeave remembers where the
             // player was going (leaveTo); a yes sets leaveApproved, and the
@@ -121,7 +126,7 @@ export default {
             leaveConfirm: {
                 id: 'leavePageModal',
                 title: 'Leave Character Design?',
-                message: 'You will lose all unsaved data. Are you sure you want to leave?',
+                message: 'You will lose the changes since your last save. Are you sure you want to leave?',
                 confirmLabel: 'Leave',
                 cancelLabel: 'Keep Editing',
             },
@@ -154,6 +159,12 @@ export default {
         // Only the Creator makes NPCs (the rules check it too)
         isCreator: function () {
             return this.world !== null && this.world.isCreator(this.uid);
+        },
+
+        // Anything changed since the last save? Only then does leaving ask
+        // first, and only then does a step's Save write to Firestore.
+        isDirty: function () {
+            return this.snapshot() !== this.savedState;
         },
 
         // --- Character ----------------------------------------------------
@@ -245,7 +256,7 @@ export default {
         // the one thing it can't check for us. The last step asks first.
         // Ability points can run over too, if the level drops or a points
         // feat is taken away.
-        nextStep: function () {
+        nextStep: async function () {
             const left = this.character.statPointsLeft;
             const abilitiesLeft = this.character.abilityPointsLeft;
 
@@ -269,12 +280,20 @@ export default {
 
             this.message.text = '';
 
-            if (this.currentStep < this.steps.length - 1) {
-                this.currentStep++;
-                this.scrollToStep();
-            } else {
+            if (this.currentStep === this.steps.length - 1) {
                 this.$refs.saveModal.open();
+
+                return;
             }
+
+            // Each step's Save really saves, so nothing is lost if the
+            // player stops halfway. A failed save stays on this step.
+            if (!(await this.saveProgress())) {
+                return;
+            }
+
+            this.currentStep++;
+            this.scrollToStep();
         },
 
         goBack: function () {
@@ -369,6 +388,7 @@ export default {
             this.character = new Player();
             this.currentStep = 0;
             this.message.text = '';
+            this.markSaved();
 
             if (id === undefined) {
                 return;
@@ -392,27 +412,65 @@ export default {
             }
 
             this.character = found;
+            this.markSaved();
 
             this.message.kind = 'alert-success';
-            this.message.text = 'Editing "' + found.name + '". Saving will update it in the roster.';
+            this.message.text = 'Editing "' + found.name + '". Each step\'s Save updates it in the roster.';
         },
 
-        // The save pop-up said yes. A new character belongs to whoever
-        // forged it; an edit keeps its owner. Then a blank form.
-        saveCharacter: async function () {
-            if (this.character.id === null) {
+        // The character written out as text, to tell whether it changed.
+        // savedAt is left out: it changes on every save by itself.
+        snapshot: function () {
+            return JSON.stringify({ ...this.character.toFirestore(), savedAt: '' });
+        },
+
+        // "What's on screen now is what's saved"
+        markSaved: function () {
+            this.savedState = this.snapshot();
+        },
+
+        // Save the character if anything changed. A new character belongs
+        // to whoever forged it; an edit keeps its owner. The first save of
+        // a new character puts its id in the address (?id=), so a refresh
+        // or the Back button comes back to it. Hands back true if it's safe
+        // to move on.
+        saveProgress: async function () {
+            if (!this.isDirty) {
+                return true;
+            }
+
+            const isNew = this.character.id === null;
+
+            if (isNew) {
                 this.character.ownerId = this.uid;
             }
 
             this.character.savedAt = new Date().toISOString();
 
             try {
-                await CharacterCollection.saveCharacter(this.worldId, this.character);
+                this.character.id = await CharacterCollection.saveCharacter(this.worldId, this.character);
             } catch (problem) {
                 console.error(problem);
                 this.message.kind = 'alert-danger';
                 this.message.text = 'The character could not be saved. Try again in a moment.';
 
+                return false;
+            }
+
+            this.markSaved();
+
+            // await: the address must have the id before anything else
+            // reads it (Finish checks ?id= to know it was an edit)
+            if (isNew) {
+                await this.$router.replace({ query: { id: this.character.id } });
+            }
+
+            return true;
+        },
+
+        // The Finish pop-up said yes: save, then a blank form
+        saveCharacter: async function () {
+            if (!(await this.saveProgress())) {
                 return;
             }
 
@@ -442,8 +500,9 @@ export default {
         // Let the move through once the player has said yes; otherwise
         // remember where they were going, ask, and stay for now.
         guardLeave: function (to) {
-            // Nothing to lose while it loads, or when you're not in this World
-            if (this.leaveApproved || !this.isMember) {
+            // Nothing to lose while it loads, when you're not in this World,
+            // or when everything on screen is already saved
+            if (this.leaveApproved || !this.isMember || !this.isDirty) {
                 this.leaveApproved = false;
 
                 return true;
@@ -548,10 +607,13 @@ export default {
     //                     browser's Back button, or Save clearing ?id=).
     //                     Same question; on yes, load what the new address
     //                     asks for.
+    //                     The first save of a new character only adds
+    //                     its own ?id=: that's the character already on
+    //                     screen, so nothing is loaded.
     beforeRouteUpdate: function (to) {
         const allowed = this.guardLeave(to);
 
-        if (allowed) {
+        if (allowed && to.query.id !== this.character.id) {
             this.loadCharacter(to.query.id);
         }
 

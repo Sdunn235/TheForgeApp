@@ -1,6 +1,5 @@
 import LibraryEntry from '@/models/LibraryEntry.js';
-import { starterPackFor } from '@/data/starterPacks.js';
-import { flatAbilities } from '@/data/abilities.js';
+import { flatAbilities, starterPackFor } from '@/data/starterPacks.js';
 
 /**
  * The starter library: everything in one starter pack, as Library entries

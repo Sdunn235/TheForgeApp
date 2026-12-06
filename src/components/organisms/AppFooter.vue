@@ -15,7 +15,7 @@ export default {
 <template>
     <!-- Styled like AppNavbar: the same purple, and data-bs-theme="dark"
         so Bootstrap uses light text on it. container-fluid lines the text
-        up with "The Forge" in the navbar. -->
+        up with the anvil in the navbar. -->
     <footer class="mt-5 py-4 bg-primary text-white" data-bs-theme="dark">
         <div class="container-fluid d-flex flex-wrap justify-content-between gap-2">
             <span>© {{ year }} The Forge</span>

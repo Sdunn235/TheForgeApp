@@ -10,6 +10,10 @@ Final project. Changes since Vue App 4.0 - Models & Collections (commit C0016, 2
 The cleanup, Firebase, and login were built at home on `main`. Worlds, Find a World, and the Library were built on the work laptop on the `worlds` branch at the same time, and the two were merged on 2026-11-30. Since 2026-12-05, Worlds, join requests, and each World's Library are saved in Firebase.
 
 ### Added
+- A new account joins Test World as a Player as soon as it signs up, so there's a World to look at right away.
+- Character Design saves the character on every step's Save, not only at the end. A reload or a closed tab loses one step at most. Leaving the page only asks first if something changed since the last save.
+- Library filters. Each tab has a drop-down for each choice its entries have (a spell's school, an ability's skill, an item's slot), and the Creator can show only the entries Players see, or only the hidden ones.
+- Back links: Back to Home on My Worlds, Back to My Worlds on a World's page, and Back to the Library in the Entry Designer.
 - The Forge and the Roster now live inside a World. You reach them from the World's page, and characters are saved in Firebase, so they're still there after a reload or on another computer. A Player sees and edits only their own characters. The Creator sees everyone's and is the only one who can make NPCs. The Roster shows who owns each character, can search by owner, and shows gray cards while it loads.
 - Two new genres, Post-Apocalyptic and Gothic Horror. Every genre now starts with its own content, the same size as Fantasy's: its own spell groups, skill categories, items, feats, effects, abilities, creature types, and 14 sample characters. A Cyberpunk World starts with programs like Logic Bomb, a Gothic Horror World with rites like Blessed Candle, and its NPCs are corporates or vampires instead of fey. A World keeps the starter content it was made with, so switching genre later only changes the words.
 - On an empty Roster, the Creator can press **Add the sample characters** to fill the World with its genre's 14 samples, all saved at once.
@@ -17,8 +21,8 @@ The cleanup, Firebase, and login were built at home on `main`. Worlds, Find a Wo
 - An empty Library tab gives the Creator a button to add just that tab's starter entries, so a World made before schools, categories, and abilities were in the Library can get them in one click.
 - Ability points are real. A character gets 2, plus 1 every 5 levels, plus whatever an "Ability Points" feat gives (the Creator sets how many in the Entry Designer). Each ability learned uses one, the Forge shows how many are left, and you can't move on while you're over.
 - Every World has its own words for the rest of the game too: spell schools, skill categories, abilities, buffs and debuffs, the six attributes, and health, mana, and stamina. A Gothic Horror World has Traditions and Disciplines, Vitality (VT) instead of HP, and Fortitude instead of Constitution. The Forge, the Roster, and the Library all use them, including the HP, MP, and SP formulas. Edit World shows the words in three groups.
-- A new Home page. Over the video: what The Forge is in one line, and one button (Sign Up, or Go to My Worlds). Then three steps, and short "What you can forge" cards. Each card opens that part of one of your Worlds: straight there if you have one World, or My Worlds asks which.
-- The anvil is the browser tab's icon.
+- A new Home page. Under the video: what The Forge is in one line, and one button (Sign Up, or Go to My Worlds). Then three steps, and short "What you can forge" cards. Each card opens that part of one of your Worlds: straight there if you have one World, or My Worlds asks which. A Library card opens New in a World you made ("New Discipline" in a Gothic Horror World), and that Library tab in a World you play in.
+- The anvil is the app's symbol: the browser tab's icon, and in the navbar in place of the words "The Forge".
 - The Forge is live at https://the-forge-94c70.web.app, on Firebase Hosting. `npm run build` makes the finished site in `dist/`, and `npx firebase deploy --only hosting` puts it online. Any page's address works when typed in or reloaded, because Firebase sends every address to the app and the app picks the page.
 - A footer on every page, in the navbar's purple. It stays at the bottom of the screen even on short pages, and it keeps the last button on a page (like Save) off the bottom edge. On phones it sits right on top of the bottom navbar.
 - The app now connects to its own Firebase project, with a Firestore database and email + password login turned on. Users, Worlds, and join requests are saved there. The connection lives in one file (`src/firebase/index.js`), so every part of the app shares it.
@@ -54,6 +58,9 @@ The cleanup, Firebase, and login were built at home on `main`. Worlds, Find a Wo
 - The Entry Designer, where the Creator makes or edits one Library entry. Its fields change with the kind (a spell has a school, level, and cost, and an item has a slot), and a preview shows what Players will see, using the same spell card as the forge. Save stays off until the name is filled in and the numbers are in range.
 
 ### Changed
+- Inside a World, the Forge is called Character Design. "The Forge" is still the app's name.
+- Text boxes, drop-downs, check boxes, and outline buttons are white with a purple edge, so they stand out from the lavender cards.
+- The Fantasy lists (spells, skills, items, feats, effects, abilities, and the samples) are one file, `data/packs/fantasy.js`, like the other three genres.
 - A feat's and an effect's Kind is saved in the Library as `kind` (it was `featKind` and `effectKind`), the same name the Feat and Effect models read, so a Library entry hands its details to a character with nothing renamed.
 - Skill IDs now end in `Combat` or `Casting` (`daggerCombat`, `evocationCasting`), so no skill shares an ID with an item. The names on screen didn't change. Every Library entry becomes a saved document named by its ID, and two documents can't share one, so the dagger skill and the Dagger item used to clash.
 - Each model now keeps its own rules and labels, instead of a separate data file. A feat knows its kinds and where its slot came from, a skill knows its 1 to 100 range, an item knows its slots and how many can stack, an NPC knows its creature types, and a stat knows its name, help text, and 1 to 20 range. Before, the pages had to look these up in another file and match them by ID.
@@ -80,6 +87,7 @@ The cleanup, Firebase, and login were built at home on `main`. Worlds, Find a Wo
 - The space above each page now comes from one rule in `app.scss`, sized from the navbar's height in `_tools.scss`. Before, every page guessed with `mt-5 pt-5`, which was a little short, so headings touched the navbar. On phones, which have no top bar, the empty space at the top is gone.
 
 ### Fixed
+- My Worlds said "Your Worlds could not be loaded" the first time it opened after logging in. Login and Sign Up now wait until the app knows who logged in before going there.
 - The Entry Designer's spell preview said "Removed entry · Cantrip · 0 Mana". Spells now preview like every other kind, on a card with a badge for each field ("Evocation", "Level 3", "Cost 10"), and the card is only as tall as what's on it.
 - Number badges (a spell's Mana, a stat, a skill's value) were lavender on lavender cards, so they looked like plain bold text. They're white with a thin purple edge now, from one class (`badge-value`) in app.scss.
 - A downloaded character file no longer depends on a workaround to write its lists. It is plain data from `toFirestore()`.

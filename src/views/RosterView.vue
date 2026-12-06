@@ -438,7 +438,7 @@ export default {
 
                         <div class="col-12 col-lg-3">
                             <RouterLink :to="{ name: 'forge', params: { worldId } }" class="btn btn-primary w-100"
-                                v-tooltip="'Open the forge and build a new character'">
+                                v-tooltip="'Open Character Design and build a new character'">
                                 <i class="bi bi-plus-lg"></i> Forge New Character
                             </RouterLink>
                         </div>

@@ -1,6 +1,6 @@
 import Entry from '@/models/Entry.js';
 import World from '@/models/World.js';
-import { featCatalog } from '@/data/feats.js';
+import { fantasyPack } from '@/data/packs/fantasy.js';
 
 /**
  * A feat the character holds (Toughness, Iron Will...). Adds its kind and
@@ -10,7 +10,7 @@ export default class Feat extends Entry {
     /**
      * Every feat in the starter data.
      */
-    static library = featCatalog;
+    static library = fantasyPack.feats;
 
     /**
      * The kinds of feat, by id. label is the words on the + menu heading

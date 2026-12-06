@@ -52,6 +52,14 @@ service cloud.firestore {
         && resource.data.ownerId == request.auth.uid
         && onlyChanges(['name', 'description', 'genre', 'terms', 'memberIds']);
       allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+      // Peer testing: every new account joins Test World on sign up
+      // (World.TEST_WORLD_ID in src/models/World.js). Only that World, only
+      // memberIds, and the only change allowed is adding yourself.
+      allow update: if signedIn()
+        && worldId == 'Bw3zIyI36M2J3GPO30uj'
+        && onlyChanges(['memberIds'])
+        && !(request.auth.uid in resource.data.memberIds)
+        && request.resource.data.memberIds == resource.data.memberIds.concat([request.auth.uid]);
 
       // One request per person: the document id is the asker's uid
       match /requests/{uid} {

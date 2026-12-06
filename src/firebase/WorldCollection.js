@@ -1,6 +1,6 @@
 import { db } from '@/firebase/index.js';
 import World from '@/models/World.js';
-import { addDoc, collection, doc, getDoc, getDocs, query, updateDoc, where, writeBatch } from 'firebase/firestore';
+import { addDoc, arrayUnion, collection, doc, getDoc, getDocs, query, updateDoc, where, writeBatch } from 'firebase/firestore';
 
 /**
  * Every Firestore call for worlds/. The pages never call Firestore
@@ -117,6 +117,19 @@ export default class WorldCollection {
         });
 
         return world.id;
+    }
+
+    /**
+     * Puts a new account into Test World as a Player, for peer testing.
+     * arrayUnion adds the id to memberIds on Firestore's side, without
+     * reading the list first. The rules allow this for Test World only,
+     * and only for adding yourself.
+     *
+     * @param {string} uid The new account's id.
+     * @returns {Promise<void>}
+     */
+    static async joinTestWorld(uid) {
+        await updateDoc(WorldCollection.getWorldDoc(World.TEST_WORLD_ID), { memberIds: arrayUnion(uid) });
     }
 
     /**

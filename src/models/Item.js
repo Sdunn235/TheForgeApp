@@ -1,5 +1,5 @@
 import Entry from '@/models/Entry.js';
-import { itemCatalog } from '@/data/items.js';
+import { fantasyPack } from '@/data/packs/fantasy.js';
 
 /**
  * An item in the bag. Adds the slot it fits and how many are spare to Entry.
@@ -10,7 +10,7 @@ export default class Item extends Entry {
     /**
      * Every item in the starter data.
      */
-    static library = itemCatalog;
+    static library = fantasyPack.items;
 
     /**
      * The kinds of thing an item can be, by id. The row badge shows the

@@ -1,6 +1,6 @@
 import Entry from '@/models/Entry.js';
-import { abilityCatalog, flatAbilities } from '@/data/abilities.js';
-import { skillCatalog } from '@/data/skills.js';
+import { fantasyPack } from '@/data/packs/fantasy.js';
+import { flatAbilities } from '@/data/starterPacks.js';
 
 /**
  * A skill the character has trained (Mining, Axe...), scored on one range
@@ -12,19 +12,19 @@ export default class Skill extends Entry {
      * The skill categories in the starter data (Gathering, Weapons...).
      * A category on a character looks up its name here.
      */
-    static groups = skillCatalog;
+    static groups = fantasyPack.skills;
 
     /**
      * Every skill in the starter data, from every category.
      */
-    static library = skillCatalog.flatMap((category) => category.skills);
+    static library = fantasyPack.skills.flatMap((category) => category.skills);
 
     /**
      * Every ability, one record each, from the starter data. Inside a
      * World, CharacterLibrary swaps in that World's Library abilities.
      * { id, name, description, skill, skillPoints, stat, statValue, level }
      */
-    static abilityLibrary = flatAbilities(abilityCatalog);
+    static abilityLibrary = flatAbilities(fantasyPack.abilities);
 
     /**
      * The range every skill is scored on.

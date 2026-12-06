@@ -5,9 +5,8 @@ import Feat from '@/models/Feat.js';
 import Effect from '@/models/Effect.js';
 import Npc from '@/models/Npc.js';
 import World from '@/models/World.js';
-import { starterPackFor } from '@/data/starterPacks.js';
+import { flatAbilities, starterPackFor } from '@/data/starterPacks.js';
 import { starterEntries } from '@/data/starterLibrary.js';
-import { flatAbilities } from '@/data/abilities.js';
 
 /**
  * Which Library and which words the character classes read from. A

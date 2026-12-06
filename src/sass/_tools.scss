@@ -20,6 +20,14 @@ $form-range-track-height: 1.5rem;
 // disappears into it, and the stat and skill tracks are already $success.
 $form-range-thumb-bg: #343a40;
 
+// Text boxes, menus, checkboxes and radios are white with a purple edge.
+// Bootstrap fills them with $body-bg, the same lavender as the page and
+// the cards, so they disappeared into it. Selects and checkboxes follow
+// $input-bg on their own.
+$input-bg: #fff;
+$input-border-color: rgba($primary, .55);
+$form-check-input-border: 2px solid rgba($primary, .6);
+
 // Form text sizing
 $form-label-font-size: 1rem;
 $form-label-font-weight: bold;

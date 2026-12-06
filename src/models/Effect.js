@@ -1,6 +1,6 @@
 import Entry from '@/models/Entry.js';
 import World from '@/models/World.js';
-import { effectCatalog } from '@/data/effects.js';
+import { fantasyPack } from '@/data/packs/fantasy.js';
 
 /**
  * A buff or debuff on the character. Its kind and how long it lasts come
@@ -10,7 +10,7 @@ export default class Effect extends Entry {
     /**
      * Every buff and debuff in the starter data.
      */
-    static library = effectCatalog;
+    static library = fantasyPack.effects;
 
     /**
      * The kinds of effect, by id: the row badge's words (the open World's

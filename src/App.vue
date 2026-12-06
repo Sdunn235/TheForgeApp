@@ -62,8 +62,13 @@ export default {
 
         // Firebase says who is logged in now: a Firebase user, or null.
         // Stop watching whoever was logged in before, then start on the new
-        // person. Until their user document exists (the moment after sign
-        // up), they are built from what Firebase Auth knows.
+        // person. Until their user document arrives, they are built from
+        // what Firebase Auth knows: their id and email.
+        //
+        // The id goes in RIGHT AWAY, before the document arrives. Login
+        // moves straight on to My Worlds, and that page asks Firestore for
+        // "my" Worlds as soon as it opens: without the id it asked as
+        // nobody, and the rules refused (the "could not be loaded" error).
         whenAuthChanges: function (firebaseUser) {
             if (this.stopWatchingUser !== null) {
                 this.stopWatchingUser();
@@ -75,6 +80,9 @@ export default {
                 this.authChecked = true;
                 return;
             }
+
+            this.authUser = new User({ id: firebaseUser.uid });
+            this.authUser.email = firebaseUser.email;
 
             this.stopWatchingUser = UserCollection.watchUser(firebaseUser.uid, (user) => {
                 this.authUser = user ?? new User({ id: firebaseUser.uid });
