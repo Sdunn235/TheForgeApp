@@ -297,7 +297,7 @@ export default {
             ];
 
             if (character.ownerId === this.uid) {
-                menu.unshift({ action: 'edit', label: 'Edit in the forge', to: { name: 'forge', params: { worldId: this.worldId }, query: { id: character.id } }, icon: 'bi bi-pencil-square' });
+                menu.unshift({ action: 'edit', label: 'Edit in Character Design', to: { name: 'forge', params: { worldId: this.worldId }, query: { id: character.id } }, icon: 'bi bi-pencil-square' });
             }
 
             return menu;

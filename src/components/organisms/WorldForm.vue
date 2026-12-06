@@ -113,7 +113,7 @@ export default {
                     <fieldset class="card p-3 bg-light border-primary-subtle shadow-sm">
                         <legend class="h5 mb-1">Rename the terms</legend>
                         <p class="small text-body-secondary">The whole World uses these words: the Library,
-                            the Forge, and the Roster. Keep a short name in brackets for the vitals ("Mana (MP)"):
+                            Character Design, and the Roster. Keep a short name in brackets for the vitals ("Mana (MP)"):
                             it is what the bars and badges show.</p>
                         <template v-for="section in termSections" :key="section.title">
                             <h3 class="h6 fw-bold mt-2">{{ section.title }}</h3>

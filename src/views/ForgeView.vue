@@ -375,7 +375,7 @@ export default {
                 await this.loadCharacter(this.$route.query.id);
             } catch (problem) {
                 console.error(problem);
-                this.error = 'The forge could not be loaded. Try again in a moment.';
+                this.error = 'Character Design could not be loaded. Try again in a moment.';
             } finally {
                 this.loading = false;
             }
