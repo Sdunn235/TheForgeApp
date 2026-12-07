@@ -180,6 +180,8 @@ const skills = [
 const items = [
     { id: 'smartGoggles', name: 'Smart Goggles', slot: 'head', description: '+2 defense. Tags targets and shows their range.' },
     { id: 'riotHelmet', name: 'Riot Helmet', slot: 'head', description: '+5 defense. A hard shell with a shatterproof visor.' },
+    { id: 'ballisticVest', name: 'Ballistic Vest', slot: 'body', description: '+5 defense. Plates that stop most pistol rounds.' },
+    { id: 'armoredJacket', name: 'Armored Jacket', slot: 'body', description: '+3 defense. Looks like street wear, hides a mesh lining.' },
     { id: 'heavyPistol', name: 'Heavy Pistol', slot: 'hand', description: '+4 damage. Loud, reliable and easy to find ammo for.' },
     { id: 'carbonKnife', name: 'Carbon Knife', slot: 'hand', description: '+3 damage. Fast, and slips past metal scanners.' },
     { id: 'pumpShotgun', name: 'Pump Shotgun', slot: 'hand', description: '+6 damage. Brutal up close, weak far away.' },

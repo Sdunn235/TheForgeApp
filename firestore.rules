@@ -80,9 +80,10 @@ service cloud.firestore {
       }
       // Characters. The Creator sees every one, hidden too. A Player sees
       // their own, and everyone else's that isn't hidden (their party).
-      // Only the owner changes a character; the Creator can also hide or
-      // show any of them, and changes nothing else. The Creator can delete
-      // any of them, and is the only one who can make NPCs. (B-71, B-102)
+      // The owner changes their own character, and the Creator can change
+      // any of them (hide, show, or edit it). Nobody changes its owner. The
+      // Creator can delete any of them, and is the only one who can make
+      // NPCs. (B-71, B-102, B-106)
       match /characters/{characterId} {
         allow read: if isCreator(worldId)
           || (isMember(worldId)
@@ -93,8 +94,9 @@ service cloud.firestore {
         allow update: if signedIn()
           && resource.data.ownerId == request.auth.uid
           && request.resource.data.ownerId == resource.data.ownerId;
-        // The Creator's Shown / Hidden switch on anyone's character
-        allow update: if isCreator(worldId) && onlyChanges(['hidden']);
+        // The Creator edits or hides anyone's character, but never changes its owner
+        allow update: if isCreator(worldId)
+          && request.resource.data.ownerId == resource.data.ownerId;
         // The owner, or the World's Creator (deleting a World deletes
         // every character in it, Players' too)
         allow delete: if signedIn()

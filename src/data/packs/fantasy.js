@@ -180,6 +180,8 @@ const skills = [
 const items = [
     { id: 'ironHelm', name: 'Iron Helm', slot: 'head', description: '+5 defense. A sturdy helm of hammered iron.' },
     { id: 'leatherHood', name: 'Leather Hood', slot: 'head', description: '+2 defense. Quiet, and no weight to speak of.' },
+    { id: 'chainShirt', name: 'Chain Shirt', slot: 'body', description: '+5 defense. Iron rings that turn a blade aside.' },
+    { id: 'leatherJerkin', name: 'Leather Jerkin', slot: 'body', description: '+3 defense. Boiled leather, quiet when you move.' },
     { id: 'shortSword', name: 'Short Sword', slot: 'hand', description: '+4 slashing damage. Light and quick to swing.' },
     { id: 'handAxe', name: 'Hand Axe', slot: 'hand', description: '+5 chopping damage. Heavy through the swing.' },
     { id: 'dagger', name: 'Dagger', slot: 'hand', description: '+3 piercing damage. Fast, and easy to keep hidden.' },

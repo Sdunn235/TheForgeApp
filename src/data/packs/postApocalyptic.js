@@ -178,6 +178,8 @@ export const postApocalypticPack = {
     items: [
         { id: 'gasMask', name: 'Gas Mask', slot: 'head', description: '+3 defense. Filters out spores and toxic air.' },
         { id: 'weldingHelmet', name: 'Welding Helmet', slot: 'head', description: '+5 defense. Heavy, and hard to see out of.' },
+        { id: 'tireArmor', name: 'Tire Armor', slot: 'body', description: '+5 defense. Rubber cut from old tires and bolted together.' },
+        { id: 'patchedJacket', name: 'Patched Jacket', slot: 'body', description: '+3 defense. More patches than jacket, but it holds.' },
         { id: 'rebarClub', name: 'Rebar Club', slot: 'hand', description: '+5 crushing damage. Concrete still stuck to one end.' },
         { id: 'scrapMachete', name: 'Scrap Machete', slot: 'hand', description: '+4 slashing damage. Ground from a car\'s leaf spring.' },
         { id: 'zipPistol', name: 'Zip Pistol', slot: 'hand', description: '+6 piercing damage. One shot, then a slow reload.' },

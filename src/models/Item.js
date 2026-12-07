@@ -18,6 +18,7 @@ export default class Item extends Entry {
      */
     static SLOTS = {
         head: { label: 'Head' },
+        body: { label: 'Body' },
         hand: { label: 'Hand' },
         legs: { label: 'Legs' },
         accessory: { label: 'Accessory' },

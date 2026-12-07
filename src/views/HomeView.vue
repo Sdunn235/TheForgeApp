@@ -45,7 +45,7 @@ export default {
 <template>
     <div class="video-hero">
         <iframe
-            src="https://www.youtube.com/embed/ez68sFkO6Qo?autoplay=1&mute=1&loop=1&playlist=ez68sFkO6Qo&controls=0&playsinline=1"
+            src="https://www.youtube.com/embed/ez68sFkO6Qo?autoplay=1&mute=1&loop=1&playlist=ez68sFkO6Qo&controls=0&playsinline=1&cc_load_policy=0&iv_load_policy=3"
             title="Background video" allow="autoplay; encrypted-media" allowfullscreen tabindex="-1">
         </iframe>
     </div>

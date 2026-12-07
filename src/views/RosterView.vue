@@ -321,6 +321,11 @@ export default {
             return this.isCreator || this.isOwner(character);
         },
 
+        // The owner edits their own; the Creator edits any
+        canEdit: function (character) {
+            return this.isCreator || this.isOwner(character);
+        },
+
         // What the Shown / Hidden switch says when you point at it. Hidden
         // means only the owner and the Creator can see it, so the Creator's
         // own hidden characters are theirs alone.
@@ -359,8 +364,7 @@ export default {
 
         // A card's ⋮. A method, because Edit's link and the lock's wording
         // differ for each character. Edit is a router link: the forge reads
-        // the id from the address (?id=). The rules let only the owner change
-        // a character, so only the owner gets Edit. Delete is for the owner
+        // the id from the address (?id=). Edit and Delete are for the owner
         // and the Creator; a party member's character only gets Lock and Download.
         cardMenu: function (character) {
             const locked = this.isLocked(character);
@@ -374,7 +378,7 @@ export default {
                 menu.push({ action: 'delete', label: 'Delete', icon: 'bi bi-trash', danger: true });
             }
 
-            if (this.isOwner(character)) {
+            if (this.canEdit(character)) {
                 menu.unshift({ action: 'edit', label: 'Edit in Character Design', to: { name: 'forge', params: { worldId: this.worldId }, query: { id: character.id } }, icon: 'bi bi-pencil-square' });
             }
 

@@ -10,6 +10,8 @@ Final project. Changes since Vue App 4.0 - Models & Collections (commit C0016, 2
 The cleanup, Firebase, and login were built at home on `main`. Worlds, Find a World, and the Library were built on the work laptop on the `worlds` branch at the same time, and the two were merged on 2026-11-30. Since 2026-12-05, Worlds, join requests, and each World's Library are saved in Firebase.
 
 ### Added
+- The Creator can edit any character in their World. On the Roster, Edit in Character Design is on every card for the Creator, and on their own cards for a Player.
+- A Body gear slot, between Head and the hands. Every genre's starter items have two body pieces (Fantasy has a Chain Shirt and a Leather Jerkin). A World made before today doesn't have them, but its Creator can add one in the Library with the slot set to Body.
 - Players see their party. A Player's Roster shows their own characters and everyone else's in the World, so it isn't empty before they've made one. Other people's characters are read-only: no Edit or Delete.
 - Shown and Hidden characters. Every character starts Shown. On the Roster, a character's owner can hide it, and the Creator can hide any character. A hidden character is only seen by its owner and the Creator, and has a Hidden from Players badge.
 - The names in a World's Members list are links. Clicking one opens the Roster with only that person's characters, and an Owner chip that shows everyone again.
@@ -62,6 +64,7 @@ The cleanup, Firebase, and login were built at home on `main`. Worlds, Find a Wo
 - The Entry Designer, where the Creator makes or edits one Library entry. Its fields change with the kind (a spell has a school, level, and cost, and an item has a slot), and a preview shows what Players will see, using the same spell card as the forge. Save stays off until the name is filled in and the numbers are in range.
 
 ### Changed
+- The Home video asks YouTube not to show captions, because captions made people think it had sound.
 - Inside a World, the Forge is called Character Design. "The Forge" is still the app's name.
 - Text boxes, drop-downs, check boxes, and outline buttons are white with a purple edge, so they stand out from the lavender cards.
 - The Fantasy lists (spells, skills, items, feats, effects, abilities, and the samples) are one file, `data/packs/fantasy.js`, like the other three genres.

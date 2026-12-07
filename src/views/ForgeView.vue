@@ -396,8 +396,9 @@ export default {
 
             let found = null;
 
-            // The rules refuse someone else's hidden character, and a party
-            // member's shown one can be read but not saved, so all three
+            // The owner edits their own and the Creator edits any. For a
+            // Player, the rules refuse someone else's hidden character, and a
+            // party member's shown one can be read but not saved, so all three
             // (refused, someone else's, missing) get the same answer
             try {
                 found = await CharacterCollection.getCharacter(this.worldId, id);
@@ -405,9 +406,9 @@ export default {
                 console.error(problem);
             }
 
-            if (found === null || found.ownerId !== this.uid) {
+            if (found === null || (found.ownerId !== this.uid && !this.isCreator)) {
                 this.message.kind = 'alert-danger';
-                this.message.text = 'There is no character of yours with that ID.';
+                this.message.text = 'There is no character you can edit with that ID.';
 
                 return;
             }

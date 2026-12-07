@@ -178,6 +178,8 @@ export const gothicHorrorPack = {
     items: [
         { id: 'steelLinedHat', name: 'Steel-Lined Hat', slot: 'head', description: '+4 defense. A gentleman\'s hat with a hidden iron band.' },
         { id: 'mourningVeil', name: 'Mourning Veil', slot: 'head', description: '+2 defense. Ghosts are slow to notice a face they cannot see.' },
+        { id: 'reinforcedGreatcoat', name: 'Reinforced Greatcoat', slot: 'body', description: '+5 defense. Heavy wool over a lining of steel strips.' },
+        { id: 'waxedOilskin', name: 'Waxed Oilskin', slot: 'body', description: '+3 defense. Keeps out the rain and the worst of the claws.' },
         { id: 'serviceRevolver', name: 'Service Revolver', slot: 'hand', description: '+5 piercing damage. Six shots and a heavy trigger.' },
         { id: 'swordCane', name: 'Sword Cane', slot: 'hand', description: '+4 slashing damage. A walking stick with a narrow blade inside.' },
         { id: 'silverKnife', name: 'Silver Knife', slot: 'hand', description: '+3 piercing damage. Silvered steel bites what iron cannot.' },

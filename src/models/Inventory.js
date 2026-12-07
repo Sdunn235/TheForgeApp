@@ -15,6 +15,7 @@ export default class Inventory extends Collection {
      */
     static STARTING_SLOTS = [
         { id: 'gearHead', label: 'Head', accepts: 'head', equipped: '' },
+        { id: 'gearBody', label: 'Body', accepts: 'body', equipped: '' },
         { id: 'gearLeftHand', label: 'L. Hand', accepts: 'hand', equipped: '' },
         { id: 'gearRightHand', label: 'R. Hand', accepts: 'hand', equipped: '' },
         { id: 'gearLegs', label: 'Legs', accepts: 'legs', equipped: '' },

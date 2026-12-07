@@ -3298,6 +3298,48 @@ the page as a prop (a props function, like the Library's `?kind=`), and
 its × takes `?owner=` out of the address. MemberList only shows a link when
 the page gives a member a `to`; it still just takes props.
 
+### The Body slot and the quiet video (B-104, B-105)
+
+**Body slot.** Two lines in the models and two items in each pack:
+
+- `Item.SLOTS` gets `body: { label: 'Body' }`. That list is where the
+  Entry Designer's slot drop-down and the Library's slot filter come from
+  (`entryKinds.js`), so both offer Body with no other change.
+- `Inventory.STARTING_SLOTS` gets `{ id: 'gearBody', label: 'Body',
+  accepts: 'body' }` after Head. Character Design and the Roster loop over
+  the slots, so the new one shows up in both.
+- A saved character only stores `{ id, equipped }` for each slot, and the
+  `Inventory` constructor builds every starting slot and fills in what was
+  saved. So an old character just gets an empty Body slot.
+- The packs are the template for new Worlds. A World made before today
+  has its own copy of the items in Firestore, so it has no body items
+  until the Creator adds one in the Library.
+
+**The video.** The Home banner is a YouTube embed, set by the address's
+settings after the `?`. `cc_load_policy=0` asks for no captions and
+`iv_load_policy=3` turns off the pop-up notes. A viewer who turned
+captions on in their own YouTube settings may still see them.
+
+### The Creator edits any character (B-106)
+
+Three places used to say "only the owner". All three now say "the owner,
+or the Creator":
+
+1. **Roster** (`RosterView.cardMenu`): Edit goes in the ⋮ menu when
+   `canEdit(character)` is true, a new method next to `canHide` that
+   works the same way.
+2. **Character Design** (`ForgeView.loadCharacter`): a typed `?id=` for
+   someone else's character opens it for the Creator. A Player still gets
+   "There is no character you can edit with that ID."
+3. **The rules** (`firestore.rules`): the Creator's update rule used to be
+   `onlyChanges(['hidden'])`. Now it allows any change except the owner:
+   `request.resource.data.ownerId == resource.data.ownerId`. So when the
+   Creator saves a Player's character, it still belongs to that Player.
+
+A Player's own Edit didn't change. The page checks are only for show:
+the rules are what actually stop someone from saving another person's
+character.
+
 ### Questions I might be asked
 
 **"Why build Worlds without Firebase?"** The login code was on my home
