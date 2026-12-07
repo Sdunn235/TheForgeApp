@@ -9,7 +9,7 @@ import {
     getDoc,
     getDocs,
     query,
-    setDoc,
+    updateDoc,
     where,
     writeBatch,
 } from 'firebase/firestore';
@@ -44,10 +44,14 @@ export default class CharacterCollection {
 
     /**
      * The characters one person may see in a World, sorted by name. The
-     * Creator sees everyone's. A Player sees only their own.
+     * Creator sees every one, hidden too. A Player sees their own (hidden
+     * too) and everyone else's that isn't hidden.
      *
-     * A Player's query MUST say ownerId == uid. The rules don't skip other
-     * people's characters; they refuse any query that could return one.
+     * The rules don't skip characters you can't see; they refuse any query
+     * that could return one. So a Player asks two questions the rules can
+     * check on their own, "mine" and "not hidden", and the answers are put
+     * together. One of your own that isn't hidden is in both, so it is
+     * kept once, by its id.
      *
      * @param {string}  worldId
      * @param {string}  uid       Who is asking.
@@ -55,16 +59,71 @@ export default class CharacterCollection {
      * @returns {Promise<Character[]>} Players and Npcs.
      */
     static async charactersFor(worldId, uid, isCreator) {
-        const charactersCollection = CharacterCollection.getCharactersCollection(worldId);
-        const charactersQuery = isCreator
-            ? charactersCollection
-            : query(charactersCollection, where('ownerId', '==', uid));
+        const charactersCollection = CharacterCollection.getCharactersCollection(worldId).withConverter(CharacterFactory);
+        const byId = new Map();
 
-        const snapshot = await getDocs(charactersQuery.withConverter(CharacterFactory));
+        if (isCreator) {
+            const snapshot = await getDocs(charactersCollection);
 
-        return snapshot.docs
-            .map((characterDoc) => characterDoc.data())
-            .sort((first, second) => first.name.localeCompare(second.name));
+            await CharacterCollection.fillMissingHidden(snapshot);
+
+            for (const characterDoc of snapshot.docs) {
+                byId.set(characterDoc.id, characterDoc.data());
+            }
+        } else {
+            const [mine, shown] = await Promise.all([
+                getDocs(query(charactersCollection, where('ownerId', '==', uid))),
+                getDocs(query(charactersCollection, where('hidden', '==', false))),
+            ]);
+
+            for (const characterDoc of [...mine.docs, ...shown.docs]) {
+                byId.set(characterDoc.id, characterDoc.data());
+            }
+        }
+
+        return [...byId.values()].sort((first, second) => first.name.localeCompare(second.name));
+    }
+
+    /**
+     * Characters saved before Shown / Hidden (B-102) have no hidden field,
+     * so a Player's "not hidden" question skips them. When the Creator
+     * opens the Roster, those get hidden: false (Shown, the default) in
+     * one batch. The rules let the Creator change that one field.
+     *
+     * @param {QuerySnapshot} snapshot The Creator's read of every character.
+     */
+    static async fillMissingHidden(snapshot) {
+        const missing = snapshot.docs.filter((characterDoc) => characterDoc.get('hidden') === undefined);
+
+        if (missing.length === 0) {
+            return;
+        }
+
+        const batch = writeBatch(db);
+
+        for (const characterDoc of missing) {
+            batch.update(characterDoc.ref, { hidden: false });
+        }
+
+        try {
+            await batch.commit();
+        } catch (problem) {
+            // The Roster still works for the Creator; Players just won't
+            // see these until the next try
+            console.error(problem);
+        }
+    }
+
+    /**
+     * Hide a character from the other Players, or show it again. Changes
+     * one field only, so the Creator can do it to anyone's character.
+     *
+     * @param {string}  worldId
+     * @param {string}  characterId
+     * @param {boolean} hidden
+     */
+    static async setHidden(worldId, characterId, hidden) {
+        await updateDoc(CharacterCollection.getCharacterDoc(worldId, characterId), { hidden: hidden });
     }
 
     /**
@@ -83,8 +142,12 @@ export default class CharacterCollection {
 
     /**
      * A new character (no id yet) gets an id from Firestore with addDoc. An
-     * edit saves over the same document with setDoc. The page sets ownerId
-     * on a new character before it gets here.
+     * edit saves its fields over the same document with updateDoc. The page
+     * sets ownerId on a new character before it gets here.
+     *
+     * An edit leaves hidden out. Only the Roster's Shown / Hidden switch
+     * changes it, so a save from Character Design can't undo a hide the
+     * Creator made while the form was open.
      *
      * @param {string}    worldId
      * @param {Character} character
@@ -97,7 +160,10 @@ export default class CharacterCollection {
             return created.id;
         }
 
-        await setDoc(CharacterCollection.getCharacterDoc(worldId, character.id), character.toFirestore());
+        const changes = character.toFirestore();
+        delete changes.hidden;
+
+        await updateDoc(CharacterCollection.getCharacterDoc(worldId, character.id), changes);
 
         return character.id;
     }

@@ -10,6 +10,7 @@ import { findById, removeFrom } from '@/helpers/lists.js';
 import Roster from '@/models/Roster.js';
 import CharacterLibrary from '@/models/CharacterLibrary.js';
 import SkeletonCard from '@/components/atoms/SkeletonCard.vue';
+import ToggleButton from '@/components/atoms/ToggleButton.vue';
 import WorldCollection from '@/firebase/WorldCollection.js';
 import LibraryCollection from '@/firebase/LibraryCollection.js';
 import CharacterCollection from '@/firebase/CharacterCollection.js';
@@ -17,10 +18,12 @@ import UserCollection from '@/firebase/UserCollection.js';
 import { buildSampleCharacters } from '@/helpers/seed.js';
 
 // The roster page: a World's saved characters, searched, filtered, sorted
-// and paged, each with its character sheet. The Creator sees everyone's; a
-// Player sees their own. The Roster collection (models/Roster.js) does the
-// searching and sorting, and each Player or Npc answers for its own facts.
-// This page only decides what is shown, and in what colours.
+// and paged, each with its character sheet. The Creator sees every one,
+// hidden too; a Player sees their own and the rest of the party's that
+// aren't hidden. The owner can hide their own, and the Creator can hide
+// any. The Roster collection (models/Roster.js) does the searching and
+// sorting, and each Player or Npc answers for its own facts. This page
+// only decides what is shown, and in what colours.
 export default {
     components: {
         ActionMenu,
@@ -28,14 +31,19 @@ export default {
         ConfirmModal,
         FilterChip,
         SkeletonCard,
+        ToggleButton,
     },
     directives: {
         tooltip: vTooltip,
     },
 
     // props:   worldId = from the address (/worlds/:worldId/roster).
+    //          owner   = from ?owner=, one member's id to show only their
+    //                    characters (a name clicked on the World page);
+    //                    '' for everyone's
     props: {
         worldId: { type: String, required: true },
+        owner: { type: String, default: '' },
     },
 
     // inject:  From App.vue's provide. authUser = who is logged in.
@@ -141,6 +149,7 @@ export default {
             return this.roster.search({
                 type: this.typeFilter,
                 creature: this.creatureFilter,
+                owner: this.owner,
                 field: this.searchField,
                 term: this.searchTerm,
                 names: this.names,
@@ -193,6 +202,18 @@ export default {
             return (field === undefined ? 'Name' : field.label) + ' contains "' + term + '"';
         },
 
+        ownerChip: function () {
+            return 'Owner: ' + this.nameOf(this.owner);
+        },
+
+        // The empty roster's words. A Player's empty roster means no one
+        // has shared a character yet, not that nothing exists.
+        emptyText: function () {
+            return this.isCreator
+                ? 'Nothing forged yet. Build a character and save it, and it will appear here.'
+                : 'No one in this World has shared a character yet. Build one and save it, and it will appear here.';
+        },
+
         typeChip: function () {
             const filter = findById(this.typeFilters, this.typeFilter);
 
@@ -226,7 +247,15 @@ export default {
 
                 const characters = await CharacterCollection.charactersFor(this.worldId, this.uid, this.isCreator);
                 this.roster = new Roster(characters);
-                this.names = await UserCollection.displayNames(characters.map((character) => character.ownerId));
+                // The ?owner= member too, so the Owner chip has a name even
+                // when they have nothing to show yet
+                const owners = characters.map((character) => character.ownerId);
+
+                if (this.owner !== '') {
+                    owners.push(this.owner);
+                }
+
+                this.names = await UserCollection.displayNames(owners);
             } catch (problem) {
                 console.error(problem);
                 this.error = 'The roster could not be loaded. Try again in a moment.';
@@ -283,20 +312,69 @@ export default {
             }
         },
 
+        isOwner: function (character) {
+            return character.ownerId === this.uid;
+        },
+
+        // The owner hides their own; the Creator hides any
+        canHide: function (character) {
+            return this.isCreator || this.isOwner(character);
+        },
+
+        // What the Shown / Hidden switch says when you point at it. Hidden
+        // means only the owner and the Creator can see it, so the Creator's
+        // own hidden characters are theirs alone.
+        hiddenTip: function (character) {
+            if (!character.hidden) {
+                return 'The other Players can see this. Click to hide it.';
+            }
+
+            if (!this.isOwner(character)) {
+                return 'Only its owner and you can see this. Click to share it with Players.';
+            }
+
+            return this.isCreator
+                ? 'Only you can see this. Click to share it with Players.'
+                : 'Only you and the Creator can see this. Click to share it with Players.';
+        },
+
+        // Optimistic, like the Library's switch: it flips at once, then
+        // saves. If the save fails, load() shows what is really saved.
+        toggleHidden: async function (character) {
+            character.hidden = !character.hidden;
+
+            try {
+                await CharacterCollection.setHidden(this.worldId, character.id, character.hidden);
+            } catch (problem) {
+                console.error(problem);
+                this.load();
+            }
+        },
+
+        // The Owner chip's ×: the filter lives in the address, so clearing
+        // it takes ?owner= away and the prop follows
+        clearOwner: function () {
+            this.$router.replace({ query: {} });
+        },
+
         // A card's ⋮. A method, because Edit's link and the lock's wording
         // differ for each character. Edit is a router link: the forge reads
         // the id from the address (?id=). The rules let only the owner change
-        // a character, so only the owner gets Edit; the Creator can still delete.
+        // a character, so only the owner gets Edit. Delete is for the owner
+        // and the Creator; a party member's character only gets Lock and Download.
         cardMenu: function (character) {
             const locked = this.isLocked(character);
             const menu = [
                 { action: 'lock', label: locked ? 'Release lock' : 'Lock for comparison', icon: locked ? 'bi bi-unlock' : 'bi bi-lock' },
                 { action: 'download', label: 'Download JSON', icon: 'bi bi-download' },
-                { divider: true },
-                { action: 'delete', label: 'Delete', icon: 'bi bi-trash', danger: true },
             ];
 
-            if (character.ownerId === this.uid) {
+            if (this.isOwner(character) || this.isCreator) {
+                menu.push({ divider: true });
+                menu.push({ action: 'delete', label: 'Delete', icon: 'bi bi-trash', danger: true });
+            }
+
+            if (this.isOwner(character)) {
                 menu.unshift({ action: 'edit', label: 'Edit in Character Design', to: { name: 'forge', params: { worldId: this.worldId }, query: { id: character.id } }, icon: 'bi bi-pencil-square' });
             }
 
@@ -377,6 +455,9 @@ export default {
         searchTerm: function () {
             this.page = 1;
         },
+        owner: function () {
+            this.page = 1;
+        },
         // Leaving NPCs clears the creature type, or a hidden "Beast" filter
         // would quietly hide every player
         typeFilter: function () {
@@ -417,7 +498,7 @@ export default {
             <div class="card-body">
                 <h3 class="card-title">Search the Roster</h3>
                 <p class="mb-4 text-body-secondary">Pick a field, type what you are looking for, and narrow the list
-                    by character type.</p>
+                    by character type. {{ isCreator ? 'You see every character in this World, hidden ones too.' : 'You see your own characters and the ones the rest of the party has shared.' }}</p>
 
                 <!-- No submit handler: the list is computed, so it narrows as
                     you type and there is nothing to submit -->
@@ -472,6 +553,9 @@ export default {
 
                 <!-- Clearing a chip puts the data back to its start; the list follows -->
                 <div class="d-flex gap-2 flex-wrap mt-3">
+                    <FilterChip v-if="owner !== ''" clear-label="Show everyone's characters" @clear="clearOwner">
+                        {{ ownerChip }}
+                    </FilterChip>
                     <FilterChip v-if="searchChip !== ''" clear-label="Clear the search" @clear="searchTerm = ''">
                         {{ searchChip }}
                     </FilterChip>
@@ -492,7 +576,7 @@ export default {
 
                 <div class="alert alert-secondary d-flex flex-wrap align-items-center gap-3 mb-0" role="status"
                     v-if="roster.count === 0">
-                    <span class="flex-grow-1">Nothing forged yet. Build a character and save it, and it will appear here.</span>
+                    <span class="flex-grow-1">{{ emptyText }}</span>
                     <button v-if="isCreator" type="button" class="btn btn-outline-primary" @click="addSamples">
                         <i class="bi bi-people" aria-hidden="true"></i> Add the sample characters
                     </button>
@@ -521,17 +605,25 @@ export default {
                                         character.typeLabel }}</span>
                                     <span class="badge badge-value" v-if="character.tagLabel !== ''">{{ character.tagLabel }}</span>
                                     <span class="badge badge-value"><i class="bi bi-person" aria-hidden="true"></i> {{ nameOf(character.ownerId) }}</span>
+                                    <span class="badge text-bg-dark" v-if="character.hidden"><i class="bi bi-eye-slash" aria-hidden="true"></i> Hidden from Players</span>
                                     <span class="badge bg-success rounded-pill">Level {{ character.level }}</span>
                                     <span class="badge" :class="vital.badgeClass" v-for="vital in character.vitalBars"
                                         :key="vital.id">{{ vital.label }} {{ vital.value }} / {{ vital.max }}</span>
                                 </div>
                             </div>
 
-                            <button class="btn btn-outline-primary mt-3" type="button" data-bs-toggle="collapse"
-                                :data-bs-target="'#' + sheetId(character)" aria-expanded="false"
-                                :aria-controls="sheetId(character)">
-                                <i class="bi bi-chevron-down me-1"></i> Character sheet
-                            </button>
+                            <!-- The sheet button, and for the owner or the Creator, the
+                                Shown / Hidden switch (the same one the Library uses) -->
+                            <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                                <button class="btn btn-outline-primary" type="button" data-bs-toggle="collapse"
+                                    :data-bs-target="'#' + sheetId(character)" aria-expanded="false"
+                                    :aria-controls="sheetId(character)">
+                                    <i class="bi bi-chevron-down me-1"></i> Character sheet
+                                </button>
+                                <ToggleButton v-if="canHide(character)" :id="'hide-' + character.id" small
+                                    :checked="character.hidden" :tooltip="hiddenTip(character)"
+                                    @toggle="toggleHidden(character)">{{ character.hidden ? 'Hidden' : 'Shown' }}</ToggleButton>
+                            </div>
 
                             <div class="collapse mt-3" :id="sheetId(character)">
                                 <div class="row row-cols-1 row-cols-lg-2 g-3">

@@ -3,14 +3,20 @@ import AppCard from '@/components/molecules/AppCard.vue';
 import JoinRequestRow from '@/components/molecules/JoinRequestRow.vue';
 import RoleBadge from '@/components/atoms/RoleBadge.vue';
 import World from '@/models/World.js';
+import vTooltip from '@/directives/tooltip.js';
 
 // The World page's side panel, built on AppCard: the Creator and Players,
 // and for the Creator, the join requests waiting. Names come in already
-// looked up by the page, because a World only keeps user ids.
+// looked up by the page, because a World only keeps user ids. A member
+// with a "to" is a link (the page decides where: their characters).
 export default {
     components: { AppCard, JoinRequestRow, RoleBadge },
+    directives: {
+        tooltip: vTooltip,
+    },
 
-    // props:   members      = [{ uid, name, role }], everyone in the World
+    // props:   members      = [{ uid, name, role, to? }], everyone in the
+    //                         World; to = where clicking the name goes
     //          requests     = [{ uid, name }], the people asking to join
     //          showRequests = true for the Creator. Players never see them.
     //          limit        = how many members show before "+ n more"
@@ -62,7 +68,10 @@ export default {
         <ul class="list-unstyled mb-2">
             <li v-for="member in visibleMembers" :key="member.uid"
                 class="d-flex justify-content-between align-items-center py-1">
-                <span>{{ member.name }}</span>
+                <RouterLink v-if="member.to" :to="member.to" v-tooltip="'See ' + member.name + '\'s characters'">
+                    {{ member.name }}
+                </RouterLink>
+                <span v-else>{{ member.name }}</span>
                 <RoleBadge :role="member.role" />
             </li>
         </ul>

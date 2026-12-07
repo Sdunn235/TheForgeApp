@@ -42,7 +42,15 @@ const router = createRouter({
         // so a link only adds params: { worldId }. ?id= on the forge says
         // which character to edit.
         { path: '/worlds/:worldId/forge', name: 'forge', component: ForgeView, props: true, meta: { requiresAuth: true } },
-        { path: '/worlds/:worldId/roster', name: 'roster', component: RosterView, props: true, meta: { requiresAuth: true } },
+        // ?owner= narrows the Roster to one member's characters (a name
+        // clicked on the World page's Members list)
+        {
+            path: '/worlds/:worldId/roster',
+            name: 'roster',
+            component: RosterView,
+            props: (route) => ({ worldId: route.params.worldId, owner: route.query.owner || '' }),
+            meta: { requiresAuth: true },
+        },
         // The Library. props as a function: it hands the page the World from
         // the path and the open tab from ?kind= in the query.
         {

@@ -2911,7 +2911,7 @@ worlds/{worldId}/entries/{id}        kind, name, hidden, ...   (B-69)
 | `users/{uid}` | anyone signed in | yourself | yourself | nobody |
 | `worlds/{id}` | anyone signed in (Find a World) | you, as owner, with no Players | the Creator, never `ownerId` | the Creator |
 | `.../requests/{uid}` | the asker, the Creator | the asker, pending, not already in | the Creator: pending → approved | the asker (Cancel), the Creator (Turn down) |
-| `.../characters/{id}` | the Creator; a Player only their own | a member, as owner; NPCs Creator only | the owner | the owner |
+| `.../characters/{id}` | the Creator; a Player their own, and others' only `hidden == false` (B-102) | a member, as owner; NPCs Creator only | the owner; the Creator only `hidden` | the owner, the Creator |
 | `.../entries/{id}` | the Creator; Players only `hidden == false` | the Creator | the Creator | the Creator |
 
 - **The rules repeat the model's rules in the database.** `World.addMember`
@@ -2964,12 +2964,13 @@ Both pages load the same way the Library does, one step at a time:
 
 - **Saving.** A new character gets `ownerId = me` and `savedAt = now`, then
   `CharacterCollection.saveCharacter`. No id yet means `addDoc` (Firestore
-  makes the id), and an id means `setDoc` over the same document. I don't
+  makes the id), and an id means `updateDoc` on the same document (every
+  field but `hidden`, see B-102 below). I don't
   `clone()` the form anymore: that was so the in-memory roster never shared
   an object with the form, and Firestore saves plain data (`toFirestore()`),
   so nothing is shared.
-- **Who sees what.** The Creator sees every character, a Player only their
-  own (the query says `ownerId == me`, or the rules refuse it). Only the
+- **Who sees what.** The Creator sees every character. A Player sees their
+  own and the party's shown ones (B-102, below). Only the
   Creator sees the Player / NPC choice. Only the owner gets **Edit**, because
   the rules only let the owner change a character. The Creator can still
   delete any of them.
@@ -3232,6 +3233,70 @@ browser tab's icon and takes the place of the words "The Forge" in the
 navbar. Its square is the navbar's own purple, so on the bar only the white
 anvil and the yellow spark show. `alt="The Forge"` is what a screen reader
 says for it.
+
+### The party's Roster: Shown and Hidden characters (B-102, B-103)
+
+On peer-test day a Player's Roster was empty until they made a character,
+because a Player could only read their own. Now:
+
+| | Their own | Others' Shown | Others' Hidden |
+|---|---|---|---|
+| Player | yes | yes (read-only) | no |
+| Creator | yes | yes | yes |
+
+Every character starts **Shown**. The owner can hide their own, and the
+Creator can hide any. Hidden means only the owner and the Creator see it.
+
+**The model.** `Character.hidden` (false unless saved as true). It is
+always saved, true or false, because of how a Player asks for characters
+(next), the same reason as `LibraryEntry.hidden`.
+
+**Two questions, put together.** Firestore rules don't skip what you can't
+see: they refuse a whole query if it *could* return one thing you can't
+read. "Give me every character" could, so a Player asks two questions the
+rules can check on their own:
+
+1. `where('ownerId', '==', me)`: mine, hidden ones too.
+2. `where('hidden', '==', false)`: everyone's shown ones.
+
+`charactersFor` runs both at once (`Promise.all`) and puts the answers in
+a `Map` by id. One of my own shown characters is in both answers, and the
+Map keeps it once. A document with no `hidden` field is skipped by
+question 2, which is why the field is always saved.
+
+**The rules.**
+- Read: the Creator, or a member when it's theirs **or** `hidden == false`.
+- The owner still changes their own character, `hidden` included.
+- One new rule: the Creator may update anyone's character, but
+  `onlyChanges(['hidden'])`. So the Creator can hide a Player's character
+  without being able to change anything else on it.
+
+**Saving an edit leaves `hidden` alone.** Character Design used `setDoc`,
+which writes the whole document. If the Creator hid a character while its
+owner had it open, the owner's next Save would have written the old
+`hidden` back. Now an edit uses `updateDoc` with every field except
+`hidden`, so only the Roster's switch changes it.
+
+**Older characters.** Characters saved before today have no `hidden`
+field, so Players wouldn't see them. When the Creator opens the Roster,
+`fillMissingHidden` gives each of those `hidden: false` in one batch (the
+Creator's new rule allows it).
+
+**On the Roster.** The owner and the Creator get a **Shown / Hidden**
+switch on each card (the same `ToggleButton` the Library uses), and a
+hidden character gets a **Hidden from Players** badge. It flips at once
+and saves after, like the Library's. Delete is only in the ⋮ menu for the
+owner and the Creator, and Edit only for the owner. Character Design also
+checks the owner: a Player can now *read* a shown teammate, so a typed
+`?id=` for someone else's character gets "There is no character of yours
+with that ID."
+
+**Member names (B-103).** On the World page each name in Members is a link
+to the Roster with `?owner=` that person's id. The route hands `owner` to
+the page as a prop (a props function, like the Library's `?kind=`), and
+`Roster.search` gets an `owner` filter. An **Owner:** chip shows it, and
+its × takes `?owner=` out of the address. MemberList only shows a link when
+the page gives a member a `to`; it still just takes props.
 
 ### Questions I might be asked
 

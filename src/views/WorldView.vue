@@ -60,10 +60,11 @@ export default {
             return count + (count === 1 ? ' member' : ' members');
         },
 
-        // MemberList's members: the Creator, then every Player
+        // MemberList's members: the Creator, then every Player. Each name
+        // links to the Roster showing only that member's characters.
         members: function () {
-            const creator = { uid: this.world.ownerId, name: this.nameOf(this.world.ownerId), role: World.roles.creator };
-            const players = this.world.memberIds.map((uid) => ({ uid, name: this.nameOf(uid), role: World.roles.player }));
+            const creator = this.member(this.world.ownerId, World.roles.creator);
+            const players = this.world.memberIds.map((uid) => this.member(uid, World.roles.player));
 
             return [creator, ...players];
         },
@@ -83,7 +84,7 @@ export default {
 
             return [
                 { title: 'Character Design', description: 'Build a new character, one step at a time.', label: 'Design a character', to: { name: 'forge', params: here } },
-                { title: 'Roster', description: this.isCreator ? 'Every character in this World.' : 'The characters you have forged here.', label: 'View roster', to: { name: 'roster', params: here } },
+                { title: 'Roster', description: this.isCreator ? 'Every character in this World.' : 'Your characters and your party\'s.', label: 'View roster', to: { name: 'roster', params: here } },
                 { title: 'Library', description: 'This World\'s ' + spells + ', ' + items + ', ' + feats + ', and more.', label: 'Open library', to: { name: 'library', params: here } },
             ];
         },
@@ -106,6 +107,16 @@ export default {
     methods: {
         nameOf: function (uid) {
             return this.names[uid] || 'Unknown player';
+        },
+
+        // One MemberList row. to = the Roster with ?owner= this member.
+        member: function (uid, role) {
+            return {
+                uid,
+                name: this.nameOf(uid),
+                role,
+                to: { name: 'roster', params: { worldId: this.world.id }, query: { owner: uid } },
+            };
         },
 
         load: async function () {

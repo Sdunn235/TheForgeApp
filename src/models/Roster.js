@@ -24,6 +24,7 @@ export default class Roster extends Collection {
      * @param {Object}   [filters={}]
      * @param {string}   [filters.type='all']     'all', or Player.type / Npc.type.
      * @param {string}   [filters.creature='all'] 'all', or a key of Npc.TYPES
+     * @param {string}   [filters.owner='']       One owner's id, or '' for everyone's.
      * @param {string}   [filters.field='name']   Where to look: 'name' or 'owner'.
      * @param {string}   [filters.term='']        What to look for. Case doesn't matter.
      * @param {Object}   [filters.names={}]       Owner id → display name, for 'owner'.
@@ -31,11 +32,15 @@ export default class Roster extends Collection {
      * @param {string}   [filters.sort='name']    A key of Roster.sorts.
      * @returns {Character[]} A new array; the roster itself is not reordered.
      */
-    search({ type = 'all', creature = 'all', field = 'name', term = '', names = {}, exclude = [], sort = 'name' } = {}) {
+    search({ type = 'all', creature = 'all', owner = '', field = 'name', term = '', names = {}, exclude = [], sort = 'name' } = {}) {
         const wanted = term.trim().toLowerCase();
 
         const matches = this.filter((character) => {
             if (exclude.includes(character.id)) {
+                return false;
+            }
+
+            if (owner !== '' && character.ownerId !== owner) {
                 return false;
             }
 

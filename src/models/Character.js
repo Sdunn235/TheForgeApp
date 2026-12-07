@@ -103,6 +103,9 @@ export default class Character {
         // The account that owns it (its Firebase uid). The rules check this:
         // a Player can read and change only their own characters.
         this.ownerId = saved.ownerId || '';
+        // Hidden from the other Players. Shown unless someone hid it: the
+        // owner can hide their own, the Creator can hide any.
+        this.hidden = saved.hidden === true;
         this.stats = saved.stats === undefined ? Stat.starting() : saved.stats.map((stat) => new Stat(stat));
         this.skillCategories = new Collection(
             (saved.skillCategories || []).map((category) => new EntryGroup(category, Skill)),
@@ -675,6 +678,9 @@ export default class Character {
      * The id is not in here: Firestore keeps a document's id outside its
      * data. Subclasses add their own fields on top (see Player).
      *
+     * hidden is always saved (true or false): a Player's query asks for
+     * hidden == false, and Firestore skips documents missing the field.
+     *
      * @returns {Object}
      */
     toFirestore() {
@@ -682,6 +688,7 @@ export default class Character {
             type: this.type,
             name: this.name,
             ownerId: this.ownerId,
+            hidden: this.hidden,
             vitals: { ...this.vitals },
             stats: this.stats.map((stat) => stat.toFirestore()),
             skillCategories: this.skillCategories.items.map((category) => category.toFirestore()),

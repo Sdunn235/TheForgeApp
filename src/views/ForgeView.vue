@@ -396,15 +396,16 @@ export default {
 
             let found = null;
 
-            // The rules refuse someone else's character, so a refusal and
-            // a missing one get the same answer
+            // The rules refuse someone else's hidden character, and a party
+            // member's shown one can be read but not saved, so all three
+            // (refused, someone else's, missing) get the same answer
             try {
                 found = await CharacterCollection.getCharacter(this.worldId, id);
             } catch (problem) {
                 console.error(problem);
             }
 
-            if (found === null) {
+            if (found === null || found.ownerId !== this.uid) {
                 this.message.kind = 'alert-danger';
                 this.message.text = 'There is no character of yours with that ID.';
 
