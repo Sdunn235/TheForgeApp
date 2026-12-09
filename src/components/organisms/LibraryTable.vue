@@ -72,9 +72,12 @@ export default {
                     <th v-if="creator" scope="col"><span class="visually-hidden">Actions</span></th>
                 </tr>
             </thead>
-            <tbody>
+            <!-- TransitionGroup draws the <tbody> (tag="tbody"), and rows that
+                a search or filter brings in slide into place. Every row inside
+                needs a key, the "nothing here" row too. -->
+            <TransitionGroup name="list" tag="tbody">
                 <template v-if="loading">
-                    <SkeletonRow v-for="row in 6" :key="row" :columns="columnCount" />
+                    <SkeletonRow v-for="row in 6" :key="'skeleton-' + row" :columns="columnCount" />
                 </template>
                 <template v-else>
                     <tr v-for="entry in entries" :key="entry.id">
@@ -92,11 +95,11 @@ export default {
                                 @select="onSelect(entry, $event)" />
                         </td>
                     </tr>
-                    <tr v-if="entries.length === 0">
+                    <tr v-if="entries.length === 0" key="empty">
                         <td :colspan="columnCount" class="text-body-secondary py-4">{{ emptyText }}</td>
                     </tr>
                 </template>
-            </tbody>
+            </TransitionGroup>
         </table>
     </div>
 </template>

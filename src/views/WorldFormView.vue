@@ -1,4 +1,5 @@
 <script>
+import ConfirmModal from '@/components/molecules/ConfirmModal.vue';
 import PageContentHeader from '@/components/molecules/PageContentHeader.vue';
 import SkeletonCard from '@/components/atoms/SkeletonCard.vue';
 import WorldForm from '@/components/organisms/WorldForm.vue';
@@ -12,7 +13,7 @@ import LibraryCollection from '@/firebase/LibraryCollection.js';
 // and only its Creator may change it. WorldForm is the form; this page
 // loads, saves, and decides where to go after.
 export default {
-    components: { PageContentHeader, SkeletonCard, WorldForm },
+    components: { ConfirmModal, PageContentHeader, SkeletonCard, WorldForm },
 
     // props:   worldId = from the address on /worlds/:worldId/edit.
     //                    /worlds/new has none, so it stays null.
@@ -26,6 +27,13 @@ export default {
     // data:    world   = what the form starts from
     //          allowed = false if the signed-in user isn't the Creator
     //          saving  = true while it saves or deletes
+    //          dirty   = the form has changes that aren't saved (WorldForm's
+    //                    dirty event)
+    //          leaveConfirm, leaveTo, leaveApproved = the "leave without
+    //                    saving?" pop-up, the same as Character Design's:
+    //                    guardLeave remembers where you were going, a yes
+    //                    sets leaveApproved, and the move happens once the
+    //                    pop-up has finished closing (finishLeave)
     data: function () {
         return {
             loading: true,
@@ -33,6 +41,16 @@ export default {
             error: '',
             world: null,
             allowed: true,
+            dirty: false,
+            leaveConfirm: {
+                id: 'leaveWorldFormModal',
+                title: 'Leave without saving?',
+                message: 'You will lose the changes you made to this World. Are you sure you want to leave?',
+                confirmLabel: 'Leave',
+                cancelLabel: 'Keep Editing',
+            },
+            leaveTo: '',
+            leaveApproved: false,
         };
     },
 
@@ -80,6 +98,7 @@ export default {
             this.error = '';
             this.allowed = true;
             this.world = null;
+            this.dirty = false;
 
             if (this.isNew) {
                 this.world = new World({ ownerId: this.uid });
@@ -118,6 +137,8 @@ export default {
                     await LibraryCollection.addStarterEntries(id, draft.pack);
                 }
 
+                // Saved, so there is nothing to lose: leave without asking
+                this.leaveApproved = true;
                 this.$router.push({ name: 'world', params: { worldId: id } });
             } catch (problem) {
                 console.error(problem);
@@ -127,6 +148,8 @@ export default {
             }
         },
 
+        // Cancel goes back. With changes, the leave pop-up asks first, the
+        // same as any other way out.
         cancel: function () {
             if (this.isNew) {
                 this.$router.push({ name: 'worlds' });
@@ -141,6 +164,8 @@ export default {
 
             try {
                 await WorldCollection.deleteWorld(this.world.id);
+                // The World is gone, so there is nothing to lose
+                this.leaveApproved = true;
                 this.$router.push({ name: 'worlds' });
             } catch (problem) {
                 console.error(problem);
@@ -149,6 +174,46 @@ export default {
                 this.saving = false;
             }
         },
+
+        // --- Leaving --------------------------------------------------------
+
+        // Let the move through when nothing would be lost, or once the
+        // Creator has said yes. Otherwise remember where they were going,
+        // ask, and stay for now. (The same as Character Design's guardLeave.)
+        guardLeave: function (to) {
+            if (this.leaveApproved || !this.dirty) {
+                this.leaveApproved = false;
+
+                return true;
+            }
+
+            this.leaveTo = to.fullPath;
+            this.$refs.leaveModal.open();
+
+            return false;
+        },
+
+        // The leave pop-up has finished closing. If the answer was yes, go
+        // now. Waiting matters: leaving while it is still sliding shut stops
+        // Bootstrap's clean-up, and the next page would not scroll.
+        finishLeave: function () {
+            if (this.leaveApproved) {
+                this.$router.push(this.leaveTo);
+            }
+        },
+    },
+
+    // beforeRouteLeave:   The router asks before leaving this page, by any
+    //                     route: Cancel, a link, the navbar, or Back.
+    //                     Returning false keeps the Creator here.
+    beforeRouteLeave: function (to) {
+        return this.guardLeave(to);
+    },
+
+    // beforeRouteUpdate:  Same page, new address (New World → Edit World,
+    //                     or another World's Edit). Same question.
+    beforeRouteUpdate: function (to) {
+        return this.guardLeave(to);
     },
 };
 </script>
@@ -173,7 +238,13 @@ export default {
             :key makes a fresh WorldForm for each World: the form copies
             its World only once, when it is made. -->
         <fieldset v-else-if="world !== null" :disabled="saving">
-            <WorldForm :key="world.id || 'new'" :world="world" @save="save" @cancel="cancel" @delete="remove" />
+            <WorldForm :key="world.id || 'new'" :world="world" @save="save" @cancel="cancel" @delete="remove"
+                @dirty="dirty = $event" />
         </fieldset>
+
+        <!-- One leave pop-up for every way out. Leaving waits until it has
+            finished closing (finishLeave). -->
+        <ConfirmModal ref="leaveModal" v-bind="leaveConfirm" danger @confirm="leaveApproved = true"
+            @closed="finishLeave" />
     </div>
 </template>

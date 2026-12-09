@@ -16,11 +16,14 @@ import UserCollection from '@/firebase/UserCollection.js';
 export default {
     components: { AppCard, GenreBadge, MemberList, PageContentHeader, RoleBadge, SkeletonCard },
 
-    // props:   worldId = from the address (/worlds/:worldId). The route
-    //                    has props: true, so the router hands it in as a
-    //                    prop and this page never reads $route itself.
+    // props:   worldId = from the address (/worlds/:worldId). The route's
+    //                    props function hands it in as a prop, so this
+    //                    page never reads $route itself.
+    //          saved   = from ?saved=: the name of a character Character
+    //                    Design just saved, for the green banner. '' for none.
     props: {
         worldId: { type: String, required: true },
+        saved: { type: String, default: '' },
     },
 
     // inject:  From App.vue's provide. authUser = who is logged in.
@@ -105,6 +108,12 @@ export default {
     },
 
     methods: {
+        // The banner's ✕ takes ?saved= out of the address, and the prop
+        // follows (the same as the Roster's Owner chip)
+        clearSaved: function () {
+            this.$router.replace({ query: {} });
+        },
+
         nameOf: function (uid) {
             return this.names[uid] || 'Unknown player';
         },
@@ -202,6 +211,18 @@ export default {
             <RouterLink class="d-inline-block mb-3" :to="{ name: 'worlds' }">
                 <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to My Worlds
             </RouterLink>
+
+            <!-- Character Design's Finish comes back here with ?saved=.
+                <Transition> fades the banner in, and out when ✕ clears it. -->
+            <Transition name="fade-slide">
+                <div v-if="saved" class="alert alert-success d-flex align-items-center gap-3" role="status">
+                    <span class="flex-grow-1">
+                        Character "{{ saved }}" saved to the roster.
+                        <RouterLink :to="{ name: 'roster', params: { worldId } }">See the Roster</RouterLink>
+                    </span>
+                    <button type="button" class="btn-close" aria-label="Close" @click="clearSaved"></button>
+                </div>
+            </Transition>
 
             <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
                 <GenreBadge :genre="world.genre" />

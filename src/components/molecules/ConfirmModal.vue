@@ -55,7 +55,9 @@ export default {
     <AppModal ref="modal" :id="id" :title="title" @closed="$emit('closed')">
         <slot>{{ message }}</slot>
         <template #footer>
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ cancelLabel }}</button>
+            <!-- Through AppModal's close(), not data-bs-dismiss, so a click
+                while the pop-up is still opening isn't lost (B-73) -->
+            <button type="button" class="btn btn-secondary" @click="$refs.modal.close()">{{ cancelLabel }}</button>
             <a v-if="href" class="btn" :class="confirmClass" :href="href">{{ confirmLabel }}</a>
             <button v-else type="button" class="btn" :class="confirmClass" @click="confirm">{{ confirmLabel }}</button>
         </template>

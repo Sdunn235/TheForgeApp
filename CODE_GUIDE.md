@@ -3340,6 +3340,251 @@ A Player's own Edit didn't change. The page checks are only for show:
 the rules are what actually stop someone from saving another person's
 character.
 
+### Peer feedback: long descriptions, the World form, Finish, buttons (B-107 to B-110)
+
+**Was the description cut off? (B-107)** No: nothing in the app limits or
+trims it, and the saved text stops mid-sentence ("…abound. When "). The
+form was most likely saved while he was still writing (next part).
+
+**Cards.** `WorldCard` no longer hands the description to `AppCard`. It shows
+its own `<p class="description-preview">`, cut to three lines by CSS:
+`-webkit-line-clamp: 3` with `overflow: hidden` puts the "…" in, and
+`min-height` keeps the box three lines tall even when it's short, so the
+cards match. `isLong` (over 90 characters, or more than one paragraph)
+shows **Read more**, which opens an `AppModal` with the whole text. Each
+card's pop-up gets its own id from the World's id.
+
+**Paragraphs.** HTML joins the lines typed in a box into one block. CSS
+`white-space: pre-line` keeps them. It's on the pop-up's text and on
+`PageContentHeader`'s `.lead`, which shows the description on the World page.
+
+**The limit.** `World.DESCRIPTION_MAX = 2000` lives in the model (the model
+owns its rules). The form's box uses it for `maxlength` and the counter
+under the box ("980 / 2000").
+
+**No surprise saves (B-108).** In a `<form>`, pressing Enter in a one-line
+box submits it. The World form had `@submit.prevent="save"`, so Enter in
+the name or any term box saved the World. Now it is `@submit.prevent` with
+no method (the submit is stopped and nothing runs), and Save is a plain
+`type="button"` with `@click="save"`.
+
+**Ask before leaving.** The same pattern as Character Design:
+- `WorldForm` keeps `startState` (the World written out as text when the
+  form opened). `isDirty` compares the draft with it, and a `watch`
+  emits `dirty` whenever that flips. The form doesn't decide anything;
+  it reports up (props down, events up).
+- `WorldFormView` keeps `dirty`. `beforeRouteLeave` and
+  `beforeRouteUpdate` call `guardLeave`, which opens the ConfirmModal and
+  remembers where you were going. A yes sets `leaveApproved`, and
+  `finishLeave` moves once the pop-up has finished closing.
+- A successful save or delete sets `leaveApproved` first, so it never asks.
+
+**Layout.** The name, description, and genre are one card. The terms are
+three cards, one per `termSections` group, in two columns from lg up:
+`termColumns` puts the Library (10 words) on the left and Vitals and
+Attributes (3 + 7) on the right, so the columns are about the same height.
+
+**Save bar on phones.** `.form-actions` below lg is `position: sticky`
+with `bottom: $mobile-nav-height`, so it stays on screen just above the
+bottom navbar while the form scrolls under it.
+
+**Finish (B-109).** Finish now saves and goes to the World page instead
+of starting a blank form. The Finish pop-up's yes only sets
+`finishConfirmed`, and `afterSaveModal` (on `closed`) does the save,
+because leaving the page while a pop-up is still sliding shut breaks
+Bootstrap's clean-up. The character's name goes along as `?saved=`. The
+World route hands it to the page as a `saved` prop (a props function, like
+the Roster's `?owner=`), and the page shows a green banner. Its ✕ takes
+`?saved=` out of the address.
+
+**Buttons (B-110).** The phone sizes stay the same. From lg up:
+- `_tools.scss` has the desktop sizes (`$btn-font-size-desktop` and the rest).
+- `app.scss` sets them on `.btn` (not `.btn-sm`) and `.btn-lg` inside
+  `media-breakpoint-up(lg)`. Only Bootstrap's `--bs-btn-*` size variables
+  change, so the colours and states stay the same.
+- ToggleButton and StepNav set their own sizes in scoped styles, which win
+  over app.scss, so each has its own desktop rule using the same variables.
+- ChoiceGroup lost `w-100`: it is full width on a phone (easy to tap) and
+  only as wide as its words on a desktop.
+
+### Turn-in arc, Phase 1: nothing to mark down (B-18, B-73, B-82, B-13)
+
+**Download JSON is a real link (B-18).** Before, `downloadCharacter` made a
+hidden `<a>` with `document.createElement`, clicked it, and threw it away.
+That is changing the page by hand, which the rubric marks down. Now:
+- ActionMenu's link item takes an optional `download` (the file name). The
+  template is `<a :href="item.href" :download="item.download">`. When an item
+  has no `download`, Vue leaves the attribute off, so the other links are the
+  same as before.
+- RosterView's menu item is `{ label: 'Download JSON', href, download, icon }`.
+  `downloadHref` writes the character's JSON into the link's address
+  (`data:application/json;charset=utf-8,` + the text, with
+  `encodeURIComponent` so spaces and quotes are safe in an address).
+  `downloadName` cleans the name for a file name.
+- The browser does the rest: a link with `download` saves its address as a
+  file instead of opening it.
+
+**A pop-up closed while it was opening (B-73).** Bootstrap ignores `hide()`
+while the pop-up is still sliding in. A fast click on Delete deleted the
+entry, but the pop-up stayed open. AppModal now:
+- sets `opening` on `show.bs.modal` and clears it on `shown.bs.modal`
+  (one more listener, added in `mounted` and removed in `beforeUnmount`
+  like the others);
+- in `close()`, if it is still `opening`, sets `closeWhenShown` instead;
+- in `onShown`, closes if `closeWhenShown` is set.
+
+Cancel and ✕ used `data-bs-dismiss="modal"`, which talks to Bootstrap
+directly and skips `close()`. Both are `@click` now (ConfirmModal's Cancel
+calls `$refs.modal.close()`), so every way out goes through the same method.
+Every pop-up in the app gets the fix, because they are all AppModal.
+
+**Log out on My Worlds (B-82).** Already fixed: `logOut` in App.vue goes Home
+first, so My Worlds is gone before the account is logged out and nothing
+asks Firestore as nobody. Tested with the console open: no error.
+
+**Gear menus on a phone (B-13).** Checked the Items step at 375px wide: the
+equip selects and the + menu fit on the screen. Nothing to change.
+
+### Turn-in arc, Phase 2: transitions (B-113)
+
+**What Vue does.** `<Transition>` and `<TransitionGroup>` are built into Vue
+(no import). When something inside them appears or goes (a `v-if` turns on,
+a `v-for` gets a new item), Vue adds classes to it for a moment:
+`name-enter-from` on the first frame, `name-enter-active` while it moves,
+then takes them away. Leaving works the same with `name-leave-active` and
+`name-leave-to`. Vue only adds the classes; the CSS says what they look like.
+
+**Two names, styled once in app.scss:**
+- `fade-slide`, for one thing that comes and goes: the World page's green
+  "saved" banner and the Library's "can't delete" warning. It fades and
+  slides in, and back out when its ✕ is clicked.
+- `list`, for lists that a search, filter, or tab changes: Roster cards,
+  Library rows, Find a World's cards, and My Worlds' Requests sent. New
+  items fade and slide up into place. Removed items go at once (there is no
+  `list-leave` style), so the rest of the list never waits behind a card
+  that is fading away.
+
+**`tag`.** A `<Transition>` wraps one thing and adds nothing to the page. A
+`<TransitionGroup>` draws a real element around the list, so it took the
+place of the `<ul>` (Roster), the `<tbody>` (LibraryTable), and the
+`<div class="row">` (World cards): `tag="ul"` and the same classes as before.
+Everything inside a TransitionGroup needs a `key`, so the "nothing here"
+row and paragraph got one too (`key="empty"`, `key="none"`).
+
+**Less motion.** The time (200ms) and distance (half a rem) are Sass
+variables at the top of the block. The `transition` line goes through
+Bootstrap's `transition()` mixin, which also writes
+`@media (prefers-reduced-motion: reduce) { transition: none; }`. Anyone whose
+device asks for less motion sees things appear without moving.
+
+### Turn-in arc, Phase 2: the attribute chart (B-114)
+
+**What a library is here.** Chart.js is someone else's code for drawing
+charts, installed into the project (`npm install chart.js vue-chartjs`,
+listed in `package.json`, never `-g`). `vue-chartjs` wraps each Chart.js
+chart as a Vue component, so the template can say `<Radar :data :options />`.
+
+**Why a radar.** Six values on the same 1 to 20 scale. A radar puts each
+attribute on its own spoke, so the shape of the character shows at a glance:
+a fighter leans toward Strength and Constitution, a wizard toward
+Intelligence.
+
+**AttributeChart (molecule).** Reused in three places (the Roster's sheet,
+Character Design's attributes step, the Gallery).
+- One prop, `stats`. Each Stat already has a `label` (the World's word for
+  it), a `value`, and a `max`, the same things StatCard reads.
+- `Chart.register(...)` names only the pieces a radar needs, so the app
+  doesn't bring in every chart type.
+- `chartData` and `chartOptions` are computed. When a slider moves, the
+  value changes, the computed makes a new object, and vue-chartjs redraws.
+  Nothing tells the chart to update by hand.
+- `scaleMax` is the highest `max` of the stats (20), so the scale is the
+  same for every character and two charts can be compared.
+- Colours are written in the script (`PRIMARY` is `$primary`, #8034fc),
+  because Chart.js draws on a `<canvas>` and takes colours from JavaScript,
+  not from Sass.
+- A screen reader can't read a canvas, so the box around it has
+  `role="img"` and a label with the values in words ("Strength 15, ...").
+- Animation is off when the device asks for less motion, the same rule as
+  the transitions.
+
+**Not DOM manipulation.** Chart.js draws inside its own `<canvas>`, which
+vue-chartjs puts on the page. My code never touches the page; it only hands
+the chart numbers through props.
+
+**Two problems found while testing.**
+- The Roster's sheet starts closed, and a hidden box is 0 wide. Chart.js
+  watches its box's size, so it draws itself when the sheet opens. Nothing
+  extra was needed.
+- On Character Design the chart sits in a `.card`, which lays its insides
+  out in a column (flex). There `margin-inline: auto` alone shrank the box
+  to fit its contents, and its contents were a canvas waiting to learn the
+  box's width, so both stayed 0. `width: 100%` with `max-width: 20rem`
+  fixed it.
+
+**Layout on Character Design.** From lg up the six StatCards are two
+columns on the left (`col-lg-8`) and the chart is on the right
+(`col-lg-4`), so it stays in view while the sliders move. On a phone it
+comes after the cards.
+
+### The proposal and the app (B-117)
+
+The proposal (Claude Doc, 2026-11-17) was a plan, not a contract. Most of it
+was built as written. Some of it changed once real people used the app, and
+some things were added that it didn't plan.
+
+**Built as proposed**
+
+| Proposal | Where it is |
+|---|---|
+| Accounts: Sign Up, Login, data in Firebase | LoginView, SignupView, `firebase/Auth.js`, Firestore |
+| My Worlds: Worlds I create, Worlds I play in | MyWorldsView, with Requests sent and New World too |
+| Worlds: a genre, and renamed terms | WorldForm with TermEditor; `World.termsFor`; terms show everywhere in that World |
+| Roles per World (Creator / Player), not per account | `world.roleFor(uid)`, RoleBadge |
+| Join requests: ask, then approve or turn down | Find a World's Ask to join; JoinRequestRow in MemberList on the World page |
+| Trigger: a new request shows on My Worlds | WorldCard's "2 join requests" (`requestCount`) |
+| Library with add, edit, delete, and hide | LibraryView, LibraryTable, ToggleButton as the hide switch |
+| Entry Designer | EntryDesignerView with EntryForm; the Library's Edit links go there |
+| The Forge and Roster inside a World | `/worlds/:worldId/forge` and `/roster` |
+| Skeleton loaders | SkeletonCard and SkeletonRow while Firebase answers |
+| The 13 new components | All 13 built: RoleBadge, SkeletonCard, SkeletonRow, UserMenu, WorldCard, JoinRequestRow, TermEditor, LoginForm, SignupForm, WorldForm, MemberList, LibraryTable, EntryForm |
+| Firebase rules | `firestore.rules`: users, worlds, requests, characters, entries |
+| Saved inside the World | `worlds/{id}/requests`, `/characters`, `/entries`, as in the data table |
+| Firebase Hosting, tools installed in the project | `firebase-tools` in devDependencies (never `-g`); `npm run deploy` uses the project's own copy |
+| Laws of UX: Jakob's, Hick's, Miller's, Fitts's, Goal-Gradient | Same pages as planned: login and navbar, the steps, the Library tabs, big main buttons, the step bar |
+| Humor: "The anvil is cold" | My Worlds' empty list. The other empty lists are B-21 |
+
+**Changed, and why**
+
+| Proposal said | The app does | Why |
+|---|---|---|
+| `WorldsApi`, `CharactersApi`, `LibraryApi` | `WorldCollection`, `CharacterCollection`, `LibraryCollection`, `RequestCollection`, `UserCollection` in `src/firebase/` | The teacher's Firebase demo names them that way, so I followed it |
+| Players see only their own characters | Players see their own and the party's shown characters, read-only | Peer testing: a Player's Roster was empty, and a party wants to see each other |
+| The Creator changes NPCs | The Creator can edit any character in their World, and hide one | Peer testing: the Creator runs the game and needed to fix characters |
+| 3 genres (Fantasy, Cyberpunk, Custom) | 5: Fantasy, Cyberpunk, Post-Apocalyptic, Gothic Horror, Custom, each with a starter pack | Starter content made a new World usable right away |
+| Library tabs: Spells, Items, Feats, Skills, Effects | 8 tabs: Schools, Categories, and Abilities added | Spells belong to schools and skills to categories, so the Creator needed to make those too (B-84) |
+| A Not allowed page, and a router check for Creator-only pages | Edit World and the Entry Designer check on the page and show "Only this World's Creator can change it" with a link back. The rules block a Player either way | The page check came first; the router check and the page are B-64 (`creatorOnly` is already on those routes) |
+| "Forge" | "Character Design" in the app's words | Clearer for new users; the code still says forge |
+| 31 components | 35 (GenreBadge, SignInWithGoogleButton, AppFooter, AttributeChart added) | |
+
+**Added beyond the proposal**
+
+- Log in with Google (B-100).
+- Shown / Hidden characters, and member names that open their characters on the Roster (B-102, B-103).
+- Starter packs, ability points, a Body gear slot, and the sample characters button.
+- Asking before leaving Character Design or the World form with changes not saved.
+- The Home page video, Read more for long World descriptions, and the green "saved" banner after Finish.
+- From the proposal's "if there is time" list: transitions (+5, B-113) and the attribute chart (+10, B-114).
+
+**From "if there is time", not built:** Pinia and a second outside API (the
+D&D 5e API). The app's data needs were met by the models and Firebase, so
+Pinia wasn't needed.
+
+**One to check before presenting:** the interaction-design table says
+"Defaults: genre presets and suggested choices in the Forge". Genre presets
+are there; say what the suggested choices in Character Design are, or drop
+that half.
+
 ### Questions I might be asked
 
 **"Why build Worlds without Firebase?"** The login code was on my home

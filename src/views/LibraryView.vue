@@ -309,10 +309,13 @@ export default {
                     Add the starter {{ world.term(kindInfo.termKey).toLowerCase() }}</button>
             </div>
 
-            <div v-if="blocked" class="alert alert-warning alert-dismissible" role="alert">
-                {{ blocked }}
-                <button type="button" class="btn-close" aria-label="Close" @click="blocked = ''"></button>
-            </div>
+            <!-- <Transition> fades the warning in, and out when ✕ clears it -->
+            <Transition name="fade-slide">
+                <div v-if="blocked" class="alert alert-warning alert-dismissible" role="alert">
+                    {{ blocked }}
+                    <button type="button" class="btn-close" aria-label="Close" @click="blocked = ''"></button>
+                </div>
+            </Transition>
 
             <!-- Tabs: role="tablist" so a screen reader announces them as tabs -->
             <ul v-if="world" class="nav nav-tabs" role="tablist">

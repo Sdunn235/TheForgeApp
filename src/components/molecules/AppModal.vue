@@ -1,7 +1,7 @@
 <script>
 // Only the Modal part of Bootstrap's JavaScript (the teacher's option 3).
-// It is the same copy main.js turns on, so the ✕ button's data-bs-dismiss
-// and this component share one Modal object.
+// It is the same copy main.js turns on, so Esc and a click on the dark
+// backdrop (Bootstrap's own) and this component share one Modal object.
 import { Modal } from 'bootstrap';
 
 // The Bootstrap modal shell the whole app uses: header, body, footer.
@@ -14,10 +14,16 @@ export default {
     //          closing = true while it closes; the template turns it into
     //                    inert, which makes the browser drop focus from
     //                    inside before Bootstrap hides it from screen readers
+    //          opening = true while it slides open. Bootstrap ignores hide()
+    //                    until it has finished opening (B-73)
+    //          closeWhenShown = close() was called while it was opening, so
+    //                    close as soon as it has finished
     data: function () {
         return {
             bsModal: null,
             closing: false,
+            opening: false,
+            closeWhenShown: false,
         };
     },
 
@@ -43,17 +49,36 @@ export default {
     },
 
     // methods:     open/close are for the parent to call through a ref.
-    //              onShow/onHide follow Bootstrap's own events, so they run
-    //              however the modal opens or closes (button, X, Esc, backdrop).
+    //              onShow/onShown/onHide follow Bootstrap's own events, so they
+    //              run however the modal opens or closes (button, X, Esc, backdrop).
     methods: {
         open: function () {
             this.bsModal.show();
         },
+        // A very fast click on Confirm or Cancel can come while the modal is
+        // still sliding open, and Bootstrap would ignore it (the page did
+        // the action, but the pop-up stayed open). So wait, and close as
+        // soon as it has finished opening.
         close: function () {
+            if (this.opening) {
+                this.closeWhenShown = true;
+
+                return;
+            }
+
             this.bsModal.hide();
         },
         onShow: function () {
             this.closing = false;
+            this.opening = true;
+        },
+        onShown: function () {
+            this.opening = false;
+
+            if (this.closeWhenShown) {
+                this.closeWhenShown = false;
+                this.bsModal.hide();
+            }
         },
         onHide: function () {
             this.closing = true;
@@ -69,6 +94,7 @@ export default {
     mounted: function () {
         this.bsModal = new Modal(this.$refs.modal);
         this.$refs.modal.addEventListener('show.bs.modal', this.onShow);
+        this.$refs.modal.addEventListener('shown.bs.modal', this.onShown);
         this.$refs.modal.addEventListener('hide.bs.modal', this.onHide);
         this.$refs.modal.addEventListener('hidden.bs.modal', this.onHidden);
     },
@@ -76,6 +102,7 @@ export default {
     // beforeUnmount:   About to be removed. Clean up what mounted made.
     beforeUnmount: function () {
         this.$refs.modal.removeEventListener('show.bs.modal', this.onShow);
+        this.$refs.modal.removeEventListener('shown.bs.modal', this.onShown);
         this.$refs.modal.removeEventListener('hide.bs.modal', this.onHide);
         this.$refs.modal.removeEventListener('hidden.bs.modal', this.onHidden);
         this.bsModal.dispose();
@@ -92,7 +119,8 @@ export default {
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" :id="titleId">{{ title }}</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <!-- close(), not data-bs-dismiss, so a click while it opens isn't lost -->
+                    <button type="button" class="btn-close" aria-label="Close" @click="close"></button>
                 </div>
                 <div class="modal-body">
                     <slot></slot>

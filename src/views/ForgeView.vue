@@ -1,6 +1,7 @@
 <script>
 import AccordionPanel from '@/components/molecules/AccordionPanel.vue';
 import ActionMenu from '@/components/molecules/ActionMenu.vue';
+import AttributeChart from '@/components/molecules/AttributeChart.vue';
 import BudgetBadge from '@/components/atoms/BudgetBadge.vue';
 import ConfirmModal from '@/components/molecules/ConfirmModal.vue';
 import EntryPanel from '@/components/organisms/EntryPanel.vue';
@@ -39,6 +40,7 @@ export default {
     components: {
         AccordionPanel,
         ActionMenu,
+        AttributeChart,
         BudgetBadge,
         ConfirmModal,
         EntryPanel,
@@ -110,7 +112,7 @@ export default {
             saveConfirm: {
                 id: 'confirmSaveModal',
                 title: 'Finish This Character?',
-                message: 'This will save the character and start a new blank form.',
+                message: 'This will save the character and take you back to the World\'s page.',
                 confirmLabel: 'Save Character',
                 cancelLabel: 'Keep Editing',
             },
@@ -132,6 +134,10 @@ export default {
             },
             leaveTo: '',
             leaveApproved: false,
+
+            // The Finish pop-up said yes. The save waits until the pop-up
+            // has finished closing (afterSaveModal), because it leaves the page.
+            finishConfirmed: false,
 
             // The creature types. Set again in load(), once the World's
             // pack is in use (a Cyberpunk World has corporates, not fey).
@@ -462,7 +468,7 @@ export default {
             this.markSaved();
 
             // await: the address must have the id before anything else
-            // reads it (Finish checks ?id= to know it was an edit)
+            // happens, so a refresh or Back brings this character back
             if (isNew) {
                 await this.$router.replace({ query: { id: this.character.id } });
             }
@@ -470,31 +476,27 @@ export default {
             return true;
         },
 
-        // The Finish pop-up said yes: save, then a blank form
+        // The Finish pop-up has finished closing. If the answer was yes,
+        // save now (the same wait as finishLeave).
+        afterSaveModal: function () {
+            if (this.finishConfirmed) {
+                this.finishConfirmed = false;
+                this.saveCharacter();
+            }
+        },
+
+        // Save, then go back to the World's page (peer testing). The name
+        // goes along in the address (?saved=), and the World page shows the
+        // green "saved" banner. Everything is saved, so the leave pop-up
+        // doesn't ask. If the save fails, saveProgress shows why and the
+        // character stays on screen.
         saveCharacter: async function () {
             if (!(await this.saveProgress())) {
                 return;
             }
 
-            const text = 'Character "' + this.character.name + '" saved to the roster. Starting a new character.';
-
-            if (this.$route.query.id === undefined) {
-                this.loadCharacter(undefined);
-                this.message.kind = 'alert-success';
-                this.message.text = text;
-
-                return;
-            }
-
-            // An edit: also clear ?id= from the address, so a refresh doesn't
-            // load the old character again. The move is pre-approved, so the
-            // leave pop-up doesn't ask. replace() hands back a promise; .then
-            // runs once the move is done (and the blank form is loaded).
             this.leaveApproved = true;
-            this.$router.replace({ name: 'forge', params: { worldId: this.worldId } }).then(() => {
-                this.message.kind = 'alert-success';
-                this.message.text = text;
-            });
+            this.$router.push({ name: 'world', params: { worldId: this.worldId }, query: { saved: this.character.name } });
         },
 
         // --- Leaving --------------------------------------------------------
@@ -606,7 +608,7 @@ export default {
     },
 
     // beforeRouteUpdate:  Same page, new address: ?id=abc123 → no id (the
-    //                     browser's Back button, or Save clearing ?id=).
+    //                     browser's Back button).
     //                     Same question; on yes, load what the new address
     //                     asks for.
     //                     The first save of a new character only adds
@@ -752,9 +754,22 @@ export default {
                             </p>
                         </div>
 
-                        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
-                            <div class="col" v-for="stat in character.stats" :key="stat.id">
-                                <StatCard :stat="stat" v-model="stat.value" :points-left="character.statPointsLeft" />
+                        <!-- The cards on the left, and from lg up the chart beside
+                            them, so it moves with the sliders in view -->
+                        <div class="row g-4">
+                            <div class="col-lg-8">
+                                <div class="row row-cols-1 row-cols-md-2 g-3">
+                                    <div class="col" v-for="stat in character.stats" :key="stat.id">
+                                        <StatCard :stat="stat" v-model="stat.value"
+                                            :points-left="character.statPointsLeft" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-4">
+                                <div class="card p-3 bg-light border-primary-subtle shadow-sm">
+                                    <h4 class="h6 fw-bold text-center">Your {{ t('attributes') }}</h4>
+                                    <AttributeChart :stats="character.stats" />
+                                </div>
                             </div>
                         </div>
 
@@ -1014,7 +1029,8 @@ export default {
             @closed="finishLeave" />
 
         <!-- The final save, opened by Finish -->
-        <ConfirmModal ref="saveModal" v-bind="saveConfirm" @confirm="saveCharacter" />
+        <ConfirmModal ref="saveModal" v-bind="saveConfirm" @confirm="finishConfirmed = true"
+            @closed="afterSaveModal" />
     </div>
 </template>
 

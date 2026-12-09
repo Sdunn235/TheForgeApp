@@ -59,6 +59,16 @@ $btn-padding-y-sm: .25rem;
 $btn-padding-x-sm: .5rem;
 $btn-font-size-sm: .875rem;
 $btn-border-radius-sm: .375rem;
+// Buttons on a desktop screen (lg and up). Phones keep the bigger,
+// thumb-sized buttons; with a mouse and more room they step down (peer
+// testing: they looked too big next to the text boxes). app.scss uses
+// these for .btn and .btn-lg; ToggleButton and StepNav use them too.
+$btn-font-size-desktop: 1.125rem;
+$btn-padding-y-desktop: .375rem;
+$btn-padding-x-desktop: .875rem;
+$btn-font-size-lg-desktop: 1.25rem;
+$btn-padding-y-lg-desktop: .5rem;
+$btn-padding-x-lg-desktop: 1.125rem;
 // How much to thicken icon-font glyphs (they have no bold weight)
 $icon-stroke: 1px;
 

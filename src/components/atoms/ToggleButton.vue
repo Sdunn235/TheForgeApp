@@ -66,6 +66,13 @@ export default {
     --bs-btn-active-color: #fff;
     --bs-btn-active-bg: #{$success};
     --bs-btn-active-border-color: #{$success};
+
+    // On a desktop screen, the same size as the app's other buttons
+    @include media-breakpoint-up(lg) {
+        --bs-btn-padding-y: #{$btn-padding-y-desktop};
+        --bs-btn-padding-x: #{$btn-padding-x-desktop};
+        --bs-btn-font-size: #{$btn-font-size-desktop};
+    }
 }
 
 // Three states, three colours: grey means you can't take it, purple means

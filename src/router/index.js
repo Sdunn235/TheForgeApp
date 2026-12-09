@@ -30,7 +30,15 @@ const router = createRouter({
         { path: '/worlds', name: 'worlds', component: MyWorldsView, meta: { requiresAuth: true } },
         { path: '/worlds/new', name: 'newWorld', component: WorldFormView, meta: { requiresAuth: true } },
         { path: '/worlds/find', name: 'findWorld', component: FindWorldView, meta: { requiresAuth: true } },
-        { path: '/worlds/:worldId', name: 'world', component: WorldView, props: true, meta: { requiresAuth: true } },
+        // ?saved= is the name of a character Character Design just saved,
+        // for the World page's green banner
+        {
+            path: '/worlds/:worldId',
+            name: 'world',
+            component: WorldView,
+            props: (route) => ({ worldId: route.params.worldId, saved: route.query.saved || '' }),
+            meta: { requiresAuth: true },
+        },
         {
             path: '/worlds/:worldId/edit',
             name: 'editWorld',

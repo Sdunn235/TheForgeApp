@@ -4,6 +4,7 @@ import ActionMenu from '@/components/molecules/ActionMenu.vue';
 import AppCard from '@/components/molecules/AppCard.vue';
 import PageContentHeader from '@/components/molecules/PageContentHeader.vue';
 import StatCard from '@/components/molecules/StatCard.vue';
+import AttributeChart from '@/components/molecules/AttributeChart.vue';
 import SkillCard from '@/components/molecules/SkillCard.vue';
 import EntryRow from '@/components/molecules/EntryRow.vue';
 import ConfirmModal from '@/components/molecules/ConfirmModal.vue';
@@ -36,6 +37,7 @@ export default {
         AppCard,
         PageContentHeader,
         StatCard,
+        AttributeChart,
         SkillCard,
         EntryRow,
         ConfirmModal,
@@ -59,6 +61,13 @@ export default {
             // builds them. Each one is a copy, never the catalog entry itself.
             stats: Stat.starting().slice(0, 2),
             statPool: 10,
+            // The chart's other four attributes, fixed sample values
+            otherStats: [
+                new Stat({ id: 'constitution', value: 14 }),
+                new Stat({ id: 'intelligence', value: 6 }),
+                new Stat({ id: 'wisdom', value: 11 }),
+                new Stat({ id: 'charisma', value: 16 }),
+            ],
             skill: new Skill(fantasyPack.skills[0].skills[0], 40),
             // Collections: they do their own add, remove and "not owned yet"
             buffs: new Collection(),
@@ -116,6 +125,10 @@ export default {
             }
 
             return this.statPool - spent;
+        },
+        // The two StatCards' stats and the four samples, for AttributeChart
+        chartStats: function () {
+            return this.stats.concat(this.otherStats);
         },
         buffMenu: function () {
             const buffs = fantasyPack.effects.filter((entry) => entry.kind === 'buff');
@@ -244,6 +257,9 @@ export default {
                 <StatCard :stat="stat" v-model="stat.value" :points-left="statPointsLeft" />
             </div>
         </div>
+
+        <h3 class="h5 mt-4">AttributeChart: follows the two StatCards above (the other four are samples)</h3>
+        <AttributeChart :stats="chartStats" />
 
         <h3 class="h5 mt-4">SkillCard</h3>
         <div class="row row-cols-1 row-cols-md-2 g-3">

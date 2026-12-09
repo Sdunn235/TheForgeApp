@@ -32,6 +32,12 @@ export default class World {
     static TEST_WORLD_ID = 'Bw3zIyI36M2J3GPO30uj';
 
     /**
+     * The longest description, in characters. Twice the longest one a
+     * Creator wrote in peer testing. The form's box stops typing there.
+     */
+    static DESCRIPTION_MAX = 2000;
+
+    /**
      * @param {Object} [source={}] A saved World, or nothing for a new one.
      */
     constructor(source = {}) {

@@ -1,5 +1,6 @@
 <script>
 import ActionMenu from '@/components/molecules/ActionMenu.vue';
+import AttributeChart from '@/components/molecules/AttributeChart.vue';
 import ChoiceGroup from '@/components/molecules/ChoiceGroup.vue';
 import ConfirmModal from '@/components/molecules/ConfirmModal.vue';
 import FilterChip from '@/components/atoms/FilterChip.vue';
@@ -27,6 +28,7 @@ import { buildSampleCharacters } from '@/helpers/seed.js';
 export default {
     components: {
         ActionMenu,
+        AttributeChart,
         ChoiceGroup,
         ConfirmModal,
         FilterChip,
@@ -370,7 +372,7 @@ export default {
             const locked = this.isLocked(character);
             const menu = [
                 { action: 'lock', label: locked ? 'Release lock' : 'Lock for comparison', icon: locked ? 'bi bi-unlock' : 'bi bi-lock' },
-                { action: 'download', label: 'Download JSON', icon: 'bi bi-download' },
+                { label: 'Download JSON', href: this.downloadHref(character), download: this.downloadName(character), icon: 'bi bi-download' },
             ];
 
             if (this.isOwner(character) || this.isCreator) {
@@ -385,12 +387,11 @@ export default {
             return menu;
         },
 
-        // What a pick from that menu means. Edit is a link, so it never lands here.
+        // What a pick from that menu means. Edit and Download JSON are links,
+        // so they never land here.
         pickFromCard: function (character, item) {
             if (item.action === 'lock') {
                 this.toggleLock(character);
-            } else if (item.action === 'download') {
-                this.downloadCharacter(character);
             } else if (item.action === 'delete') {
                 this.askDelete(character);
             }
@@ -407,19 +408,21 @@ export default {
             return 'sheet-' + character.id;
         },
 
-        // Save one character to a file. toFirestore() hands back plain data,
-        // so JSON.stringify can write it with nothing to patch. The temporary
-        // link is the question for the teacher (B-18).
-        downloadCharacter: function (character) {
-            const blob = new Blob([JSON.stringify(character.toFirestore(), null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
+        // Download JSON's link: the character written into the address
+        // itself (a "data:" address), so the browser saves it as a file with
+        // nothing built by hand on the page (B-18, "no direct DOM
+        // manipulation"). toFirestore() hands back plain data, so
+        // JSON.stringify can write it; encodeURIComponent makes it safe to
+        // put in an address.
+        downloadHref: function (character) {
+            const json = JSON.stringify(character.toFirestore(), null, 2);
 
-            link.href = url;
-            link.download = character.name.replace(/[^a-zA-Z0-9_-]+/g, '-') + '.json';
-            link.click();
+            return 'data:application/json;charset=utf-8,' + encodeURIComponent(json);
+        },
 
-            URL.revokeObjectURL(url);
+        // The file's name: the character's name with anything odd turned into -
+        downloadName: function (character) {
+            return character.name.replace(/[^a-zA-Z0-9_-]+/g, '-') + '.json';
         },
 
         // Point the one delete pop-up at a character, then open it
@@ -590,7 +593,9 @@ export default {
                     No character matches that search.
                 </div>
 
-                <ul class="list-unstyled mb-0">
+                <!-- TransitionGroup draws the <ul> itself (tag="ul"), and
+                    cards that a search or filter brings in slide into place -->
+                <TransitionGroup name="list" tag="ul" class="list-unstyled mb-0">
                     <li class="card mb-3" :class="cardClass(character)" v-for="character in visibleRoster" :key="character.id">
                         <div class="card-body position-relative">
                             <ActionMenu class="card-kebab" :label="'Actions for ' + character.name"
@@ -640,6 +645,8 @@ export default {
                                                 <span class="badge badge-value">{{ stat.value }}</span>
                                             </li>
                                         </ul>
+                                        <!-- The same six values as a radar (Chart.js) -->
+                                        <AttributeChart class="mt-3" :stats="character.stats" />
                                     </div>
 
                                     <div class="col">
@@ -720,7 +727,7 @@ export default {
                             </div>
                         </div>
                     </li>
-                </ul>
+                </TransitionGroup>
 
                 <!-- Paging. The page numbers come from the list's own length,
                     so the pager appears and disappears on its own. -->

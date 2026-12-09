@@ -146,7 +146,10 @@ export default {
         <p v-if="!loading" class="text-body-secondary">Showing {{ shownWorlds.length }} of {{ worlds.length }} Worlds
         </p>
 
-        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-5" :aria-busy="loading">
+        <!-- TransitionGroup draws the row (tag="div"), and cards that the
+            search or genre filter brings in slide into place -->
+        <TransitionGroup name="list" tag="div" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-5"
+            :aria-busy="loading">
             <template v-if="loading">
                 <div v-for="n in 3" :key="'finding-' + n" class="col">
                     <SkeletonCard />
@@ -168,10 +171,10 @@ export default {
                         </template>
                     </WorldCard>
                 </div>
-                <p v-if="shownWorlds.length === 0" class="col text-body-secondary">
+                <p v-if="shownWorlds.length === 0" key="none" class="col text-body-secondary">
                     No Worlds match. Try another name or genre.
                 </p>
             </template>
-        </div>
+        </TransitionGroup>
     </div>
 </template>

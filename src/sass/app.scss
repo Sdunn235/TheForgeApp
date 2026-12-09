@@ -222,3 +222,54 @@ $badge-margin: .25rem;
 .btn-outline-danger {
     --bs-btn-bg: #{$white};
 }
+
+// Buttons one step smaller on a desktop screen. Only Bootstrap's size
+// variables change, so colours and states stay the same. .btn-sm keeps its
+// own size. A component that sizes its own buttons (ToggleButton, StepNav)
+// has its own desktop rule, because its scoped style wins over this one.
+@include media-breakpoint-up(lg) {
+    .btn:not(.btn-sm, .btn-lg) {
+        --bs-btn-font-size: #{$btn-font-size-desktop};
+        --bs-btn-padding-y: #{$btn-padding-y-desktop};
+        --bs-btn-padding-x: #{$btn-padding-x-desktop};
+    }
+
+    .btn-lg {
+        --bs-btn-font-size: #{$btn-font-size-lg-desktop};
+        --bs-btn-padding-y: #{$btn-padding-y-lg-desktop};
+        --bs-btn-padding-x: #{$btn-padding-x-lg-desktop};
+    }
+}
+
+// Vue transitions (B-113). Vue's <Transition> and <TransitionGroup> add
+// these classes for a moment when something appears or goes; the CSS here
+// says what that moment looks like. Bootstrap's transition() mixin turns
+// it off for anyone whose device asks for less motion.
+$fade-slide-time: .2s;
+$fade-slide-distance: .5rem;
+
+// fade-slide: one thing that comes and goes (a banner, an alert).
+// It fades and slides in, and fades and slides back out.
+.fade-slide-enter-active,
+.fade-slide-leave-active {
+    @include transition(opacity $fade-slide-time ease, transform $fade-slide-time ease);
+}
+
+.fade-slide-enter-from,
+.fade-slide-leave-to {
+    opacity: 0;
+    transform: translateY(-$fade-slide-distance);
+}
+
+// list: the items of a list that changes with a search or a filter
+// (Roster cards, Library rows, World cards). New items fade and slide up
+// into place. Removed items go at once, so the rest of the list never
+// waits behind a card that is fading away.
+.list-enter-active {
+    @include transition(opacity $fade-slide-time ease, transform $fade-slide-time ease);
+}
+
+.list-enter-from {
+    opacity: 0;
+    transform: translateY($fade-slide-distance);
+}

@@ -42,21 +42,29 @@ Worlds, roles, saving, and a live link. Everything here must be deployed by Dec 
 
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
-| B-64 | Creator-only router check + Not allowed page | feature | | M | `meta: { creatorOnly: true }` is already on Edit World and the Entry Designer. Add the check to the router's `beforeEach` (it has the login check now), and a Not allowed page that links back to the World |
-| B-68 | Gallery: the Worlds components | reuse | | S | GalleryView changed at home in lesson 1e; add the 11 Worlds components to it |
 | B-52 | Deploy to Firebase Hosting | feature | | M | The tools and `firebase.json` are ready (B-65). **First deploy done 2026-12-05 (after C0031): live at https://the-forge-94c70.web.app.** Checked: a deep link like `/worlds/…/library` loads (the rewrite works), login and its redirect, the Player's Library with the hidden spell missing, My Worlds, Roster, Forge, no errors. Each redeploy: `npm run build`, then `npx firebase deploy --only hosting`, on a machine with `.env.local`. Redeploy Dec 6 with B-71 and B-75 for the peer testers |
-| B-21 | Empty-state messages | component | molecule | S | "No heroes forged yet. The anvil is cold." (the humor from the proposal). Roster, My Worlds |
-| B-13 | Gear menu runs off the screen at phone width | bug | | S | Check the equip `<select>` and the + menus at 375px |
-| B-73 | A pop-up ignores Confirm/Cancel clicked while it is still opening | bug | | S | Found 2026-11-30 testing the Library's delete. Bootstrap ignores hide() during the show animation, so the entry was deleted but the pop-up stayed open. Needs a very fast click (under half a second). Fix in AppModal: wait for shown before allowing close, or disable the footer buttons until then |
 
 ## Milestone 3: Final turn-in (Dec 9)
 
+**Turn-in arc (planned 2026-12-07).** The technical points are already past the 100 the rubric asks for (about 160: UI 30, components 20, Firebase 30, models 30, auth 40, router 10). This arc protects the UI/UX hundred, which the teacher judges by eye, and adds a margin. Four phases, in order. Each phase gets its own small plan when we reach it, not all at once.
+
+1. **Phase 1 – Nothing to mark down.** Small fixes a grader or the console would notice.
+2. **Phase 2 – More points.** Transitions (+5), a chart (+10), maybe the invite link (+10).
+3. **Phase 3 – Delight.** Empty states with humor, the Creator-only router check, old Worlds' note.
+4. **Phase 4 – Prove it.** Gallery, the proposal check, the final guide and presentation sheet.
+
+Peer-test fixes (B-54) slot in wherever they're found.
+
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
-| B-86 | Old Worlds: offer the new Library tabs once | polish | | S | Found 2026-12-05. A World made before B-84 has no school, category, or ability entries, so it reads its starter pack's (it still works) and the Creator gets "Add the starter ..." on each empty tab. Worth one line on the World page for the Creator ("New: your Library can hold schools, categories and abilities"), or delete the two test Worlds and skip it |
-| B-82 | My Worlds logs a "Missing or insufficient permissions" error on Log out | bug | | S | Found 2026-12-05. Logging out while on My Worlds makes the page ask Firestore once more as nobody, and the rules (rightly) refuse. Harmless, but peer testers with the console open will see a red error. Fix: skip the load when `authUser` isn't signed in, or let the router leave the page before logging out |
-| B-54 | Fixes from peer testing | bug | | M | Whatever the Dec 7 testers find |
-| B-55 | Final CODE_GUIDE, CHANGELOG, presentation notes | docs | | M | One final guide for turn-in |
+| B-115 | Copy a World's invite link | feature | | S | **Phase 2. Maybe +10 (More JS: built-in browser APIs). Ask the teacher first:** the rubric's examples are camera and GPS. A Copy invite link button on the World page for the Creator (`navigator.clipboard.writeText`), and Share on phones (`navigator.share`, the phone's own share sheet). It opens Find a World with that World picked. Useful either way: peer testers had no easy way to invite each other |
+| B-21 | Empty-state messages | component | molecule | S | **Phase 3. Humor and delighters for UI/UX.** "No heroes forged yet. The anvil is cold." (the humor from the proposal). Roster, My Worlds |
+| B-64 | Creator-only router check + Not allowed page | feature | | M | **Phase 3.** `meta: { creatorOnly: true }` is already on Edit World and the Entry Designer. Add the check to the router's `beforeEach` (it has the login check now), and a Not allowed page that links back to the World |
+| B-86 | Old Worlds: offer the new Library tabs once | polish | | S | **Phase 3.** Found 2026-12-05. A World made before B-84 has no school, category, or ability entries, so it reads its starter pack's (it still works) and the Creator gets "Add the starter ..." on each empty tab. Worth one line on the World page for the Creator ("New: your Library can hold schools, categories and abilities"), or delete the two test Worlds and skip it |
+| B-68 | Gallery: the Worlds components | reuse | | S | **Phase 4. Shows the components for the components score.** GalleryView changed at home in lesson 1e; add the 11 Worlds components to it |
+| B-55 | Final CODE_GUIDE, CHANGELOG, presentation notes | docs | | M | **Phase 4.** One final guide for turn-in, plus a presentation sheet: (1) the rubric table with where each point is in the code, (2) the Laws of UX the app uses, page by page (Hick's, Fitts's, Jakob's, Miller's...), (3) a short answer for each of the rubric's 17 interaction-design questions (behavior goals, triggers, sequencing, rewards, defaults, self-expression...). The teacher asks you to defend your choices in class |
+| B-54 | Fixes from peer testing | bug | | M | **Any phase.** B-111 and B-112 (Inbox) may land here. Whatever the Dec 7 testers find |
+| B-116 | Suggest a name (an outside API) | feature | | M | **Optional, only if time is left. Up to +20 (External data, up to 50).** A Suggest a name button in Character Design that asks a free name API with no key (for example randomuser.me). Risk: an outside service can be down on presentation day, so it needs a fallback list in code |
 
 ## After
 
@@ -73,7 +81,6 @@ Good ideas that can wait until after Dec 9.
 | B-11 | PagerNav: Previous / page numbers / Next | component | molecule | S | Roster only today |
 | B-14 | The Edit links in every ⋮ menu go to `#` | feature | | S | The design page exists now (the Entry Designer, B-70). The forge's links need the forge to know its World first (B-71) |
 | B-17 | The warning icon on the delete pop-up | feature | | S | Would need an `icon` prop on AppModal |
-| B-18 | Ask the teacher about `downloadCharacter` | question | | S | It creates a temporary link with `document.createElement('a')`. Is that OK under "no DOM manipulation"? |
 | B-20 | Move the form's prose into data | cleanup | | S | The step intros and empty-list texts still typed in the HTML |
 | B-22 | Gear panel | component | organism | M | Single use, so it fails the "2+ uses OR own logic" test |
 
@@ -83,6 +90,8 @@ New ideas go here first. Sort them into a milestone or After when we plan.
 
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
+| B-111 | "Load in alert for worlds can be removed when a Creator first comes in" | bug? | | ? | Peer note, 2026-12-07. Not sure which alert yet. Shawn will reproduce it first |
+| B-112 | "The <-Back to worlds features" | ? | | ? | Peer note, 2026-12-07, a fragment with no request. Maybe praise for the Back links (B-87 to B-98). Ask the peer |
 
 ## Closed (replaced)
 
@@ -104,6 +113,17 @@ New ideas go here first. Sort them into a milestone or After when we plan.
 
 | # | Item | Done | Notes |
 |---|---|---|---|
+| B-117 | Check the app against the proposal | 2026-12-08 | Turn-in arc, Phase 4. Read the proposal Claude Doc and compared it with the app, in CODE_GUIDE ("The proposal and the app"): built as proposed, changed and why, added, and not built. The proposal was a plan, so changes are explained, not fixed. Still open from it: the Not allowed page and router check (B-64), more humor in empty lists (B-21), and "suggested choices in the Forge" under Defaults, which Shawn should check |
+| B-114 | Attribute chart (Chart.js) | 2026-12-08 | Turn-in arc, Phase 2 (+10 More JS: a library for data visualization). `chart.js` and `vue-chartjs`, installed locally. New molecule `AttributeChart` (one prop, `stats`): a radar of the six attributes in the World's own words, 0 to the top of the range (20), in the theme's purple. On the Roster's character sheet under the attribute list, and on Character Design's attributes step beside the sliders (it follows them as they move), and in the Gallery. A screen reader gets the values in words (`role="img"` with a label). Checked: draws inside the closed sheet once it opens, follows the sliders, 268px wide at 375px with nothing off the screen, no console errors |
+| B-113 | Vue transitions | 2026-12-08 | Turn-in arc, Phase 2 (+5 More Vue, and "animations" for UI/UX). Two transition names styled once in app.scss. `list` on `<TransitionGroup>`: Roster cards, Library rows (`tag="tbody"`), Find a World's cards, and My Worlds' Requests sent; new items fade and slide up, removed ones go at once. `fade-slide` on `<Transition>`: the World page's green "saved" banner and the Library's "can't delete" warning, in and out. About 200ms, through Bootstrap's `transition()` mixin, so it is off for `prefers-reduced-motion`. Checked: search on the Roster and Find a World, a Library tab, the banner's ✕, and reduced motion (no animation) |
+| B-18 | Download JSON without `document.createElement` | 2026-12-08 | Turn-in arc, Phase 1. The Roster's Download JSON was a temporary link made in code. Now it is a real link in the ⋮ menu: ActionMenu's link item takes an optional `download` (the file name), and the link's address is the character's JSON written into it (`data:application/json,...`). No Blob, no `document.createElement`, so Vue owns the link. Checked: it downloads `<name>.json` with the character's fields |
+| B-73 | A pop-up ignores Confirm/Cancel clicked while it is still opening | 2026-12-08 | Turn-in arc, Phase 1. Bootstrap ignores a close during the opening slide. AppModal now remembers a close asked for while it is opening (`opening`, `closeWhenShown`) and closes as soon as it has finished opening (`shown.bs.modal`). Cancel and ✕ go through `close()` too (they used `data-bs-dismiss`, which skipped it). Checked: Cancel, ✕ and Delete clicked 50ms after opening all close the pop-up |
+| B-82 | My Worlds logs a "Missing or insufficient permissions" error on Log out | 2026-12-08 | Turn-in arc, Phase 1. Already fixed by `App.logOut` going Home before it logs out, so My Worlds is gone before anyone is logged out. Checked as Test Player with the console open: no error |
+| B-13 | Gear menu runs off the screen at phone width | 2026-12-08 | Turn-in arc, Phase 1. Checked Character Design's Items step at 375px: the equip selects and the + Add item menu all fit on screen. Nothing to fix |
+| B-107 | Long World descriptions | 2026-12-07 | Peer testing: one friend thought his description was cut off. It wasn't the app (nothing limits or trims it); the saved text stops mid-sentence, most likely because Enter in a one-line box saved the form (B-108). What changed: World cards show the first 3 lines (CSS line-clamp, always 3 lines tall) with Read more, which opens the whole text in an AppModal, so the cards match. Line breaks show (`white-space: pre-line`) in the pop-up and in the World page's header (PageContentHeader). The box is 6 lines with a counter, and stops at `World.DESCRIPTION_MAX` (2000, twice the longest real one). No rule change |
+| B-108 | World form: no surprise saves, ask before leaving, cards, Save bar on phones | 2026-12-07 | Peer testing. Enter in the name or a term box submitted the form; now the form's submit does nothing and only the Save button saves. Leaving with changes (Cancel, a link, Back) asks first, the same pop-up pattern as Character Design (`dirty` event from WorldForm, `guardLeave` in WorldFormView). The World's details are one card; the terms are three cards in two columns (Library on the left, Vitals and Attributes on the right). Below lg the Delete / Cancel / Save bar sticks above the bottom navbar |
+| B-109 | Finish goes back to the World's page | 2026-12-07 | Peer testing. Finish used to save and start a blank form. Now it saves and goes to the World page, which shows a green "saved to the roster" banner with a link to the Roster (`?saved=` in the address, handed in as a prop; the ✕ clears it). The save waits until the pop-up has finished closing, because it leaves the page |
+| B-110 | Buttons too big on desktop | 2026-12-07 | Peer testing: filters and the Shown / Hidden switch were bigger than the search box next to them. From lg up every button is one step smaller (`$btn-*-desktop` in `_tools.scss`, used in app.scss, ToggleButton, and StepNav). ChoiceGroup is only as wide as its words on desktop. Phones are unchanged |
 | B-106 | The Creator can edit any character | 2026-12-07 | Peer testing: Edit was missing from other people's cards, because only the owner could change a character. Now the Creator can too. RosterView `canEdit` (owner or Creator) puts Edit in the ⋮ menu. Character Design opens someone else's character only for the Creator ("There is no character you can edit with that ID" for a Player). The rules: the Creator's update rule was `onlyChanges(['hidden'])`, now anything but `ownerId`. An edit still keeps its owner, because the saved character carries the `ownerId` it was loaded with. Needs `npx firebase deploy --only firestore` |
 | B-104 | A Body gear slot | 2026-12-07 | Peer testing: there was nowhere to wear armor. Gear slots never had a body slot, only Head, L. Hand, R. Hand, Legs, and two Accessories. `Item.SLOTS.body` and `gearBody` in `Inventory.STARTING_SLOTS` (after Head). Two body items in each genre's pack. Old characters get an empty Body slot on load, because `Inventory` rebuilds every starting slot. Worlds made before today keep their Library copy, so their Creator adds body items by hand. Test World got four through the Library (Chain Shirt, Leather Jerkin, Steel Breastplate, Mage's Robe), worn by 7 of the Creator's characters |
 | B-105 | Home video showed captions, so people expected sound | 2026-12-07 | Peer testing. Added `cc_load_policy=0` (and `iv_load_policy=3`, no pop-up notes) to the YouTube address. YouTube can still show captions if a viewer has them turned on in their own YouTube settings |

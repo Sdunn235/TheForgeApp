@@ -31,7 +31,7 @@ export default {
     <!-- :checked + @change instead of v-model: v-model here would assign to
         this component's own prop (rule 1). The parent's v-model does the
         assigning. -->
-    <div class="btn-group w-100" role="group" :aria-label="label">
+    <div class="btn-group choice-group" role="group" :aria-label="label">
         <template v-for="option in options" :key="option.id">
             <input type="radio" class="btn-check" :name="name" :id="optionId(option)" :value="option.id"
                 :checked="option.id === modelValue" @change="$emit('update:modelValue', option.id)">
@@ -39,3 +39,18 @@ export default {
         </template>
     </div>
 </template>
+
+<style scoped lang="scss">
+@use "@/sass/tools" as *;
+
+// Full width on a phone, so each button is easy to tap. On a desktop
+// screen the buttons are only as wide as their words (peer testing: the
+// stretched buttons looked too big next to the search box).
+.choice-group {
+    width: 100%;
+
+    @include media-breakpoint-up(lg) {
+        width: auto;
+    }
+}
+</style>

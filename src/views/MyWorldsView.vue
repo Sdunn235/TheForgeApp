@@ -266,7 +266,7 @@ export default {
             their World page; until then the card can be taken back. -->
         <template v-if="!loading && requested.length > 0">
             <h2 class="h4 mb-3">Requests sent</h2>
-            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-5">
+            <TransitionGroup name="list" tag="div" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-5">
                 <div v-for="world in requested" :key="world.id" class="col">
                     <WorldCard :world="world" :owner-name="ownerNames[world.ownerId]">
                         <template #action>
@@ -279,7 +279,7 @@ export default {
                         </template>
                     </WorldCard>
                 </div>
-            </div>
+            </TransitionGroup>
         </template>
     </div>
 </template>

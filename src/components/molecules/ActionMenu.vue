@@ -43,8 +43,11 @@ export default {
         // Each entry is ONE of these:
         //   { label, to, icon? }              a link to another page of this app
         //                                     (a router link: no reload)
-        //   { label, href?, icon?, danger? }  a choice: a plain link if it has href,
-        //                                     otherwise a button that emits "select"
+        //   { label, href?, download?, icon?, danger? }
+        //                                     a choice: a plain link if it has href,
+        //                                     otherwise a button that emits "select".
+        //                                     download (a file name) makes the link
+        //                                     save a file instead of opening a page
         //   { header: 'Text' }                a grey heading
         //   { divider: true }                 a line between groups
         //   { note: 'Text' }                  grey text that can't be clicked
@@ -96,7 +99,9 @@ export default {
                 <RouterLink v-else-if="item.to" class="dropdown-item" :to="item.to">
                     <i v-if="item.icon" class="me-2" :class="item.icon"></i>{{ item.label }}
                 </RouterLink>
-                <a v-else-if="item.href" class="dropdown-item" :class="{ 'text-danger': item.danger }" :href="item.href">
+                <!-- :download is left off when the item has none (Vue skips an undefined attribute) -->
+                <a v-else-if="item.href" class="dropdown-item" :class="{ 'text-danger': item.danger }" :href="item.href"
+                    :download="item.download">
                     <i v-if="item.icon" class="me-2" :class="item.icon"></i>{{ item.label }}
                 </a>
                 <button v-else type="button" class="dropdown-item" :class="{ 'text-danger': item.danger }"

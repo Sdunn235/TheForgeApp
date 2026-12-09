@@ -30,9 +30,12 @@ $page-heading-radius: .4rem;
     border-radius: $page-heading-radius;
 }
 
-// Spacing only; the size comes from $lead-font-size (in _tools.scss)
+// Spacing only; the size comes from $lead-font-size (in _tools.scss).
+// pre-line keeps the line breaks someone typed (a World's description
+// can have paragraphs); a plain <p> would join them into one block.
 .lead {
     margin-bottom: 0;
     padding-bottom: 1rem;
+    white-space: pre-line;
 }
 </style>

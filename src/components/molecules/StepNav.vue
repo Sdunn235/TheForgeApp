@@ -61,6 +61,13 @@ $card-nav-btn-font-size-sm: 1.1rem;
             --bs-btn-padding-x: #{$card-nav-btn-padding-x-sm};
             --bs-btn-font-size: #{$card-nav-btn-font-size-sm};
         }
+
+        // On a desktop screen, the size of the app's big buttons (.btn-lg)
+        @include media-breakpoint-up(lg) {
+            --bs-btn-padding-y: #{$btn-padding-y-lg-desktop};
+            --bs-btn-padding-x: #{$btn-padding-x-lg-desktop};
+            --bs-btn-font-size: #{$btn-font-size-lg-desktop};
+        }
     }
 }
 </style>

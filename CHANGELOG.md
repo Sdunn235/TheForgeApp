@@ -10,6 +10,10 @@ Final project. Changes since Vue App 4.0 - Models & Collections (commit C0016, 2
 The cleanup, Firebase, and login were built at home on `main`. Worlds, Find a World, and the Library were built on the work laptop on the `worlds` branch at the same time, and the two were merged on 2026-11-30. Since 2026-12-05, Worlds, join requests, and each World's Library are saved in Firebase.
 
 ### Added
+- An attribute chart. A character's six attributes show as a radar chart (made with Chart.js) on the Roster's character sheet, and on Character Design's attributes step, where it changes shape as you move the sliders. It uses the World's own names for the attributes.
+- Small animations. Roster cards, Library rows, and World cards slide into place when a search, filter, or tab brings them in. The green "saved" banner and the Library's "can't delete" warning fade in and out. They are off if your device is set to reduce motion.
+- Long World descriptions fit on the cards. My Worlds and Find a World show the first three lines, and Read more opens the whole description in a pop-up, so the cards are all the same size. Paragraphs show as paragraphs, in the pop-up and on the World's page.
+- The World form asks before you leave with changes you haven't saved.
 - The Creator can edit any character in their World. On the Roster, Edit in Character Design is on every card for the Creator, and on their own cards for a Player.
 - A Body gear slot, between Head and the hands. Every genre's starter items have two body pieces (Fantasy has a Chain Shirt and a Leather Jerkin). A World made before today doesn't have them, but its Creator can add one in the Library with the slot set to Body.
 - Players see their party. A Player's Roster shows their own characters and everyone else's in the World, so it isn't empty before they've made one. Other people's characters are read-only: no Edit or Delete.
@@ -64,6 +68,9 @@ The cleanup, Firebase, and login were built at home on `main`. Worlds, Find a Wo
 - The Entry Designer, where the Creator makes or edits one Library entry. Its fields change with the kind (a spell has a school, level, and cost, and an item has a slot), and a preview shows what Players will see, using the same spell card as the forge. Save stays off until the name is filled in and the numbers are in range.
 
 ### Changed
+- Finish in Character Design saves the character and goes back to the World's page, which says it was saved, with a link to the Roster.
+- The World form: the description box is bigger and counts up to 2,000 characters, the words to rename are in three cards (Library, Vitals, Attributes), and on a phone Cancel and Save stay on screen above the bottom bar. Pressing Enter in a box no longer saves the World.
+- Buttons are smaller on a desktop screen, and the Character Type and Sort By buttons are only as wide as their words. Phones are unchanged.
 - The Home video asks YouTube not to show captions, because captions made people think it had sound.
 - Inside a World, the Forge is called Character Design. "The Forge" is still the app's name.
 - Text boxes, drop-downs, check boxes, and outline buttons are white with a purple edge, so they stand out from the lavender cards.
@@ -94,6 +101,8 @@ The cleanup, Firebase, and login were built at home on `main`. Worlds, Find a Wo
 - The space above each page now comes from one rule in `app.scss`, sized from the navbar's height in `_tools.scss`. Before, every page guessed with `mt-5 pt-5`, which was a little short, so headings touched the navbar. On phones, which have no top bar, the empty space at the top is gone.
 
 ### Fixed
+- Download JSON on the Roster is a real link in the ⋮ menu now, with the character's file written into its address. Before, the code made a hidden link on the page and clicked it, which the class rules count as changing the page by hand.
+- A pop-up closed by Cancel, ✕ or Delete while it was still sliding open stayed open. Now it closes as soon as it has finished opening.
 - After a deploy, a browser that had opened the site in the last hour kept showing the old version. The site now tells browsers to check for a newer version every time.
 - My Worlds said "Your Worlds could not be loaded" the first time it opened after logging in. Login and Sign Up now wait until the app knows who logged in before going there.
 - The Entry Designer's spell preview said "Removed entry · Cantrip · 0 Mana". Spells now preview like every other kind, on a card with a badge for each field ("Evocation", "Level 3", "Cost 10"), and the card is only as tall as what's on it.
