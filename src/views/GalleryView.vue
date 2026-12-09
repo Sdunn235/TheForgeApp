@@ -5,6 +5,7 @@ import AppCard from '@/components/molecules/AppCard.vue';
 import PageContentHeader from '@/components/molecules/PageContentHeader.vue';
 import StatCard from '@/components/molecules/StatCard.vue';
 import AttributeChart from '@/components/molecules/AttributeChart.vue';
+import EmptyState from '@/components/molecules/EmptyState.vue';
 import SkillCard from '@/components/molecules/SkillCard.vue';
 import EntryRow from '@/components/molecules/EntryRow.vue';
 import ConfirmModal from '@/components/molecules/ConfirmModal.vue';
@@ -38,6 +39,7 @@ export default {
         PageContentHeader,
         StatCard,
         AttributeChart,
+        EmptyState,
         SkillCard,
         EntryRow,
         ConfirmModal,
@@ -260,6 +262,21 @@ export default {
 
         <h3 class="h5 mt-4">AttributeChart: follows the two StatCards above (the other four are samples)</h3>
         <AttributeChart :stats="chartStats" />
+
+        <h3 class="h5 mt-4">EmptyState ×2: with an action in its slot, and without</h3>
+        <div class="row row-cols-1 row-cols-md-2 g-3">
+            <div class="col">
+                <EmptyState icon="bi bi-fire" title="No heroes forged yet. The anvil is cold."
+                    message="Build a character and save it, and it shows up here.">
+                    <button type="button" class="btn btn-outline-primary" @click="lastEvent = 'EmptyState: slot button'">
+                        A button in the slot
+                    </button>
+                </EmptyState>
+            </div>
+            <div class="col">
+                <EmptyState icon="bi bi-compass" title="No Worlds by that name." />
+            </div>
+        </div>
 
         <h3 class="h5 mt-4">SkillCard</h3>
         <div class="row row-cols-1 row-cols-md-2 g-3">

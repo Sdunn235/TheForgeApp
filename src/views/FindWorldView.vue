@@ -1,5 +1,6 @@
 <script>
 import ChoiceGroup from '@/components/molecules/ChoiceGroup.vue';
+import EmptyState from '@/components/molecules/EmptyState.vue';
 import PageContentHeader from '@/components/molecules/PageContentHeader.vue';
 import SkeletonCard from '@/components/atoms/SkeletonCard.vue';
 import WorldCard from '@/components/molecules/WorldCard.vue';
@@ -12,7 +13,7 @@ import { genres } from '@/data/genres.js';
 // (World or Creator name) and the genre buttons. Each card's button says
 // where you stand: Ask to join, Requested, or You're in.
 export default {
-    components: { ChoiceGroup, PageContentHeader, SkeletonCard, WorldCard },
+    components: { ChoiceGroup, EmptyState, PageContentHeader, SkeletonCard, WorldCard },
 
     // inject:  From App.vue's provide. authUser = who is logged in.
     inject: ['authUser'],
@@ -171,9 +172,10 @@ export default {
                         </template>
                     </WorldCard>
                 </div>
-                <p v-if="shownWorlds.length === 0" key="none" class="col text-body-secondary">
-                    No Worlds match. Try another name or genre.
-                </p>
+                <div v-if="shownWorlds.length === 0" key="none" class="col">
+                    <EmptyState icon="bi bi-compass" title="No Worlds by that name. Maybe it's still being forged."
+                        message="Try another name or genre." />
+                </div>
             </template>
         </TransitionGroup>
     </div>

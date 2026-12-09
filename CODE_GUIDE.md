@@ -3552,7 +3552,8 @@ some things were added that it didn't plan.
 | Saved inside the World | `worlds/{id}/requests`, `/characters`, `/entries`, as in the data table |
 | Firebase Hosting, tools installed in the project | `firebase-tools` in devDependencies (never `-g`); `npm run deploy` uses the project's own copy |
 | Laws of UX: Jakob's, Hick's, Miller's, Fitts's, Goal-Gradient | Same pages as planned: login and navbar, the steps, the Library tabs, big main buttons, the step bar |
-| Humor: "The anvil is cold" | My Worlds' empty list. The other empty lists are B-21 |
+| Humor: "No heroes forged yet. The anvil is cold." | The empty Roster, word for word, in the EmptyState molecule; My Worlds, Find a World, and the Library have their own lines (B-21) |
+| A Not allowed page, and one router check for Creator-only pages | NotAllowedView, and `creatorCheck` in `router.beforeEach` reading `meta.creatorOnly`; the rules check the same thing on the database (B-64) |
 
 **Changed, and why**
 
@@ -3563,9 +3564,8 @@ some things were added that it didn't plan.
 | The Creator changes NPCs | The Creator can edit any character in their World, and hide one | Peer testing: the Creator runs the game and needed to fix characters |
 | 3 genres (Fantasy, Cyberpunk, Custom) | 5: Fantasy, Cyberpunk, Post-Apocalyptic, Gothic Horror, Custom, each with a starter pack | Starter content made a new World usable right away |
 | Library tabs: Spells, Items, Feats, Skills, Effects | 8 tabs: Schools, Categories, and Abilities added | Spells belong to schools and skills to categories, so the Creator needed to make those too (B-84) |
-| A Not allowed page, and a router check for Creator-only pages | Edit World and the Entry Designer check on the page and show "Only this World's Creator can change it" with a link back. The rules block a Player either way | The page check came first; the router check and the page are B-64 (`creatorOnly` is already on those routes) |
 | "Forge" | "Character Design" in the app's words | Clearer for new users; the code still says forge |
-| 31 components | 35 (GenreBadge, SignInWithGoogleButton, AppFooter, AttributeChart added) | |
+| 31 components | 36 (GenreBadge, SignInWithGoogleButton, AppFooter, AttributeChart, EmptyState added) | |
 
 **Added beyond the proposal**
 
@@ -3584,6 +3584,53 @@ Pinia wasn't needed.
 "Defaults: genre presets and suggested choices in the Forge". Genre presets
 are there; say what the suggested choices in Character Design are, or drop
 that half.
+
+### Turn-in arc, Phase 3: Not allowed, and empty lists (B-64, B-21)
+
+**The router's Creator-only check (B-64).** The proposal promised one check
+that runs before every page change. Edit World and the Entry Designer's two
+routes have `meta: { creatorOnly: true }`. In `router.beforeEach`:
+- `Auth.currentUid()` (new, next to `isSignedIn`) gives the logged-in
+  user's id, after waiting for Firebase to remember who it is.
+- If the page is `creatorOnly`, `creatorCheck(worldId, uid)` asks
+  WorldCollection for the World. Not the Creator, or no such World →
+  it hands back `{ name: 'notAllowed', params: { worldId } }`, and the
+  router goes there instead.
+- If Firebase can't be reached it lets the page open, because that is
+  a connection problem, not a "no". The page still checks the Creator
+  itself and shows its own error, and the Firebase rules refuse a
+  Player's change either way.
+
+So a Player is stopped three times: the router, the page, and the rules.
+Hiding the Edit button was never the only thing in the way.
+
+**NotAllowedView** (`/worlds/:worldId/not-allowed`). Says the page is for
+the World's Creator, says what a Player can still do, and links back to
+the World and to My Worlds, so it is never a dead end. It keeps
+`:worldId` in its address so the link back knows where to go.
+
+**EmptyState (B-21, molecule).** An empty list used to be a gray alert with
+one plain sentence. EmptyState is one look for all of them: an icon, a
+line with a bit of humor, a line saying what to do next, and a slot for a
+button. Props: `icon`, `title`, `message`; the default slot is optional
+(`v-if="$slots.default"`, so there is no empty gap without one).
+
+| Where | Title | The slot |
+|---|---|---|
+| Roster, no characters | "No heroes forged yet. The anvil is cold." (from the proposal) | Add the sample characters, Creator only |
+| Roster, search finds nothing | "No one by that name at this table." | |
+| My Worlds, none made | "No Worlds yet. Every legend starts with a blank map." | |
+| My Worlds, none joined | "No party yet. Adventure is a join request away." | Find a World |
+| Find a World, nothing matches | "No Worlds by that name. Maybe it's still being forged." | |
+
+The Library's empty row is inside the table (a `<td>`), so it keeps its
+row and just got new words: "The shelves are bare: no spells yet" for the
+Creator, "Some secrets are still being written" for a Player.
+
+**Why humor here.** An empty list is the moment a new user is most likely
+to feel lost. A light line makes it feel like part of the world instead of
+an error, and the second line always says what to do next. It is in the
+proposal's interaction-design table (Humor).
 
 ### Questions I might be asked
 

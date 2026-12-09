@@ -10,6 +10,8 @@ Final project. Changes since Vue App 4.0 - Models & Collections (commit C0016, 2
 The cleanup, Firebase, and login were built at home on `main`. Worlds, Find a World, and the Library were built on the work laptop on the `worlds` branch at the same time, and the two were merged on 2026-11-30. Since 2026-12-05, Worlds, join requests, and each World's Library are saved in Firebase.
 
 ### Added
+- A Not allowed page. A Player who opens Edit World or the Entry Designer (from a typed address or an old link) is sent there by the router, with a link back to the World.
+- Empty lists say something with a little fun in it. An empty Roster says "No heroes forged yet. The anvil is cold." My Worlds, Find a World, and the Library have their own lines and say what to do next.
 - An attribute chart. A character's six attributes show as a radar chart (made with Chart.js) on the Roster's character sheet, and on Character Design's attributes step, where it changes shape as you move the sliders. It uses the World's own names for the attributes.
 - Small animations. Roster cards, Library rows, and World cards slide into place when a search, filter, or tab brings them in. The green "saved" banner and the Library's "can't delete" warning fade in and out. They are off if your device is set to reduce motion.
 - Long World descriptions fit on the cards. My Worlds and Find a World show the first three lines, and Read more opens the whole description in a pop-up, so the cards are all the same size. Paragraphs show as paragraphs, in the pop-up and on the World's page.

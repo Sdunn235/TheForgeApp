@@ -114,12 +114,12 @@ export default {
 
         emptyText: function () {
             if (this.narrowed) {
-                return 'Nothing matches. Try another search or filter.';
+                return 'Nothing on these shelves matches. Try another search or filter.';
             }
 
             return this.isCreator
-                ? 'No ' + this.world.term(this.kindInfo.termKey).toLowerCase() + ' yet. Make one with New ' + this.noun + '.'
-                : 'The Creator hasn\'t shared any ' + this.world.term(this.kindInfo.termKey).toLowerCase() + ' yet.';
+                ? 'The shelves are bare: no ' + this.world.term(this.kindInfo.termKey).toLowerCase() + ' yet. Make one with New ' + this.noun + '.'
+                : 'The Creator hasn\'t shared any ' + this.world.term(this.kindInfo.termKey).toLowerCase() + ' yet. Some secrets are still being written.';
         },
 
         // A Creator's Library with nothing at all: offer the starter entries

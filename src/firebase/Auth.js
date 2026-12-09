@@ -125,6 +125,18 @@ export default class Auth {
     }
 
     /**
+     * Who is logged in, after the same wait as isSignedIn. The router's
+     * Creator-only check compares it with the World's Creator.
+     *
+     * @returns {Promise<string|null>} The user's id, or null if nobody is.
+     */
+    static async currentUid() {
+        await auth.authStateReady();
+
+        return auth.currentUser ? auth.currentUser.uid : null;
+    }
+
+    /**
      * The words to show for a failed sign up or log in.
      *
      * @param {Error} error What Firebase threw. Its code is e.g. 'auth/weak-password'.

@@ -1,4 +1,5 @@
 <script>
+import EmptyState from '@/components/molecules/EmptyState.vue';
 import PageContentHeader from '@/components/molecules/PageContentHeader.vue';
 import SkeletonCard from '@/components/atoms/SkeletonCard.vue';
 import WorldCard from '@/components/molecules/WorldCard.vue';
@@ -18,7 +19,7 @@ import { entryKinds } from '@/data/entryKinds.js';
 // page. For the Library kinds, a World you made opens New (a new spell,
 // in that World's words), and a World you play in opens its Library.
 export default {
-    components: { PageContentHeader, SkeletonCard, WorldCard },
+    components: { EmptyState, PageContentHeader, SkeletonCard, WorldCard },
 
     // inject:  From App.vue's provide. authUser = who is logged in.
     inject: ['authUser'],
@@ -237,9 +238,10 @@ export default {
                     <WorldCard :world="world" :role="world.roleFor(uid)" :request-count="requestCounts[world.id]"
                         :open-label="openLabelFor(world)" @open="openWorld" />
                 </div>
-                <p v-if="created.length === 0" class="col text-body-secondary">
-                    No Worlds yet. The anvil is cold: start one with New World.
-                </p>
+                <div v-if="created.length === 0" class="col">
+                    <EmptyState icon="bi bi-map" title="No Worlds yet. Every legend starts with a blank map."
+                        message="Start one with New World." />
+                </div>
             </template>
         </div>
 
@@ -255,10 +257,12 @@ export default {
                     <WorldCard :world="world" :role="world.roleFor(uid)" :owner-name="ownerNames[world.ownerId]"
                         :open-label="openLabelFor(world)" @open="openWorld" />
                 </div>
-                <p v-if="playing.length === 0" class="col text-body-secondary">
-                    You haven't joined anyone's World yet.
-                    <RouterLink :to="{ name: 'findWorld' }">Find one</RouterLink>.
-                </p>
+                <div v-if="playing.length === 0" class="col">
+                    <EmptyState icon="bi bi-signpost-split" title="No party yet. Adventure is a join request away."
+                        message="You haven't joined anyone's World yet.">
+                        <RouterLink class="btn btn-outline-primary" :to="{ name: 'findWorld' }">Find a World</RouterLink>
+                    </EmptyState>
+                </div>
             </template>
         </div>
 

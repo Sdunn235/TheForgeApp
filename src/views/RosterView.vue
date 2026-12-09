@@ -3,6 +3,7 @@ import ActionMenu from '@/components/molecules/ActionMenu.vue';
 import AttributeChart from '@/components/molecules/AttributeChart.vue';
 import ChoiceGroup from '@/components/molecules/ChoiceGroup.vue';
 import ConfirmModal from '@/components/molecules/ConfirmModal.vue';
+import EmptyState from '@/components/molecules/EmptyState.vue';
 import FilterChip from '@/components/atoms/FilterChip.vue';
 import vTooltip from '@/directives/tooltip.js';
 import Player from '@/models/Player.js';
@@ -31,6 +32,7 @@ export default {
         AttributeChart,
         ChoiceGroup,
         ConfirmModal,
+        EmptyState,
         FilterChip,
         SkeletonCard,
         ToggleButton,
@@ -212,8 +214,8 @@ export default {
         // has shared a character yet, not that nothing exists.
         emptyText: function () {
             return this.isCreator
-                ? 'Nothing forged yet. Build a character and save it, and it will appear here.'
-                : 'No one in this World has shared a character yet. Build one and save it, and it will appear here.';
+                ? 'Build a character in Character Design and save it, and it shows up here.'
+                : 'No one in this World has shared a character yet. Build one and save it, and it shows up here.';
         },
 
         typeChip: function () {
@@ -581,17 +583,15 @@ export default {
                     <span class="badge bg-primary rounded-pill">{{ roster.count }}</span>
                 </div>
 
-                <div class="alert alert-secondary d-flex flex-wrap align-items-center gap-3 mb-0" role="status"
-                    v-if="roster.count === 0">
-                    <span class="flex-grow-1">{{ emptyText }}</span>
+                <EmptyState v-if="roster.count === 0" icon="bi bi-fire"
+                    title="No heroes forged yet. The anvil is cold." :message="emptyText">
                     <button v-if="isCreator" type="button" class="btn btn-outline-primary" @click="addSamples">
                         <i class="bi bi-people" aria-hidden="true"></i> Add the sample characters
                     </button>
-                </div>
-                <div class="alert alert-secondary mb-0" role="status"
-                    v-else-if="filteredRoster.length === 0 && lockedCharacters.length === 0">
-                    No character matches that search.
-                </div>
+                </EmptyState>
+                <EmptyState v-else-if="filteredRoster.length === 0 && lockedCharacters.length === 0"
+                    icon="bi bi-search" title="No one by that name at this table."
+                    message="Try another search, or clear a filter." />
 
                 <!-- TransitionGroup draws the <ul> itself (tag="ul"), and
                     cards that a search or filter brings in slide into place -->
