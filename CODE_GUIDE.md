@@ -24,6 +24,7 @@ that way, and what every bit of syntax means. Each section stands on its own.
 17. [Models and collections (4.0)](#17-models-and-collections-40)
 18. [Firebase setup](#18-firebase-setup)
 19. [Worlds (final project)](#19-worlds-final-project)
+20. [Presentation sheet (final project)](#20-presentation-sheet-final-project)
 
 ---
 
@@ -3689,3 +3690,154 @@ by a Player, so even a hand-made request gets nothing.
 data exists, before anything is drawn, so loading starts as early as
 possible. `mounted` runs after it's on screen (AppModal uses that, because
 Bootstrap needs the real element).
+
+---
+
+## 20. Presentation sheet (final project)
+
+One page to present from on Dec 9. The rubric is in
+`PlanningArea/Final Project Brainstorm.md`. Live site:
+https://the-forge-94c70.web.app
+
+### Technical functionality: what I'm claiming (175)
+
+100 is an A. The rubric counts each one only if it is done properly, so each
+row says where to look.
+
+| Category | Feature | Points | Where it is |
+|---|---|---|---|
+| UI | Bootstrap | 10 | Layout, cards, navbar, modals, collapse, dropdowns, tooltips, all through Bootstrap classes and Bootstrap's own JS |
+| UI | SCSS used to customize Bootstrap | 5 | `src/sass/_tools.scss` sets Bootstrap's variables (colours, fonts, button sizes) before Bootstrap is built; `app.scss` keeps the app-wide rules; components use `@use "@/sass/tools"` in scoped styles |
+| UI | Skeleton loaders | 15 | SkeletonCard (My Worlds, Find a World, Roster, World page, forms) and SkeletonRow (the Library table) while Firebase answers |
+| Components | More than 20 | 20 | 36 in `src/components/`. Leaving out the purely visual ones (PageContentHeader, AppFooter, SkeletonCard, SkeletonRow, GenreBadge, RoleBadge) still leaves 30 with props, emits, or slots. The Gallery (`/gallery`) shows them on their own |
+| External data | Firebase stores, reads, and changes user data | 30 | Worlds, join requests, each World's Library, characters, and users, all in Firestore |
+| Data models | Models and factories with no Vue code | 20 | `src/models/`: Character with Player and Npc (inheritance), Inventory, Stat, Skill, Spell, Feat, Effect, World, Roster, Collection (composition), CharacterFactory |
+| Data models | Database calls in their own classes | 10 | `src/firebase/`: WorldCollection, CharacterCollection, LibraryCollection, RequestCollection, UserCollection, Auth. No page calls Firestore itself |
+| Authentication | Access based on role | 10 | Creator or Player per World (`world.roleFor`). The router's Creator-only check sends a Player to Not allowed |
+| Authentication | Personal experience | 20 | My Worlds (made, joined, requested), my characters, Log in with Google |
+| Authentication | Strict Firebase rules | 10 | `firestore.rules`: only the Creator changes a World or its Library; a Player reads only shown entries and characters; only the owner (or the Creator) changes a character; nobody changes a character's owner |
+| More Vue | Router with many views | 10 | 15 routes in `src/router/index.js`, with props from the address, a login check, and the Creator-only check in `beforeEach` |
+| More Vue | Transitions | 5 | `<TransitionGroup>` on the Roster, Library, and World cards; `<Transition>` on the saved banner and the Library's warning (`app.scss`, B-113) |
+| More JS | A library for data visualization | 10 | Chart.js through vue-chartjs: AttributeChart, the radar on the Roster sheet and in Character Design (B-114) |
+| | **Total** | **175** | |
+
+Not claimed: a second API, Pinia or a reactive store, and a built-in
+browser API (camera, GPS). The Home page's YouTube video is an embed, not
+an API.
+
+### UI/UX: the seven requirements
+
+| Requirement | How The Forge meets it |
+|---|---|
+| 1. Aesthetics | Bootstrap customized with SCSS: purple primary (#8034fc), a lavender page, white inputs with purple edges, larger text. Responsive: a bottom navbar on phones, a top one on desktops, smaller buttons on desktops. Each component has its own scoped styles |
+| 2. Technical | `v-if`, `v-show`, `v-for`, `:class`, `v-model`, slots, a custom directive (`v-tooltip`). Bootstrap's JS for modals, collapse, and dropdowns. No direct DOM changes: Download JSON is a real link (B-18), and Chart.js draws on its own canvas |
+| 3. Page content | 15 routes: Home, Login, Sign Up, My Worlds, New World, Find a World, the World page, Edit World, Character Design, Roster, Library, New entry, Edit entry, Not allowed, Gallery. Each page has one main action (New World, Ask to join, Save) |
+| 4. External content | Firebase: Authentication (email and Google) and Firestore. The Home page has a video from YouTube |
+| 5. Widgets and interactions | Sliders with a shared point pool, a step bar, pop-ups that ask before deleting or leaving, Shown / Hidden switches, filter chips, ⋮ menus, a collapsible character sheet, tooltips, Read more, transitions, and the attribute chart |
+| 6. Interaction design | The 14 questions, answered below |
+| 7. Code style and documentation | Docblocks on every model and Firebase class; each component starts with a comment block for its props, emits, and data; this guide; CHANGELOG.md; BACKLOG.md |
+
+### Laws of UX, page by page
+
+| Page | Law | What it looks like |
+|---|---|---|
+| Every page | Jakob's Law | The navbar, Login, and Sign Up work like other sites. The Google button looks like Google's own |
+| Every page | Aesthetic-Usability Effect | One look everywhere, from the same SCSS variables |
+| Every page | Doherty Threshold | Skeleton loaders show at once while Firebase answers, and the transitions take 200ms, so the app never looks stuck |
+| Phones | Fitts's Law | The bottom navbar sits where the thumb is; the World form's Save bar stays above it |
+| My Worlds, Find a World | Fitts's Law | New World and Ask to join are big buttons where the eye lands |
+| My Worlds, Find a World | Law of Similarity | Every World card is the same size and shape (three lines of description, Read more) |
+| Find a World, Library, Roster | Hick's Law | Search and filters cut a long list down before you choose |
+| World page | Law of Proximity | Character Design, Roster, and Library sit together as one group; the members and their requests sit together |
+| Character Design | Hick's Law | Six steps (Character, Attributes, Skills, Abilities, Spells, Items), each with only a few choices |
+| Character Design | Goal-Gradient Effect | The step bar fills in as the character gets closer to done |
+| Character Design | Peak-End Rule | Finish ends on the World page with a green "saved to the roster" banner |
+| Library | Miller's Law | Eight tabs (Spells, Schools, Skills, Categories, Abilities, Feats, Items, Effects) instead of one long list |
+| Roster | Miller's Law | Four characters a page, and each sheet stays closed until it's opened |
+| Edit World | Law of Common Region | The terms are in cards by group (Library, Vitals, Attributes) |
+
+### Interaction design: the 14 questions
+
+**Behavior goals.** A Player finishes and saves a character in a World. A
+Creator sets up a World and fills its Library. People join each other's
+Worlds.
+
+**What the user wants, and why.** To make a character or a world that
+feels like theirs, and use it with their friends at the table.
+
+**Motivation concerns.** An empty World is a lot of work to start, and
+nobody wants to lose a half-built character. Genre presets and starter
+packs fill a new World; Add the sample characters fills an empty Roster;
+leaving with unsaved changes asks first.
+
+**Ability factors.** Too many choices at once, a phone screen, and not
+knowing where to start. Steps, tabs, and filters keep each screen small;
+the phone layout has a bottom navbar and a sticky Save bar; every new
+account joins Test World, so there is something to look at right away.
+
+**Triggers.** A join request shows on the Creator's World card on My Worlds
+("2 join requests"). After Finish, the green banner has a See the Roster
+link. Every empty list has a button that says what to do next.
+
+**Sequencing.** Character Design's six numbered steps, each with its own
+Save, then Finish. One part of the character at a time.
+
+**Shaping.** Start in Test World with one character. Then join a friend's
+World, then make your own as its Creator.
+
+**Humor.** The empty lists: "No heroes forged yet. The anvil is cold." and
+"No Worlds by that name. Maybe it's still being forged." The Not allowed
+page: "The forge is closed to you here, but the tavern is open." No join
+requests: "No one is knocking at the gate."
+
+**Rewards and delighters.** The green "saved" banner, the finished card on
+the Roster, the attribute chart changing shape as the sliders move, and the
+cards sliding in.
+
+**Curiosity.** A Creator can hide Library entries and characters and reveal
+them later. Read more on a World card opens the rest of its story.
+
+**Anxiety and delight.** The point badge turns amber at 0 and red below it,
+so spending feels real; leaving without saving asks first, and deleting
+asks to be sure. The worry is short, and Save, Finish, and the chart are the
+relief after it.
+
+**Self-expression.** Character names and choices, World names and
+descriptions (up to 2000 characters), five genres, renamed terms (Spells
+can be Programs), and the Creator's own Library entries.
+
+**Defaults.** Genre presets fill in the terms, each genre has a starter
+pack, the sample characters are one click away, new characters start
+Shown, and every attribute starts at 1.
+
+**Framing and anchoring.** The point badge shows what is left before you
+choose. Each slider stops at what you can afford. The chart is always 0 to
+20, so every character is measured against the same scale.
+
+### Showing the components: the Gallery (B-68)
+
+`/gallery` shows all 36 components in atomic order (atoms, molecules,
+organisms), each on its own with sample props, so I can point at any one in
+class. The Worlds components were added for the final project:
+
+- **The samples live in the Gallery's `data`**: two Worlds, a user, three
+  members and a request, three spells, a blank entry, and a blank World.
+  They are made with the real models (`new World(...)`, `new LibraryEntry(...)`),
+  so the components get the same kind of objects the pages give them.
+- **Nothing touches Firebase.** The components only send events up (props
+  down, events up), and the Gallery's `log` shows each one in Last event.
+  LoginForm emitting `log-in` doesn't log anyone in, because logging in is
+  the page's job, not the form's. That is the clearest way to show the rule.
+- **One change happens for real:** LibraryTable's Shown / Hidden switch. The
+  table only asks (`toggle-hidden`); the Gallery owns the sample entries, so
+  `toggleSample` flips `hidden`, the same way LibraryView would after saving.
+- AppNavbar and AppFooter are on every page, and AppModal is inside
+  ConfirmModal and WorldCard's Read more, so they get a line saying so
+  instead of a second copy.
+
+### If I'm asked "why did it change from the proposal?"
+
+See "The proposal and the app (B-117)" in section 19. Short version: the
+proposal was a plan. Peer testing changed what Players can see and what the
+Creator can edit, and starter packs and Schools / Categories / Abilities
+were added once real Worlds needed them.

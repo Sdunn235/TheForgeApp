@@ -6,6 +6,27 @@ import PageContentHeader from '@/components/molecules/PageContentHeader.vue';
 import StatCard from '@/components/molecules/StatCard.vue';
 import AttributeChart from '@/components/molecules/AttributeChart.vue';
 import EmptyState from '@/components/molecules/EmptyState.vue';
+import FilterChip from '@/components/atoms/FilterChip.vue';
+import GenreBadge from '@/components/atoms/GenreBadge.vue';
+import RoleBadge from '@/components/atoms/RoleBadge.vue';
+import SignInWithGoogleButton from '@/components/atoms/SignInWithGoogleButton.vue';
+import SkeletonCard from '@/components/atoms/SkeletonCard.vue';
+import SkeletonRow from '@/components/atoms/SkeletonRow.vue';
+import JoinRequestRow from '@/components/molecules/JoinRequestRow.vue';
+import TermEditor from '@/components/molecules/TermEditor.vue';
+import UserMenu from '@/components/molecules/UserMenu.vue';
+import WorldCard from '@/components/molecules/WorldCard.vue';
+import LoginForm from '@/components/organisms/LoginForm.vue';
+import SignupForm from '@/components/organisms/SignupForm.vue';
+import MemberList from '@/components/organisms/MemberList.vue';
+import LibraryTable from '@/components/organisms/LibraryTable.vue';
+import EntryForm from '@/components/organisms/EntryForm.vue';
+import WorldForm from '@/components/organisms/WorldForm.vue';
+import World from '@/models/World.js';
+import User from '@/models/User.js';
+import LibraryEntry from '@/models/LibraryEntry.js';
+import { entryKinds } from '@/data/entryKinds.js';
+import { genres } from '@/data/genres.js';
 import SkillCard from '@/components/molecules/SkillCard.vue';
 import EntryRow from '@/components/molecules/EntryRow.vue';
 import ConfirmModal from '@/components/molecules/ConfirmModal.vue';
@@ -40,6 +61,22 @@ export default {
         StatCard,
         AttributeChart,
         EmptyState,
+        FilterChip,
+        GenreBadge,
+        RoleBadge,
+        SignInWithGoogleButton,
+        SkeletonCard,
+        SkeletonRow,
+        JoinRequestRow,
+        TermEditor,
+        UserMenu,
+        WorldCard,
+        LoginForm,
+        SignupForm,
+        MemberList,
+        LibraryTable,
+        EntryForm,
+        WorldForm,
         SkillCard,
         EntryRow,
         ConfirmModal,
@@ -63,6 +100,39 @@ export default {
             // builds them. Each one is a copy, never the catalog entry itself.
             stats: Stat.starting().slice(0, 2),
             statPool: 10,
+            // The Worlds components' samples. Made here, never read from or
+            // saved to Firebase: every event only shows in "Last event".
+            genreIds: Object.keys(genres),
+            sampleUser: new User({ id: 'gallery-user', displayName: 'Sample User' }),
+            spellTerm: 'Programs',
+            sampleWorlds: [
+                new World({
+                    id: 'gallery-coast', name: 'The Shattered Coast', genre: 'fantasy',
+                    ownerId: 'gallery-user', memberIds: ['p1', 'p2', 'p3'],
+                    description: 'A ring of broken islands where the old gods sank.\n\n'
+                        + 'Every tide brings up something that should have stayed drowned, and every '
+                        + 'captain swears the map changed overnight.',
+                }),
+                new World({
+                    id: 'gallery-neon', name: 'Neon Undercity', genre: 'cyberpunk',
+                    ownerId: 'someone-else', memberIds: ['gallery-user'],
+                    description: 'Rain, chrome, and debts.',
+                }),
+            ],
+            sampleMembers: [
+                { uid: 'gallery-user', name: 'Sample User', role: 'creator' },
+                { uid: 'p1', name: 'Rook', role: 'player' },
+                { uid: 'p2', name: 'Vesper', role: 'player' },
+            ],
+            sampleRequests: [{ uid: 'p4', name: 'Wren' }],
+            spellKind: entryKinds.spell,
+            libraryEntries: [
+                new LibraryEntry({ id: 'g1', kind: 'spell', name: 'Ember Lance', description: 'A spear of flame.', details: { level: 1, cost: 5 } }),
+                new LibraryEntry({ id: 'g2', kind: 'spell', name: 'Frost Ward', description: 'Ice on the skin, for a while.', details: { level: 2, cost: 8 } }),
+                new LibraryEntry({ id: 'g3', kind: 'spell', name: 'Grave Whisper', description: 'Ask the dead one question.', hidden: true, details: { level: 4, cost: 20 } }),
+            ],
+            sampleEntry: new LibraryEntry({ kind: 'spell' }),
+            sampleWorld: new World({ genre: 'fantasy', ownerId: 'gallery-user' }),
             // The chart's other four attributes, fixed sample values
             otherStats: [
                 new Stat({ id: 'constitution', value: 14 }),
@@ -145,6 +215,12 @@ export default {
         log: function (text) {
             this.lastEvent = text;
         },
+        // LibraryTable only asks; the Gallery owns the sample entries, so
+        // it flips hidden itself, the way LibraryView would after saving
+        toggleSample: function (entry) {
+            entry.hidden = !entry.hidden;
+            this.log('LibraryTable emitted toggle-hidden: ' + entry.name);
+        },
         addBuff: function (catalogEffect) {
             this.buffs.add(new Effect(catalogEffect));
             this.log('EntryPanel emitted add: ' + catalogEffect.name);
@@ -204,6 +280,37 @@ export default {
             <ToggleButton id="gallerySmall" small :checked="learned" @toggle="learned = !learned">Learn</ToggleButton>
         </div>
         <p>In the parent: learned = {{ learned }}</p>
+
+        <h3 class="h5 mt-4">FilterChip: the ✕ clears it</h3>
+        <FilterChip clear-label="Clear the genre filter" @clear="log('FilterChip emitted clear')">Genre: Fantasy</FilterChip>
+
+        <h3 class="h5 mt-4">GenreBadge ×{{ genreIds.length }} and RoleBadge ×2</h3>
+        <div class="d-flex flex-wrap align-items-center gap-1">
+            <GenreBadge v-for="genre in genreIds" :key="genre" :genre="genre" />
+            <RoleBadge role="creator" />
+            <RoleBadge role="player" />
+        </div>
+
+        <h3 class="h5 mt-4">SignInWithGoogleButton: ready, and busy (disabled)</h3>
+        <div class="d-flex flex-wrap gap-2">
+            <SignInWithGoogleButton @click="log('SignInWithGoogleButton emitted click')" />
+            <SignInWithGoogleButton label="Opening Google…" disabled />
+        </div>
+
+        <h3 class="h5 mt-4">SkeletonCard (2 lines and 5) and SkeletonRow ×2</h3>
+        <div class="row row-cols-1 row-cols-md-2 g-3">
+            <div class="col">
+                <SkeletonCard />
+            </div>
+            <div class="col">
+                <SkeletonCard :lines="5" />
+            </div>
+        </div>
+        <table class="table mt-3">
+            <tbody>
+                <SkeletonRow v-for="row in 2" :key="row" :columns="4" />
+            </tbody>
+        </table>
 
         <!-- ================= MOLECULES ================= -->
         <h2 class="mt-4">Molecules</h2>
@@ -275,6 +382,43 @@ export default {
             </div>
             <div class="col">
                 <EmptyState icon="bi bi-compass" title="No Worlds by that name." />
+            </div>
+        </div>
+
+        <h3 class="h5 mt-4">JoinRequestRow</h3>
+        <div class="row">
+            <div class="col-lg-4">
+                <JoinRequestRow name="Wren" @approve="log('JoinRequestRow emitted approve')"
+                    @decline="log('JoinRequestRow emitted decline')" />
+            </div>
+        </div>
+
+        <h3 class="h5 mt-4">TermEditor (v-model): spellTerm = {{ spellTerm }}</h3>
+        <TermEditor id="galleryTerm" label="Spells" v-model="spellTerm" />
+
+        <h3 class="h5 mt-4">UserMenu (on the navbar's purple)</h3>
+        <div class="bg-primary rounded p-2 d-inline-block" data-bs-theme="dark">
+            <UserMenu :user="sampleUser" @log-out="log('UserMenu emitted log-out')" />
+        </div>
+
+        <h3 class="h5 mt-4">WorldCard ×3: the Creator's with requests, a Player's, and the #action slot</h3>
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            <div class="col">
+                <WorldCard :world="sampleWorlds[0]" role="creator" :request-count="1"
+                    @open="log('WorldCard emitted open: ' + $event)" />
+            </div>
+            <div class="col">
+                <WorldCard :world="sampleWorlds[1]" role="player" owner-name="Someone Else" open-label="Continue"
+                    @open="log('WorldCard emitted open: ' + $event)" />
+            </div>
+            <div class="col">
+                <WorldCard :world="sampleWorlds[1]" owner-name="Someone Else">
+                    <template #action>
+                        <button type="button" class="btn btn-primary w-100" @click="log('#action slot button')">
+                            Ask to join
+                        </button>
+                    </template>
+                </WorldCard>
             </div>
         </div>
 
@@ -364,9 +508,46 @@ export default {
         <!-- ================= ORGANISMS ================= -->
         <h2 class="mt-5">Organisms</h2>
 
-        <h3 class="h5 mt-4">AppNavbar</h3>
-        <p>At the top of every page (and at the bottom, below the lg breakpoint). App.vue draws it once for
-            the whole app.</p>
+        <h3 class="h5 mt-4">AppNavbar and AppFooter</h3>
+        <p>At the top of every page (and at the bottom, below the lg breakpoint), and the footer below every
+            page. App.vue draws them once for the whole app. AppModal is inside ConfirmModal above, and inside
+            WorldCard's Read more.</p>
+
+        <h3 class="h5 mt-4">LoginForm and SignupForm: they only emit; the page logs in</h3>
+        <div class="row row-cols-1 row-cols-lg-2 g-4">
+            <div class="col">
+                <LoginForm @log-in="log('LoginForm emitted log-in: ' + $event.email)" />
+            </div>
+            <div class="col">
+                <SignupForm error-message="The errorMessage prop shows here."
+                    @sign-up="log('SignupForm emitted sign-up: ' + $event.displayName)" />
+            </div>
+        </div>
+
+        <h3 class="h5 mt-4">MemberList: the Creator's view, with a request</h3>
+        <div class="row">
+            <div class="col-lg-4">
+                <MemberList :members="sampleMembers" :requests="sampleRequests" show-requests
+                    @approve="log('MemberList emitted approve: ' + $event.name)"
+                    @decline="log('MemberList emitted decline: ' + $event.name)" />
+            </div>
+        </div>
+
+        <h3 class="h5 mt-4">LibraryTable ×2: the Creator's, and loading</h3>
+        <LibraryTable :entries="libraryEntries" :kind="spellKind" creator @toggle-hidden="toggleSample"
+            @edit="log('LibraryTable emitted edit: ' + $event.name)"
+            @duplicate="log('LibraryTable emitted duplicate: ' + $event.name)"
+            @remove="log('LibraryTable emitted remove: ' + $event.name)" />
+        <LibraryTable :entries="[]" :kind="spellKind" loading />
+
+        <h3 class="h5 mt-4">EntryForm: a new spell</h3>
+        <EntryForm :entry="sampleEntry" noun="Spell" @save="log('EntryForm emitted save: ' + $event.name)"
+            @cancel="log('EntryForm emitted cancel')" @delete="log('EntryForm emitted delete')" />
+
+        <h3 class="h5 mt-4">WorldForm: a new World</h3>
+        <WorldForm :world="sampleWorld" @save="log('WorldForm emitted save: ' + $event.name)"
+            @cancel="log('WorldForm emitted cancel')" @delete="log('WorldForm emitted delete')"
+            @dirty="log('WorldForm emitted dirty: ' + $event)" />
 
         <h3 class="h5 mt-4">EntryPanel: add and remove for real</h3>
         <div class="card">
