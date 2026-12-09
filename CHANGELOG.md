@@ -3,7 +3,7 @@
 All notable changes to The Forge are listed here, newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [5.0.0] - 2026-12-09
 
 Final project. Changes since Vue App 4.0 - Models & Collections (commit C0016, 2026-11-09).
 

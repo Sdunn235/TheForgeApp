@@ -58,7 +58,6 @@ Peer-test fixes (B-54) slot in wherever they're found.
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
 | B-115 | Copy a World's invite link | feature | | S | **Phase 2. Maybe +10 (More JS: built-in browser APIs). Ask the teacher first:** the rubric's examples are camera and GPS. A Copy invite link button on the World page for the Creator (`navigator.clipboard.writeText`), and Share on phones (`navigator.share`, the phone's own share sheet). It opens Find a World with that World picked. Useful either way: peer testers had no easy way to invite each other |
-| B-86 | Old Worlds: offer the new Library tabs once | polish | | S | **Phase 3.** Found 2026-12-05. A World made before B-84 has no school, category, or ability entries, so it reads its starter pack's (it still works) and the Creator gets "Add the starter ..." on each empty tab. Worth one line on the World page for the Creator ("New: your Library can hold schools, categories and abilities"), or delete the two test Worlds and skip it |
 | B-54 | Fixes from peer testing | bug | | M | **Any phase.** B-111 and B-112 (Inbox) may land here. Whatever the Dec 7 testers find |
 | B-116 | Suggest a name (an outside API) | feature | | M | **Optional, only if time is left. Up to +20 (External data, up to 50).** A Suggest a name button in Character Design that asks a free name API with no key (for example randomuser.me). Risk: an outside service can be down on presentation day, so it needs a fallback list in code |
 
@@ -86,13 +85,14 @@ New ideas go here first. Sort them into a milestone or After when we plan.
 
 | # | Item | Kind | Level | Size | Notes |
 |---|---|---|---|---|---|
-| B-111 | "Load in alert for worlds can be removed when a Creator first comes in" | bug? | | ? | Peer note, 2026-12-07. Not sure which alert yet. Shawn will reproduce it first |
-| B-112 | "The <-Back to worlds features" | ? | | ? | Peer note, 2026-12-07, a fragment with no request. Maybe praise for the Back links (B-87 to B-98). Ask the peer |
 
 ## Closed (replaced)
 
 | # | Item | Why |
 |---|---|---|
+| B-86 | Old Worlds: offer the new Library tabs once | Closed 2026-12-08, not needed. Only Worlds made before B-84 (Dec 5) are affected, and they still work from their starter pack. Test World has all eight tabs filled, and the peer testers' Worlds were made after B-84 |
+| B-111 | "Load in alert for worlds can be removed when a Creator first comes in" | Closed 2026-12-08. A peer-test note Shawn wrote; the peer-test batch it came from was handled in B-107 to B-110 |
+| B-112 | "The <-Back to worlds features" | Closed 2026-12-08. Same peer-test notes as B-111, already handled |
 | B-57 | Renamed terms per World (TermEditor) | Done on the laptop: TermEditor in B-59, genre presets in B-58 |
 | B-56 | Library + Entry Designer + hide toggle | Done on the laptop as B-69 and B-70 |
 | B-53 | Skeleton loaders | Done on the laptop: SkeletonCard in B-59, SkeletonRow in B-69 |
@@ -110,7 +110,7 @@ New ideas go here first. Sort them into a milestone or After when we plan.
 | # | Item | Done | Notes |
 |---|---|---|---|
 | B-68 | Gallery: every component | 2026-12-08 | Turn-in arc, Phase 4. The Gallery was missing 19 of the 36. Added with sample data made in the Gallery (no Firebase): FilterChip, GenreBadge (all five), RoleBadge, SignInWithGoogleButton, SkeletonCard, SkeletonRow, JoinRequestRow, TermEditor (v-model), UserMenu, WorldCard ×3 (Creator with a request, Player, the #action slot), LoginForm, SignupForm, MemberList, LibraryTable (Creator's, and loading), EntryForm, WorldForm. AppNavbar, AppFooter, and AppModal get a line saying where they already are. Every event shows in Last event. Checked: no console warnings, no duplicate ids |
-| B-55 | Presentation sheet | 2026-12-08 | Turn-in arc, Phase 4. CODE_GUIDE section 20: the technical points claimed (175) with where each is in the code, the seven UI/UX requirements, the Laws of UX page by page, and an answer for each of the rubric's 14 interaction-design questions (numbered 4 to 17 in the brief, which is where "17" came from). Left for Shawn: give CHANGELOG's [Unreleased] a version and date for turn-in |
+| B-55 | Presentation sheet | 2026-12-08 | Turn-in arc, Phase 4. CODE_GUIDE section 20: the technical points claimed (175) with where each is in the code, the seven UI/UX requirements, the Laws of UX page by page, and an answer for each of the rubric's 14 interaction-design questions (numbered 4 to 17 in the brief, which is where "17" came from). CHANGELOG's final-project section is [5.0.0] - 2026-12-09 (Shawn's number, the turn-in date) |
 | B-64 | Creator-only router check + Not allowed page | 2026-12-08 | Turn-in arc, Phase 3, from the proposal. `router.beforeEach` now reads `meta.creatorOnly` (Edit World, the Entry Designer): it asks Firebase for the World (`creatorCheck`) and sends anyone but its Creator, or anyone asking for a World that isn't there, to the new **NotAllowedView** (`/worlds/:worldId/not-allowed`), which says why and links back to the World and My Worlds. `Auth.currentUid()` (new) tells the router who is logged in. If Firebase can't be reached the page opens and its own check and the rules still stop a Player. Checked as Test Player: Edit World and New Spell on Test World go to Not allowed, a made-up World id too; on a World Test Player made, both open |
 | B-21 | Empty-state messages | 2026-12-08 | Turn-in arc, Phase 3, the proposal's humor. New molecule **EmptyState** (icon, a line with humor, a line with what to do, a slot for a button), used on the Roster (no characters: "No heroes forged yet. The anvil is cold.", with Add the sample characters for the Creator; no match: "No one by that name at this table."), My Worlds (none made, none joined, with Find a World), and Find a World (no match), and in the Gallery. The Library's empty row got new words ("The shelves are bare", "Some secrets are still being written") |
 | B-117 | Check the app against the proposal | 2026-12-08 | Turn-in arc, Phase 4. Read the proposal Claude Doc and compared it with the app, in CODE_GUIDE ("The proposal and the app"): built as proposed, changed and why, added, and not built. The proposal was a plan, so changes are explained, not fixed. The two gaps it found, the Not allowed page (B-64) and the humor in empty lists (B-21), were built the same night. Still for Shawn: "suggested choices in the Forge" under Defaults |
